@@ -104,12 +104,12 @@ const Draw=(()=>{
         base+=axis(32,y,G.size/S.size)+axis(W-32,y,S.size)+line(64,y,W-64,y,'#e2e9eb',1,'stroke-dasharray="3 5"');
       }
     }
-    const inks={on:ink,dim:'#9baab1',hot:'#a35705',n:'#bd3533',h:blue,a:teal,b:blue,both:'#693998'};
+    const inks={on:ink,dim:'#9baab1',hot:'#a35705',n:'#bd3533',h:blue,a:blue,b:teal,both:'#693998'};
     for(const [S,p] of pts){
       const {x,y,w}=p, state=role(S)||'on';
       const mark=opt.mark?.(S);
-      const tint={a:'#b5f5cc',b:'#c1dcff',hot:'#ffdf92',n:'#fbdedc',h:'#d1e6fb',both:'#e7d9fa'}[mark];
-      const txt=({a:'#006f30',b:'#003ec9'})[mark]||inks[mark||state];
+      const tint={a:'#c1dcff',b:'#b5f5cc',hot:'#ffdf92',n:'#fbdedc',h:'#d1e6fb',both:'#e7d9fa'}[mark];
+      const txt=({a:'#003ec9',b:'#006f30'})[mark]||inks[mark||state];
       if(classes&&S.cls.length>1&&S.cls.every(U=>pts.has(U))&&S.id===Math.min(...S.cls.map(t=>t.id))){
         const members=S.cls.map(T=>pts.get(T));
         const l=Math.min(...members.map(p=>p.x-p.w/2)),r=Math.max(...members.map(p=>p.x+p.w/2));
@@ -309,6 +309,8 @@ const Draw=(()=>{
   }
   // Keep the small diagrams decorative. Only the surrounding link is interactive.
   const dicScale=[.25,.334];
+  const correspondenceOrange='#d88b11', royal='#095aff', green='#00a347';
+  const diamondColor=(D,S)=>D.left.interval.includes(S)?royal:D.right.interval.includes(S)?green:null;
   function preview(G,s,side=62,gens=null){
     const frame=(box,body)=>`<svg aria-hidden="true" class="preview" viewBox="${box}">${body}</svg>`;
     if(s.view==='chop'&&G.key==='SA8'){
@@ -359,8 +361,8 @@ const Draw=(()=>{
     const diamond=s.tab==='diamonds'?Algebra.diamond(G,G.subs[s.a],G.subs[s.b]):null;
     // Distinguish the three possible order-two kernels, left to right.
     const kernels=G.key==='C4rtC4'?new Map([[G.gen([8]),blue],[G.gen([10]),'#df3030'],[G.gen([2]),'#009746']]):null;
-    const color=S=>kernels?kernels.get(S):diamond?(diamond.left.interval.includes(S)?'#00a347':diamond.right.interval.includes(S)?'#095aff':null):
-      S.id===s.h?(s.tab==='fraction'?blue:'#d88b11'):S.id===s.n?(s.tab==='fraction'?'#cf3737':blue):null;
+    const color=S=>kernels?kernels.get(S):diamond?diamondColor(diamond,S):
+      S.id===s.h?(s.tab==='fraction'?blue:correspondenceOrange):S.id===s.n?(s.tab==='fraction'?'#cf3737':blue):null;
     let edges='',nodes='';
     for(const S of G.subs){
       const [x,y]=position(S),c=color(S);
@@ -388,7 +390,7 @@ const Draw=(()=>{
         text(260,39,'φ',21)+text(166,144,'π',18)+text(354,144,'ι',18)+
         text(29,60,'G',18)+text(410,60,'H',16)+text(260,160,'G/N',15));
     }
-    const green='#00a347',royal='#095aff',red='#c53736',gold='#ae6200';
+    const red='#c53736';
     function mini(subs,cx,cy,sx,sy,paint,fade=()=>false,bounds=subs,layout=sites,oval=false){
       const coords=bounds.map(S=>layout[S.id]);
       const mid=i=>(Math.max(...coords.map(p=>p[i]))+Math.min(...coords.map(p=>p[i])))/2;
@@ -413,7 +415,7 @@ const Draw=(()=>{
     }
     const projection=(x,y,length)=>`<path d="M${x} ${y}h${length}m-6 -6 6 6-6 6m-6 -12 6 6-6 6" fill="none" stroke="${ink}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>`;
     if(s.tab==='correspondence'){
-      const Q=Algebra.quotient(G,N),color=S=>S===N?royal:S===H?gold:null;
+      const Q=Algebra.quotient(G,N),color=S=>S===N?royal:S===H?correspondenceOrange:null;
       return frame([137,383].map((x,i)=>
         mini(i?Q.interval:G.subs,x,102,...dicScale,color,S=>!Q.interval.includes(S),G.subs,sites,true)
       ).join('')+projection(235,90,62));
@@ -427,7 +429,7 @@ const Draw=(()=>{
       ).join('')+projection(154,102,38)+projection(340,102,38));
     }
     const A=G.subs[s.a],B=G.subs[s.b],D=Algebra.diamond(G,A,B);
-    const paint=S=>D.left.interval.includes(S)?green:D.right.interval.includes(S)?royal:null;
+    const paint=S=>diamondColor(D,S);
     // Place corresponding subgroups at identical sites in the two copies of V4.
     const aligned={};
     let column=-1;

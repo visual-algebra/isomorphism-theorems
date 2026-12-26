@@ -224,8 +224,8 @@ const Views=(()=>{
       return al&&bl?'both':al?'a':bl?'b':'dim';
     };
     const badge=S=>[A===S?'A':'',B===S?'B':'',S===meet?'A∩B':'',S===join?'AB':''].filter(Boolean).join(' = ');
-    const edge=(S,T)=>error?null:left.interval.includes(S)&&left.interval.includes(T)?'#00a347':
-      right.interval.includes(S)&&right.interval.includes(T)?'#095aff':null;
+    const edge=(S,T)=>error?null:left.interval.includes(S)&&left.interval.includes(T)?'#095aff':
+      right.interval.includes(S)&&right.interval.includes(T)?'#00a347':null;
     const diagram=lattice(G,{...overlays(s),kind:'pick',role,badge,edge,axes:true,mark:role,inlineBadges:G.size===72&&A.id===13&&B.id===14,
       label:S=>s.types?subType(G,S):S===G.whole?G.name:S.name,size:G.size===72?34:19}).replace('drawing lattice','drawing lattice main-graph');
     let details,result;

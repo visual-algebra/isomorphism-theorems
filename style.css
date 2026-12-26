@@ -181,8 +181,8 @@ nav button[aria-pressed=true]:after{content:"";position:absolute;left:0;bottom:-
 .options button{padding:7px 12px;color:var(--soft)}
 .bicolored{display:flex;justify-content:center;gap:22px;padding-top:14px;font-size:15px}
 .bicolored span{padding:3px 10px;border-radius:6px}
-.bicolored span:first-child{color:#006f30;background:#b5f5cc}
-.bicolored span:last-child{color:#003ec9;background:#c1dcff}
+.bicolored span:first-child{color:#003ec9;background:#c1dcff}
+.bicolored span:last-child{color:#006f30;background:#b5f5cc}
 .dialog-content{padding:19px 23px 23px}
 dialog{padding:0;border:1px solid var(--line);border-radius:16px;width:min(94vw,590px);max-width:96vw;max-height:93vh;color:var(--ink);background:white;box-shadow:0 12px 55px #172a3540}
 dialog::backdrop{background:#102c3873}
