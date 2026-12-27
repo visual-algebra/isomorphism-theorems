@@ -4,7 +4,7 @@ Open [index.html](index.html) in a browser. The [single-file edition](dist/Isomo
 
 The main page groups eight examples by theorem. Select a theorem heading to open its first example, or choose a theorem and group in the directory below. **Home** returns to the directory. **Examples** opens the Chapter 4 examples. **How to use** explains the current theorem. The circular arrow restores the starting example for the current tab. A magnifying glass enlarges an individual diagram and keeps its nodes interactive.
 
-The directory offers all 116 groups from Small Groups and the two additive presentations ℤ₂ × ℤ₆ and ℤ₆ × ℤ₄. Every group is available for all four theorems. Wide lattices open in a scrollable view. Use **Fit lattice** to see the whole diagram. Hover over a subgroup or focus it with the keyboard to trace its immediate connections.
+The directory offers all 124 groups from Small Groups and the two additive presentations ℤ₂ × ℤ₆ and ℤ₆ × ℤ₄. Every group is available for all four theorems. Wide lattices open in a scrollable view. Use **Fit lattice** to see the whole diagram. Hover over a subgroup or focus it with the keyboard to trace its immediate connections.
 
 ## Saving an animation
 
@@ -58,3 +58,7 @@ Compare the two V₄ intervals in C₆ × C₂ and in Q₈ ⋊ C₉. In the orde
 - `node test/export.cjs` checks cancellation and scrubbing, then downloads and decodes a video and an animated GIF in Chrome.
 - `node --test test/algebra.test.cjs` checks the chapter’s generator assignments and the entire catalog’s normal chains, ordered subgroup pairs and quotient identifications.
 - `node test/browser.cjs` checks both editions in Chrome with Playwright. `node test/layout.cjs` checks for new label crossings and verifies that interval positions are preserved. With the sibling checkout available, `node test/parity.cjs` compares each default graph and lattice with the live Small Groups app.
+
+## [Successive central quotients](index.html#central)
+
+Choose one of four chains and follow the highlighted interval from the kernel up to the whole group. Select a subgroup in either lattice to locate its partner and compare their orders and indices. The longest chain starts with the group of order 96. The quaternion example starts at order 216 and ends at A₄.

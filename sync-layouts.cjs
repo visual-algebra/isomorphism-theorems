@@ -14,3 +14,9 @@ if(typeof module!=='undefined')module.exports=SmallGroups;
 const file=path.join(__dirname,'layouts.js');
 if(process.argv.includes('--check'))assert.ok(fs.readFileSync(file,'utf8')===output,'The Small Groups snapshot differs');
 else if(!fs.existsSync(file)||fs.readFileSync(file,'utf8')!==output)fs.writeFileSync(file,output);
+
+for(const name of ['central.js','central.css']){
+  const target=path.join(__dirname,name),source=fs.readFileSync(path.join(root,name),'utf8');
+  if(process.argv.includes('--check'))assert.equal(fs.readFileSync(target,'utf8'),source);
+  else fs.writeFileSync(target,source);
+}
