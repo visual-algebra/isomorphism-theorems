@@ -650,7 +650,7 @@
         <a class="main-preview" href="#example/${defaults[key]}" aria-label="Explore ${examples[defaults[key]][3]}">${Draw.overview(preset(defaults[key]))}</a>
         <h3>Starter examples</h3>${links}</section>`;
     }).join('');
-    $('landing').innerHTML='<div class="starters">'+cards+'</div><p><a class="central-entry" href="#central">Successive central quotients →</a> &nbsp; Match subgroups across four chains of quotients.</p><section id="directory"></section>';
+    $('landing').innerHTML='<div class="starters">'+cards+'</div><section id="directory"></section>';
     directory();
   }
   function navigate(path,options){
@@ -705,12 +705,7 @@
       button('examples',icon('book')+'Examples','outline')+button('guide',icon('help')+'How to use','quiet'):'';
     s=next;
     if(s)render(false);
-    else if(kind==='central'){
-      CentralQuotients.render($('landing'),key=>group(key).native.A,(key,N)=>{
-        const h=N&&group(key).subs.find(k=>k.ref===N);
-        return '#group/correspondence/'+key+(h?'/'+h.id:'');
-      },'<a href="#home">← Home</a>');
-    }else home();
+    else home();
     window.scrollTo(0,0);
   }
   window.addEventListener('hashchange',route);

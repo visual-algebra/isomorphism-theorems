@@ -58,7 +58,3 @@ Compare the two V₄ intervals in C₆ × C₂ and in Q₈ ⋊ C₉. In the orde
 - `node test/export.cjs` checks cancellation and scrubbing, then downloads and decodes a video and an animated GIF in Chrome.
 - `node --test test/algebra.test.cjs` checks the chapter’s generator assignments and the entire catalog’s normal chains, ordered subgroup pairs and quotient identifications.
 - `node test/browser.cjs` checks both editions in Chrome with Playwright. `node test/layout.cjs` checks for new label crossings and verifies that interval positions are preserved. With the sibling checkout available, `node test/parity.cjs` compares each default graph and lattice with the live Small Groups app.
-
-## [Successive central quotients](index.html#central)
-
-Choose one of four chains and follow the highlighted interval from the kernel up to the whole group. Select a subgroup in either lattice to locate its partner and compare their orders and indices. The longest chain starts with the group of order 96. The quaternion example starts at order 216 and ends at A₄.
