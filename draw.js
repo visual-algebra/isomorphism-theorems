@@ -39,6 +39,12 @@ const Draw=(()=>{
   const rect=(x,y,w,h,r,fill,stroke='none',sw=1,extra='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${extra}/>`;
   const svg=(w,h,body,label,cls='')=>`<svg viewBox="0 0 ${w} ${h}" class="drawing ${cls}" role="group" aria-label="${label}">${body}</svg>`;
   const hit=(data,title,body,cls='',tab=0)=>`<g class="node ${cls}" role="button" tabindex="${tab}" aria-label="${title}" data-hit="${data}"><title>${title}</title>${body}</g>`;
+  const mapArrow=(x,y,dx,dy,kind,scale=1)=>{
+    const length=Math.hypot(dx,dy)/scale,angle=Math.atan2(dy,dx)*180/Math.PI;
+    const tail=kind==='hook'?'M5 -9a4.5 4.5 0 0 0 0 9':'M0 0';
+    const heads='m-7 -5 7 5-7 5'+(kind==='onto'?'m-6 -10 7 5-7 5':'');
+    return `<path transform="translate(${x} ${y}) rotate(${angle}) scale(${scale})" d="${tail}H${length}${heads}" fill="none" stroke="${ink}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>`;
+  };
   function arrow(x,y,u,v,c,w,bend=0,directed=true,pad=0){
     const d=Math.hypot(u-x,v-y), nx=(v-y)/d,ny=(x-u)/d;
     const mx=(x+u)/2+bend*nx,my=(y+v)/2+bend*ny;
@@ -103,16 +109,29 @@ const Draw=(()=>{
       const w=edge?Math.max(4,nodes.get(low).font*.13):ref.A.key==='S4'?2:1.55;
       body+=link.replace('<line ',`<line opacity="${opacity}" stroke="${stroke}" stroke-width="${w}" `);
     }
-    for(const [,ring,ids] of rings)if(ids.split(' ').every(id=>visible.has(id)))body+=ring;
+    for(const [,ring,ids] of rings)if(ids.split(' ').every(id=>visible.has(id))){
+      if(opt.aligned){
+        const row=ids.split(' ').map(id=>nodes.get(id)),xs=row.map(p=>p.x);
+        body+=rect(Math.min(...xs)-76,row[0].y-40,Math.max(...xs)-Math.min(...xs)+152,80,40,'none','none',0,'class="class-ring"');
+      }else body+=ring;
+    }
     let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;
     for(const [id,S] of visible){
-      const {x,y,rx,ry,label,font}=nodes.get(id),state=role(S)||'on',mark=opt.mark?.(S);
+      const {x,y,label}=nodes.get(id),state=role(S)||'on',mark=opt.mark?.(S);
+      let {rx,ry,font}=nodes.get(id);
+      const name=opt.label?opt.label(S):S.name;
+      // Keep the three Dic₆ lattices on identical sites. The three conjugates
+      // are 140 units apart, while the singletons have a full row to themselves.
+      if(opt.aligned){
+        font=52;
+        rx=Math.min(S.normal?108:60,width(name,font)/2+6);
+        ry=34;
+      }
       const txt=inks[mark||state]||inks.on;
       const outline=S.normal&&(normal||classes),outlineClass=outline?(normal?' normal':' singleton'):'';
-      const tint=fills[mark]||(normal&&S.normal?(state==='dim'?'#f2faf7':'#dff5eb'):'transparent');
+      const tint=fills[mark]||(normal&&S.normal?(state==='dim'?'#f2faf7':'#dff5eb'):opt.aligned?'white':'transparent');
       const badge=opt.badge?.(S);
       const tag=badge?text(x,y-ry-font*.42,badge,font*.68,txt,'class="tag"'):'';
-      const name=opt.label?opt.label(S):S.name;
       // Use the original (sometimes stacked) text, including its exact font
       // sizes. Fit only new labels that have no equivalent in Small Groups.
       let content;
@@ -132,7 +151,8 @@ const Draw=(()=>{
     const bounds=opt.aligned?nodes.keys():visible.keys();
     for(const id of bounds){
       const {x,y,rx,ry}=nodes.get(id);
-      l=Math.min(l,x-rx-10);r=Math.max(r,x+rx+10);
+      const pad=opt.aligned?80:rx+10;
+      l=Math.min(l,x-pad);r=Math.max(r,x+pad);
       t=Math.min(t,y-ry-10);b=Math.max(b,y+ry+10);
     }
     // A single subgroup should not expand to fill the whole diagram.
@@ -258,18 +278,74 @@ const Draw=(()=>{
     return halo+`<circle class="face" cx="${x}" cy="${y}" r="${r}" fill="${selected?gold:fill}" stroke="#152028" stroke-width="1.55"/>`+
       text(x,y,label,font,'#101921');
   }
+  // Chapter 4 pairs opposite quaternions at the same corner. The
+  // corresponding coset and its image occupy that corner in each square.
+  function chapterMap(G,H,F){
+    return G.key==='Q8'&&H.key==='A4'&&F.I?.ref.type==='V_4';
+  }
+  function chapterGraph(A,kind,F){
+    const pts=[],edges=[],labels=[],radii=[];
+    const square=(group,x,y,r)=>group.forEach((v,i)=>pts[v]=[x+(i%2?1:-1)*r,y+(i<2?-1:1)*r]);
+    const connect=(i,j,c,directed=false,bend=0)=>edges.push({i,j,route:edge(pts[i],pts[j],colors[c],bend,directed,radii[j]||23)});
+    const result=(w,h)=>({pts,edges,labels,radii,w,h,l:0,t:0});
+    const corners=[0,1,4,5];
+    if(kind==='g'){
+      square(corners,168,168,135);
+      square(corners.map(x=>A.mul(x,2)),168,168,67.5);
+      for(const i of corners)connect(i,A.mul(i,2),2);
+      for(const i of A.el)A.gens.forEach((g,k)=>connect(i,A.mul(i,g),k,true));
+      return result(336,336);
+    }
+    if(kind==='q'){
+      square(corners.map(x=>F.Q.of[x]),148,148,115);
+      for(const i of A.el)F.Q.gens.forEach((g,k)=>{
+        const j=A.mul(i,g);
+        if(i<j)connect(i,j,k);
+      });
+      return result(296,296);
+    }
+    const image=corners.map(x=>F.map[x]),[,x,z]=image;
+    // Pick the three-cycle whose conjugation sends x to z, even after
+    // the generator images have been changed in the controls.
+    const a=A.el.find(i=>A.order[i]===3&&A.conj(i,x)===z);
+    const coset=g=>image.map(v=>A.mul(g,v));
+    const rows=[image,coset(a),coset(A.mul(a,a))];
+    square(rows[0],365,256,72);
+    square(rows[1],107,108,72);
+    square(rows[2],107,404,72);
+    // Reuse Small Groups' permutation typesetting, including stacked cycles.
+    const native=reference(A);
+    for(const i of A.el){
+      radii[i]=31;
+      labels[i]=`<g transform="scale(${radii[i]/native.radii[i]})">${native.labels[i]}</g>`;
+    }
+    const bends=[[20,20,7,5],[25,22,10,8],[10,25,25,10]];
+    rows.forEach((row,k)=>row.forEach((i,j)=>{
+      const v=A.mul(i,a);
+      const length=Math.hypot(pts[i][0]-pts[v][0],pts[i][1]-pts[v][1]);
+      connect(i,v,2,true,length*Math.tan(bends[k][j]*Math.PI/180)/2);
+    }));
+    for(const [e,h,v,b] of rows){
+      connect(e,h,0);connect(v,b,0);connect(e,v,1);connect(h,b,1);
+    }
+    return result(476,512);
+  }
+  function cosetColor(i){
+    return previewColors[i]||palette[i]||`hsl(${i*137%360} 74% 76%)`;
+  }
   function graph(A,opt={}){
     const {kind='g',active=()=>false,inImage=()=>true}=opt;
-    const {pts,l,t,w,h,edges,labels,radii}=reference(A);
+    const {pts,l,t,w,h,edges,labels,radii}=opt.chapter?chapterGraph(A,kind,opt.chapter):reference(A);
     const paths=edges.map(({i,j,route})=>inImage(i)&&inImage(j)?route:'<g opacity=".24">'+route+'</g>').join('');
     let nodes='';
     for(const i of A.el){
       const [x,y]=pts[i],str=A.label(i),sel=active(i),dim=!inImage(i),r=radii[i]||23;
-      const label=A.key&&!A.add?`<g transform="translate(${x} ${y})" fill="#101921">${labels[i]}</g>`:
+      const label=A.key&&!A.add&&labels[i]?`<g transform="translate(${x} ${y})" fill="#101921">${labels[i]}</g>`:
         text(x,y,str,Math.min(r,1.7*r/width(str,1)),'#101921');
+      const color=opt.coset?.(i);
       nodes+=hit(kind+':'+i,str+(dim?' · outside the image':''),
         `<ellipse class="halo" cx="${x}" cy="${y}" rx="${r+5}" ry="${r+5}" fill="transparent" stroke="transparent" stroke-width="2"/>
-         <circle class="face" cx="${x}" cy="${y}" r="${r}" fill="${sel?gold:nodeGray}" stroke="#152028" stroke-width="1.55"/>`+label,sel?'hot':dim?'dim':'');
+         <circle class="face" cx="${x}" cy="${y}" r="${r}" fill="${color||(sel?gold:nodeGray)}" stroke="${color&&sel?amber:'#152028'}" stroke-width="${color&&sel?4:1.55}"/>`+label,sel?'hot':dim?'dim':'');
     }
     return svg(w,h,`<g transform="translate(${-l} ${-t})">${paths}</g>`+nodes,'Cayley graph of '+A.name,A.name==='V₄'?'cayley klein':'cayley');
   }
@@ -378,10 +454,10 @@ const Draw=(()=>{
   const correspondenceOrange='#d88b11', royal='#095aff', green='#00a347';
   const diamondColor=(D,S)=>D.left.interval.includes(S)?royal:D.right.interval.includes(S)?green:null;
   const previewColors=['#a6df72','#ffb673','#66b8ff','#d99be9'];
-  function preview(G,s,side=62,nodeFill=null){
+  function preview(G,s,side=62,nodeFill=null,layout=null){
     if(s.tab==='maps'&&!nodeFill){
       const H=Algebra.group(s.to),F=Algebra.hom(G,H,s.images);
-      if(s.to==='A4')return preview(H,s,side,i=>previewColors[F.embed.indexOf(i)]||nodeGray);
+      if(chapterMap(G,H,F))return preview(H,s,side,i=>previewColors[F.embed.indexOf(i)]||nodeGray,chapterGraph(H,'t',F));
       return preview(G,s,side,i=>previewColors[F.Q.of[i]]);
     }
     const frame=(box,body)=>`<svg aria-hidden="true" class="preview" viewBox="${box}">${body}</svg>`;
@@ -409,15 +485,16 @@ const Draw=(()=>{
       return frame('0 0 62 62',edges+boxes);
     }
     if(s.tab==='maps'||s.view==='nested'){
-      const {pts,edges:links,l,t,w,h}=reference(G);
+      const {pts,edges:links,l,t,w,h}=layout||reference(G);
       const k=Math.max(w,h)/side;
-      const edges=links.map(({route})=>{
+      const edges=links.map(({route,i,j})=>{
         const head=G.key==='Q8'&&route.includes('#ff0000') ? .56 : .29;
-        return route.replace(/stroke-width="[^"]+"/g,`stroke-width="${1.4*k}"`)
+        const path=route.replace(/stroke-width="[^"]+"/g,`stroke-width="${1.4*k}"`)
           .replace(/rotate\(([^)]+)\)( scale\([^)]+\))?/g,`rotate($1) scale(${k*head})`);
+        return layout&&(nodeFill(i)===nodeGray||nodeFill(j)===nodeGray)?`<g opacity=".42">${path}</g>`:path;
       }).join('');
       return frame([0,0,w,h].join(' '),`<g transform="translate(${-l} ${-t})">${edges}</g>`+
-        pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${Math.max(23,2*k)}" fill="${nodeFill?.(i)||nodeGray}" stroke="#183338" stroke-width="${k*.85}"/>`).join(''));
+        pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${layout?.radii[i]||Math.max(23,2*k)}" fill="${nodeFill?.(i)||nodeGray}" stroke="#183338" stroke-width="${k*.85}"/>`).join(''));
     }
     const sites=previewSites(G);
     const position=S=>{
@@ -452,12 +529,6 @@ const Draw=(()=>{
       const target=Algebra.group(s.to),F=Algebra.hom(G,target,s.images);
       const nodeColor=A=>i=>A===target?nodeGray:previewColors[A===G?F.Q.of[i]:i];
       const diagram=(A,x,y,d)=>preview(A,s,d,nodeColor(A)).replace('<svg ',`<svg x="${x-d/2}" y="${y-d/2}" width="${d}" height="${d}" `);
-      const mapArrow=(x,y,dx,dy,kind)=>{
-        const length=Math.hypot(dx,dy),angle=Math.atan2(dy,dx)*180/Math.PI;
-        const tail=kind==='hook'?'M5 -9a4.5 4.5 0 0 0 0 9':'M0 0';
-        const heads='m-7 -5 7 5-7 5'+(kind==='onto'?'m-6 -10 7 5-7 5':'');
-        return `<path transform="translate(${x} ${y}) rotate(${angle})" d="${tail}H${length}${heads}" fill="none" stroke="${ink}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>`;
-      };
       return frame(diagram(G,110,60,110)+diagram(target,410,60,72)+
         diagram(F.Q,260,160,72)+
         mapArrow(175,56,179,0)+mapArrow(150,103,65,55,'onto')+mapArrow(305,158,65,-55,'hook')+
@@ -518,5 +589,5 @@ const Draw=(()=>{
     return frame(mini(G.subs,140,102,.18,.18,paint,S=>!paint(S))+
       interval(D.left.interval,329)+interval(D.right.interval,462)+text(396,102,'≅',23));
   }
-  return {overview,preview,width,vertex,movingEdge,genColor,colors,ink,teal,blue,amber,text,line,rect,arrow,svg,math,lattice,graph,table,hit,boxedGraph,centerTitle};
+  return {cosetColor,chapterMap,mapArrow,overview,preview,width,vertex,movingEdge,genColor,colors,ink,teal,blue,amber,text,line,rect,arrow,svg,math,lattice,graph,table,hit,boxedGraph,centerTitle};
 })();

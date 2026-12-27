@@ -384,17 +384,21 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
 /* Keep the two Klein squares at the same scale as the quaternion vertices. */
 @media(min-width:741px){
  .triangle.klein-pair .source{left:11.5%}
- .triangle.klein-pair .source :is(h3,.map-fact){right:96%}
+ .triangle.klein-pair .source :is(h3,.map-fact){right:100%}
  .triangle.klein-pair .target{right:15%;width:21.5%;height:40%;top:8%}
- .triangle.klein-pair .target :is(h3,.map-fact){width:60%;left:97%}
+ .triangle.klein-pair .target :is(h3,.map-fact){width:60%;left:100%}
  .triangle.klein-pair .target h3{top:32.5%}
- .triangle.klein-pair .via{height:40%;bottom:5%}
- .triangle.klein-pair .via h3{top:-17%}
+ .triangle.klein-via .via{height:37%;bottom:5%}
+ .triangle.klein-via .via h3{top:-19%}
+ .triangle.graphs.klein-via .via{height:29%;bottom:9%}
+ .triangle.graphs.klein-via .via h3{top:-24%}
 }
 @media(max-width:740px){
- .triangle.klein-pair :is(.target,.via) .drawing{height:178px}
+ .triangle.graphs.klein-via .via .drawing{height:132px}
+ .triangle.klein-via.tables .via .drawing,.triangle.klein-pair .target .drawing{height:165px}
 }
 .grid.boxes.aligned .lattice{height:clamp(245px,25vw,365px);padding:0 3px}
+.grid.boxes.aligned .shoes{width:min(82%,250px)}
 .overlays{display:flex;flex-wrap:wrap;gap:2px 20px}
 .overlays button{padding:7px 3px;font-size:13px;font-weight:500}
 .track{width:30px;height:17px;background:#c4cecf;border-radius:20px;display:flex;align-items:center;padding:2px;transition:.2s}
@@ -511,3 +515,9 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
 @media(max-width:740px){.triangle .lattice-scroll{height:330px}}
 .compare.centered .pane h3{display:none}
 .compare.centered .pane .mag{z-index:1}
+
+.triangle.graphs .source .cayley.klein,.triangle.graphs:not(.klein-pair) .target .cayley.klein{transform:scale(.75)}
+@media(min-width:741px){
+ .triangle.chapter-map .source .mag{right:-5%}
+}
+.triangle.chapter-map .target .node.dim:not(:hover,:focus-visible){opacity:.48}

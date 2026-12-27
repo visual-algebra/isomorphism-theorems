@@ -415,17 +415,21 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
 /* Keep the two Klein squares at the same scale as the quaternion vertices. */
 @media(min-width:741px){
  .triangle.klein-pair .source{left:11.5%}
- .triangle.klein-pair .source :is(h3,.map-fact){right:96%}
+ .triangle.klein-pair .source :is(h3,.map-fact){right:100%}
  .triangle.klein-pair .target{right:15%;width:21.5%;height:40%;top:8%}
- .triangle.klein-pair .target :is(h3,.map-fact){width:60%;left:97%}
+ .triangle.klein-pair .target :is(h3,.map-fact){width:60%;left:100%}
  .triangle.klein-pair .target h3{top:32.5%}
- .triangle.klein-pair .via{height:40%;bottom:5%}
- .triangle.klein-pair .via h3{top:-17%}
+ .triangle.klein-via .via{height:37%;bottom:5%}
+ .triangle.klein-via .via h3{top:-19%}
+ .triangle.graphs.klein-via .via{height:29%;bottom:9%}
+ .triangle.graphs.klein-via .via h3{top:-24%}
 }
 @media(max-width:740px){
- .triangle.klein-pair :is(.target,.via) .drawing{height:178px}
+ .triangle.graphs.klein-via .via .drawing{height:132px}
+ .triangle.klein-via.tables .via .drawing,.triangle.klein-pair .target .drawing{height:165px}
 }
 .grid.boxes.aligned .lattice{height:clamp(245px,25vw,365px);padding:0 3px}
+.grid.boxes.aligned .shoes{width:min(82%,250px)}
 .overlays{display:flex;flex-wrap:wrap;gap:2px 20px}
 .overlays button{padding:7px 3px;font-size:13px;font-weight:500}
 .track{width:30px;height:17px;background:#c4cecf;border-radius:20px;display:flex;align-items:center;padding:2px;transition:.2s}
@@ -542,6 +546,12 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
 @media(max-width:740px){.triangle .lattice-scroll{height:330px}}
 .compare.centered .pane h3{display:none}
 .compare.centered .pane .mag{z-index:1}
+
+.triangle.graphs .source .cayley.klein,.triangle.graphs:not(.klein-pair) .target .cayley.klein{transform:scale(.75)}
+@media(min-width:741px){
+ .triangle.chapter-map .source .mag{right:-5%}
+}
+.triangle.chapter-map .target .node.dim:not(:hover,:focus-visible){opacity:.48}
 
 </style>
 </head>
@@ -5157,6 +5167,12 @@ const Draw=(()=>{
   const rect=(x,y,w,h,r,fill,stroke='none',sw=1,extra='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${extra}/>`;
   const svg=(w,h,body,label,cls='')=>`<svg viewBox="0 0 ${w} ${h}" class="drawing ${cls}" role="group" aria-label="${label}">${body}</svg>`;
   const hit=(data,title,body,cls='',tab=0)=>`<g class="node ${cls}" role="button" tabindex="${tab}" aria-label="${title}" data-hit="${data}"><title>${title}</title>${body}</g>`;
+  const mapArrow=(x,y,dx,dy,kind,scale=1)=>{
+    const length=Math.hypot(dx,dy)/scale,angle=Math.atan2(dy,dx)*180/Math.PI;
+    const tail=kind==='hook'?'M5 -9a4.5 4.5 0 0 0 0 9':'M0 0';
+    const heads='m-7 -5 7 5-7 5'+(kind==='onto'?'m-6 -10 7 5-7 5':'');
+    return `<path transform="translate(${x} ${y}) rotate(${angle}) scale(${scale})" d="${tail}H${length}${heads}" fill="none" stroke="${ink}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>`;
+  };
   function arrow(x,y,u,v,c,w,bend=0,directed=true,pad=0){
     const d=Math.hypot(u-x,v-y), nx=(v-y)/d,ny=(x-u)/d;
     const mx=(x+u)/2+bend*nx,my=(y+v)/2+bend*ny;
@@ -5221,16 +5237,29 @@ const Draw=(()=>{
       const w=edge?Math.max(4,nodes.get(low).font*.13):ref.A.key==='S4'?2:1.55;
       body+=link.replace('<line ',`<line opacity="${opacity}" stroke="${stroke}" stroke-width="${w}" `);
     }
-    for(const [,ring,ids] of rings)if(ids.split(' ').every(id=>visible.has(id)))body+=ring;
+    for(const [,ring,ids] of rings)if(ids.split(' ').every(id=>visible.has(id))){
+      if(opt.aligned){
+        const row=ids.split(' ').map(id=>nodes.get(id)),xs=row.map(p=>p.x);
+        body+=rect(Math.min(...xs)-76,row[0].y-40,Math.max(...xs)-Math.min(...xs)+152,80,40,'none','none',0,'class="class-ring"');
+      }else body+=ring;
+    }
     let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;
     for(const [id,S] of visible){
-      const {x,y,rx,ry,label,font}=nodes.get(id),state=role(S)||'on',mark=opt.mark?.(S);
+      const {x,y,label}=nodes.get(id),state=role(S)||'on',mark=opt.mark?.(S);
+      let {rx,ry,font}=nodes.get(id);
+      const name=opt.label?opt.label(S):S.name;
+      // Keep the three Dic₆ lattices on identical sites. The three conjugates
+      // are 140 units apart, while the singletons have a full row to themselves.
+      if(opt.aligned){
+        font=52;
+        rx=Math.min(S.normal?108:60,width(name,font)/2+6);
+        ry=34;
+      }
       const txt=inks[mark||state]||inks.on;
       const outline=S.normal&&(normal||classes),outlineClass=outline?(normal?' normal':' singleton'):'';
-      const tint=fills[mark]||(normal&&S.normal?(state==='dim'?'#f2faf7':'#dff5eb'):'transparent');
+      const tint=fills[mark]||(normal&&S.normal?(state==='dim'?'#f2faf7':'#dff5eb'):opt.aligned?'white':'transparent');
       const badge=opt.badge?.(S);
       const tag=badge?text(x,y-ry-font*.42,badge,font*.68,txt,'class="tag"'):'';
-      const name=opt.label?opt.label(S):S.name;
       // Use the original (sometimes stacked) text, including its exact font
       // sizes. Fit only new labels that have no equivalent in Small Groups.
       let content;
@@ -5250,7 +5279,8 @@ const Draw=(()=>{
     const bounds=opt.aligned?nodes.keys():visible.keys();
     for(const id of bounds){
       const {x,y,rx,ry}=nodes.get(id);
-      l=Math.min(l,x-rx-10);r=Math.max(r,x+rx+10);
+      const pad=opt.aligned?80:rx+10;
+      l=Math.min(l,x-pad);r=Math.max(r,x+pad);
       t=Math.min(t,y-ry-10);b=Math.max(b,y+ry+10);
     }
     // A single subgroup should not expand to fill the whole diagram.
@@ -5376,18 +5406,74 @@ const Draw=(()=>{
     return halo+`<circle class="face" cx="${x}" cy="${y}" r="${r}" fill="${selected?gold:fill}" stroke="#152028" stroke-width="1.55"/>`+
       text(x,y,label,font,'#101921');
   }
+  // Chapter 4 pairs opposite quaternions at the same corner. The
+  // corresponding coset and its image occupy that corner in each square.
+  function chapterMap(G,H,F){
+    return G.key==='Q8'&&H.key==='A4'&&F.I?.ref.type==='V_4';
+  }
+  function chapterGraph(A,kind,F){
+    const pts=[],edges=[],labels=[],radii=[];
+    const square=(group,x,y,r)=>group.forEach((v,i)=>pts[v]=[x+(i%2?1:-1)*r,y+(i<2?-1:1)*r]);
+    const connect=(i,j,c,directed=false,bend=0)=>edges.push({i,j,route:edge(pts[i],pts[j],colors[c],bend,directed,radii[j]||23)});
+    const result=(w,h)=>({pts,edges,labels,radii,w,h,l:0,t:0});
+    const corners=[0,1,4,5];
+    if(kind==='g'){
+      square(corners,168,168,135);
+      square(corners.map(x=>A.mul(x,2)),168,168,67.5);
+      for(const i of corners)connect(i,A.mul(i,2),2);
+      for(const i of A.el)A.gens.forEach((g,k)=>connect(i,A.mul(i,g),k,true));
+      return result(336,336);
+    }
+    if(kind==='q'){
+      square(corners.map(x=>F.Q.of[x]),148,148,115);
+      for(const i of A.el)F.Q.gens.forEach((g,k)=>{
+        const j=A.mul(i,g);
+        if(i<j)connect(i,j,k);
+      });
+      return result(296,296);
+    }
+    const image=corners.map(x=>F.map[x]),[,x,z]=image;
+    // Pick the three-cycle whose conjugation sends x to z, even after
+    // the generator images have been changed in the controls.
+    const a=A.el.find(i=>A.order[i]===3&&A.conj(i,x)===z);
+    const coset=g=>image.map(v=>A.mul(g,v));
+    const rows=[image,coset(a),coset(A.mul(a,a))];
+    square(rows[0],365,256,72);
+    square(rows[1],107,108,72);
+    square(rows[2],107,404,72);
+    // Reuse Small Groups' permutation typesetting, including stacked cycles.
+    const native=reference(A);
+    for(const i of A.el){
+      radii[i]=31;
+      labels[i]=`<g transform="scale(${radii[i]/native.radii[i]})">${native.labels[i]}</g>`;
+    }
+    const bends=[[20,20,7,5],[25,22,10,8],[10,25,25,10]];
+    rows.forEach((row,k)=>row.forEach((i,j)=>{
+      const v=A.mul(i,a);
+      const length=Math.hypot(pts[i][0]-pts[v][0],pts[i][1]-pts[v][1]);
+      connect(i,v,2,true,length*Math.tan(bends[k][j]*Math.PI/180)/2);
+    }));
+    for(const [e,h,v,b] of rows){
+      connect(e,h,0);connect(v,b,0);connect(e,v,1);connect(h,b,1);
+    }
+    return result(476,512);
+  }
+  function cosetColor(i){
+    return previewColors[i]||palette[i]||`hsl(${i*137%360} 74% 76%)`;
+  }
   function graph(A,opt={}){
     const {kind='g',active=()=>false,inImage=()=>true}=opt;
-    const {pts,l,t,w,h,edges,labels,radii}=reference(A);
+    const {pts,l,t,w,h,edges,labels,radii}=opt.chapter?chapterGraph(A,kind,opt.chapter):reference(A);
     const paths=edges.map(({i,j,route})=>inImage(i)&&inImage(j)?route:'<g opacity=".24">'+route+'</g>').join('');
     let nodes='';
     for(const i of A.el){
       const [x,y]=pts[i],str=A.label(i),sel=active(i),dim=!inImage(i),r=radii[i]||23;
-      const label=A.key&&!A.add?`<g transform="translate(${x} ${y})" fill="#101921">${labels[i]}</g>`:
+      const label=A.key&&!A.add&&labels[i]?`<g transform="translate(${x} ${y})" fill="#101921">${labels[i]}</g>`:
         text(x,y,str,Math.min(r,1.7*r/width(str,1)),'#101921');
+      const color=opt.coset?.(i);
       nodes+=hit(kind+':'+i,str+(dim?' · outside the image':''),
         `<ellipse class="halo" cx="${x}" cy="${y}" rx="${r+5}" ry="${r+5}" fill="transparent" stroke="transparent" stroke-width="2"/>
-         <circle class="face" cx="${x}" cy="${y}" r="${r}" fill="${sel?gold:nodeGray}" stroke="#152028" stroke-width="1.55"/>`+label,sel?'hot':dim?'dim':'');
+         <circle class="face" cx="${x}" cy="${y}" r="${r}" fill="${color||(sel?gold:nodeGray)}" stroke="${color&&sel?amber:'#152028'}" stroke-width="${color&&sel?4:1.55}"/>`+label,sel?'hot':dim?'dim':'');
     }
     return svg(w,h,`<g transform="translate(${-l} ${-t})">${paths}</g>`+nodes,'Cayley graph of '+A.name,A.name==='V₄'?'cayley klein':'cayley');
   }
@@ -5496,10 +5582,10 @@ const Draw=(()=>{
   const correspondenceOrange='#d88b11', royal='#095aff', green='#00a347';
   const diamondColor=(D,S)=>D.left.interval.includes(S)?royal:D.right.interval.includes(S)?green:null;
   const previewColors=['#a6df72','#ffb673','#66b8ff','#d99be9'];
-  function preview(G,s,side=62,nodeFill=null){
+  function preview(G,s,side=62,nodeFill=null,layout=null){
     if(s.tab==='maps'&&!nodeFill){
       const H=Algebra.group(s.to),F=Algebra.hom(G,H,s.images);
-      if(s.to==='A4')return preview(H,s,side,i=>previewColors[F.embed.indexOf(i)]||nodeGray);
+      if(chapterMap(G,H,F))return preview(H,s,side,i=>previewColors[F.embed.indexOf(i)]||nodeGray,chapterGraph(H,'t',F));
       return preview(G,s,side,i=>previewColors[F.Q.of[i]]);
     }
     const frame=(box,body)=>`<svg aria-hidden="true" class="preview" viewBox="${box}">${body}</svg>`;
@@ -5527,15 +5613,16 @@ const Draw=(()=>{
       return frame('0 0 62 62',edges+boxes);
     }
     if(s.tab==='maps'||s.view==='nested'){
-      const {pts,edges:links,l,t,w,h}=reference(G);
+      const {pts,edges:links,l,t,w,h}=layout||reference(G);
       const k=Math.max(w,h)/side;
-      const edges=links.map(({route})=>{
+      const edges=links.map(({route,i,j})=>{
         const head=G.key==='Q8'&&route.includes('#ff0000') ? .56 : .29;
-        return route.replace(/stroke-width="[^"]+"/g,`stroke-width="${1.4*k}"`)
+        const path=route.replace(/stroke-width="[^"]+"/g,`stroke-width="${1.4*k}"`)
           .replace(/rotate\(([^)]+)\)( scale\([^)]+\))?/g,`rotate($1) scale(${k*head})`);
+        return layout&&(nodeFill(i)===nodeGray||nodeFill(j)===nodeGray)?`<g opacity=".42">${path}</g>`:path;
       }).join('');
       return frame([0,0,w,h].join(' '),`<g transform="translate(${-l} ${-t})">${edges}</g>`+
-        pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${Math.max(23,2*k)}" fill="${nodeFill?.(i)||nodeGray}" stroke="#183338" stroke-width="${k*.85}"/>`).join(''));
+        pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${layout?.radii[i]||Math.max(23,2*k)}" fill="${nodeFill?.(i)||nodeGray}" stroke="#183338" stroke-width="${k*.85}"/>`).join(''));
     }
     const sites=previewSites(G);
     const position=S=>{
@@ -5570,12 +5657,6 @@ const Draw=(()=>{
       const target=Algebra.group(s.to),F=Algebra.hom(G,target,s.images);
       const nodeColor=A=>i=>A===target?nodeGray:previewColors[A===G?F.Q.of[i]:i];
       const diagram=(A,x,y,d)=>preview(A,s,d,nodeColor(A)).replace('<svg ',`<svg x="${x-d/2}" y="${y-d/2}" width="${d}" height="${d}" `);
-      const mapArrow=(x,y,dx,dy,kind)=>{
-        const length=Math.hypot(dx,dy),angle=Math.atan2(dy,dx)*180/Math.PI;
-        const tail=kind==='hook'?'M5 -9a4.5 4.5 0 0 0 0 9':'M0 0';
-        const heads='m-7 -5 7 5-7 5'+(kind==='onto'?'m-6 -10 7 5-7 5':'');
-        return `<path transform="translate(${x} ${y}) rotate(${angle})" d="${tail}H${length}${heads}" fill="none" stroke="${ink}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>`;
-      };
       return frame(diagram(G,110,60,110)+diagram(target,410,60,72)+
         diagram(F.Q,260,160,72)+
         mapArrow(175,56,179,0)+mapArrow(150,103,65,55,'onto')+mapArrow(305,158,65,-55,'hook')+
@@ -5636,13 +5717,13 @@ const Draw=(()=>{
     return frame(mini(G.subs,140,102,.18,.18,paint,S=>!paint(S))+
       interval(D.left.interval,329)+interval(D.right.interval,462)+text(396,102,'≅',23));
   }
-  return {overview,preview,width,vertex,movingEdge,genColor,colors,ink,teal,blue,amber,text,line,rect,arrow,svg,math,lattice,graph,table,hit,boxedGraph,centerTitle};
+  return {cosetColor,chapterMap,mapArrow,overview,preview,width,vertex,movingEdge,genColor,colors,ink,teal,blue,amber,text,line,rect,arrow,svg,math,lattice,graph,table,hit,boxedGraph,centerTitle};
 })();
 
 </script>
 <script>
 const Views=(()=>{
-  const {math:m,genColor,colors,teal,ink,blue,arrow,svg,text,graph,table,lattice}=Draw;
+  const {math:m,genColor,colors,teal,ink,blue,svg,text,graph,table,lattice}=Draw;
   const {subset,unique,quotient,validMaps,diamond}=Algebra;
   const mag='<button class="icon-only mag" data-do="zoom" title="Enlarge diagram" aria-label="Enlarge diagram"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M10 7v6M7 10h6"/></svg></button>';
   const set=xs=>'{'+xs.join(', ')+'}';
@@ -5676,7 +5757,7 @@ const Views=(()=>{
     const target=H.label(y), c=embed.indexOf(y), on=x=>x===y;
     const result=parts=>'<div class="result">'+parts.join('')+'</div>';
     const kernel='N = Ker φ = '+(N===G.whole?'G':N.size<=2&&!G.add?set(N.members.map(G.label)):N.name);
-    const image='Im φ = '+(I===H.whole?H.name:I.name);
+    const image='Im φ = '+(I===H.whole?H.name:H.key==='A4'&&I.ref.type==='V_4'?'V₄':I.name);
     let a,b,q,info,hint;
     if(isLat){
       const S=G.subs[s.sub],T=H.subs[s.tsub];
@@ -5691,7 +5772,12 @@ const Views=(()=>{
       if(!side&&!subset(N,U))info+=read('The full preimage is '+m(middle.name)+'.');
       hint='Select a subgroup to trace its image or preimage. The interval above the kernel corresponds to the interval below the image.';
     }else{
-      const draw=isTable?table:graph;
+      const chapter=Draw.chapterMap(G,H,F)?F:null;
+      const draw=isTable?table:(A,options)=>graph(A,{...options,chapter,
+        coset:s.colorCosets?x=>{
+          const i=A===G?Q.of[x]:A===Q?x:embed.indexOf(x);
+          return i<0?null:Draw.cosetColor(i);
+        }:null});
       const order=[...embed,...H.el.filter(x=>!I.members.includes(x))];
       a=draw(G,{kind:'g',active:x=>on(map[x]),order:Q.sets.flat(),block:N.size,shade:x=>Q.of[x]});
       q=draw(Q,{kind:'q',active:x=>x===c});
@@ -5709,7 +5795,7 @@ const Views=(()=>{
       if(!str)return '';
       const cut=str.lastIndexOf(' = ');
       const lines=cut>0&&fitLabel(str,1.76)<1.48?[str.slice(0,cut),str.slice(cut+1)]:[str];
-      const size=Math.min(...lines.map(line=>fitLabel(line,1.76)));
+      const size=Math.min(...lines.map(line=>fitLabel(line,2.04)));
       return `<div class="map-fact" style="--fact-size:${size}cqw">${lines.map(m).join(' ')}</div>`;
     }
     function fig(cls,title,drawing,fact){
@@ -5717,22 +5803,24 @@ const Views=(()=>{
       return `<section class="figure ${cls}"><h3 style="--name-size:${size}cqw">${m(title)}</h3>${annotation(fact)}${isTable||isLat||G.size>=12||H.size>=12?mag:''}${drawing}</section>`;
     }
     const label=(x,y,name)=>`<text x="${x}" y="${y}" text-anchor="middle" class="arrow-name">${name}</text>`;
-    const kleinPair=!isLat&&G.key==='Q8'&&H.key==='V4'&&Q.name==='V₄';
+    const kleinPair=!isLat&&H.key==='V4'&&Q.name==='V₄';
+    const smallVia=!isLat&&Q.type==='V_4';
+    const link=(x,y,u,v,kind)=>Draw.mapArrow(x,y,u-x,v-y,kind,1.45);
     const arrows=svg(1060,552,kleinPair?
-      arrow(451,154,657,154,ink,2.35)+text(554,131,'φ',29)+
-      arrow(281,310,398,413,ink,2.25)+arrow(662,413,787,278,ink,2.25)+
+      link(451,154,657,154)+text(554,131,'φ',29)+
+      link(281,310,398,413,'onto')+link(662,413,787,278,'hook')+
       text(302,384,'π',27)+label(277,416,'Quotient map')+
       text(766,375,'ι',27)+label(791,407,'Relabeling map'):
 
-      arrow(463,154,597,154,ink,2.35)+text(530,131,'φ',29)+
+      link(463,154,597,154)+text(530,131,'φ',29)+
       (compact?
-      arrow(309,294,397,446,ink,2.25)+arrow(663,446,751,294,ink,2.25)+
+      link(309,294,397,446,'onto')+link(663,446,751,294,'hook')+
       text(314,389,'π',26)+label(282,420,'Quotient map')+
       text(746,389,'ι',26)+label(778,420,I===H.whole?'Relabeling map':'Embedding'):
-      arrow(294,312,369,442,ink,2.25)+arrow(691,442,766,312,ink,2.25)+
+      link(294,312,smallVia?404:369,442,'onto')+link(smallVia?656:691,442,766,312,'hook')+
       text(290,402,'π',27)+label(260,433,'Quotient map')+
       text(770,402,'ι',27)+label(800,433,I===H.whole?'Relabeling map':'Embedding')),'Homomorphism, quotient and embedding','arrows');
-    return {body:'<div class="triangle '+s.view+(compact?' compact':kleinPair?' klein-pair':'')+'">'+arrows+fig('source','G = '+G.name,a,kernel)+fig('target','H = '+H.name,b,image)+fig('via','G/N ≅ '+Q.name,q)+'</div>',result:info,hint};
+    return {body:'<div class="triangle '+s.view+(Draw.chapterMap(G,H,F)&&!isTable&&!isLat?' chapter-map':'')+(smallVia?' klein-via':'')+(compact?' compact':kleinPair?' klein-pair':'')+'">'+arrows+fig('source','G = '+G.name,a,kernel)+fig('target','H = '+H.name,b,image)+fig('via','G/N ≅ '+Q.name,q)+'</div>',result:info,hint};
   }
 
   // Keep each coset at the same location with the shoes out, lids off and lids on.
@@ -5768,13 +5856,12 @@ const Views=(()=>{
     const labels=[H.name+' ≤ G',H.name+'/N ≤ G/N',Q.subname(H)+' ≤ G/N'];
     const titlesG=['N ≤ H ≤ G','N/N ≤ H/N ≤ G/N','G/N ≅ '+Q.name];
     const names=[S=>S.name,S=>quotientName(G,S,N),Q.subname];
-    const aligned=G.key==='Dic6'&&N.size===2?
-      S=>Q.interval.includes(S)?names.map(f=>f(S)):[S.name]:null;
+    const aligned=G.key==='Dic6'&&N.size===2;
     const body=grid('boxes '+(aligned?'aligned ':'')+tall(G),titlesG.map((title,i)=>{
       const sub=i?Q.interval:G.subs;
       const label=names[i];
       const box='<h4>'+titles[i]+'</h4>'+shoes(G,Q,H,i,s.shoe);
-      return pane(title,lattice(G,{role,subs:sub,label,relabel:i>0,aligned,...overlays(s)}),box+'<p class="subcaption">'+m(labels[i])+'</p>');
+      return pane(title,lattice(G,{role,subs:sub,label,relabel:aligned||i>0,aligned,...overlays(s)}),box+'<p class="subcaption">'+m(labels[i])+'</p>');
     }).join(''));
     const trace=s.shoe==null?'':note(m(Q.label(s.shoe)+' = '+set(Q.sets[s.shoe].map(G.label))));
     return {body:body+trace+comparison,result:summary,hint:'Choose '+m('N ⊴ G')+', then select a subgroup '+m('H')+' containing '+m('N')+'. Faded subgroups lie outside the correspondence. Select a box to follow its contents across all three diagrams.'};
@@ -6040,61 +6127,76 @@ const Movies=(()=>{
     return {w,h,frame};
   }
 
-  function graphScene(stage,{G,H,F,s}){
+  function graphScene(stage,{G,H,F}){
     const {Q,embed}=F,w=550,h=470;
-    const graphs=[...stage.querySelectorAll('.figure .cayley')].map(svg=>{
-      const box=svg.viewBox.baseVal,k=Math.min(w/box.width,h/box.height);
+    // Carry the exact labels, fills and strokes from the three diagrams.
+    // The edges fade separately, as in Small Groups' quotient animation.
+    function graph(selector){
+      const svg=stage.querySelector(selector+' .cayley'),box=svg.viewBox.baseVal;
+      const k=Math.min((w-16)/box.width,(h-16)/box.height);
       const tx=(w-box.width*k)/2,ty=(h-box.height*k)/2,points=[];
-      for(const node of svg.querySelectorAll('.node')){
-        const circle=node.querySelector('circle.face');
-        points[+node.dataset.hit.split(':')[1]]={x:tx+k*circle.cx.baseVal.value,y:ty+k*circle.cy.baseVal.value,r:k*circle.r.baseVal.value};
-      }
       const copy=svg.cloneNode(true);
-      copy.querySelectorAll('.node').forEach(n=>{n.removeAttribute('tabindex');n.removeAttribute('data-hit')});
-      return {points,body:'<g transform="translate('+tx+' '+ty+') scale('+k+')">'+copy.innerHTML+'</g>'};
+      for(const node of copy.querySelectorAll('.node')){
+        const face=node.querySelector('circle.face'),i=+node.dataset.hit.split(':')[1];
+        const x=face.cx.baseVal.value,y=face.cy.baseVal.value;
+        node.querySelector('.halo').remove();
+        points[i]={x:tx+k*x,y:ty+k*y,r:k*face.r.baseVal.value,
+          body:`<g transform="translate(${-x} ${-y})">${node.innerHTML}</g>`,k,
+          opacity:node.classList.contains('dim') ? .32 : 1};
+        node.remove();
+      }
+      return {points,edges:`<g transform="translate(${tx} ${ty}) scale(${k})">${copy.innerHTML}</g>`};
+    }
+    const source=graph('.source'),via=graph('.via'),target=graph('.target');
+    const at=(v,p)=>`<g transform="translate(${p.x} ${p.y}) scale(${v.k*p.r/v.r})" opacity="${v.opacity}">${v.body}</g>`;
+    const between=(p,q,t)=>({x:mix(p.x,q.x,t),y:mix(p.y,q.y,t),r:mix(p.r,q.r,t)});
+    // Group the original elements near their actual destinations. Sorting by
+    // approach angle keeps the two members of a pair from trading places.
+    const clusters=[];
+    Q.sets.forEach((set,i)=>{
+      const q=via.points[i],n=set.length;
+      if(n===1){clusters[set[0]]=q;return}
+      const angle=x=>Math.atan2(source.points[x].y-q.y,source.points[x].x-q.x);
+      const order=set.slice().sort((a,b)=>angle(a)-angle(b));
+      const gap=Math.min(q.x,w-q.x,q.y,h-q.y,...via.points.filter(v=>v!==q).map(v=>Math.hypot(q.x-v.x,q.y-v.y)/2));
+      if(n<=6){
+        const ratio=.92*Math.sin(Math.PI/n);
+        const orbit=Math.min((gap-3)/(1+ratio),source.points[0].r/ratio);
+        const first=source.points[order[0]],last=source.points[order[n-1]];
+        const start=n===2?Math.atan2(first.y-last.y,first.x-last.x):angle(order[0]);
+        order.forEach((x,j)=>{
+          const theta=start+j*2*Math.PI/n;
+          clusters[x]={x:q.x+orbit*Math.cos(theta),y:q.y+orbit*Math.sin(theta),r:orbit*ratio};
+        });
+      }else{
+        const cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols);
+        const step=Math.min((gap-3)*Math.SQRT2/cols,source.points[0].r*2.2);
+        order.forEach((x,j)=>clusters[x]={x:q.x+(j%cols-(cols-1)/2)*step,
+          y:q.y+(Math.floor(j/cols)-(rows-1)/2)*step,r:step*.46});
+      }
     });
-    const [source,target,via]=graphs;
-    const centers=Q.sets.map(c=>{
-      const avg=key=>c.reduce((sum,x)=>sum+source.points[x][key],0)/c.length;
-      return {x:avg('x'),y:avg('y')};
-    });
-    // Some cosets (e.g. opposite vertices of a polygon) share a centroid.
-    // In that case carry the source vertices to distinct quotient positions.
-    const spread=centers.some((p,i)=>centers.slice(i+1).some(q=>Math.hypot(p.x-q.x,p.y-q.y)<80));
-    const start=spread?via.points:centers;
     function frame(t){
-      const appear=ramp(t,.05,.31),move=ramp(t,.34,.54),out=ramp(t,.62,.9);
-      const pts=Q.el.map(i=>{
-        const a=start[i],b=via.points[i],c=target.points[embed[i]];
-        const coord=k=>mix(mix(a[k],b[k],move),c[k],out);
-        return {x:coord('x'),y:coord('y'),r:mix(Math.min(32,b.r),c.r,out)};
-      });
-      let edges='',nodes='',links='';
-      const seen=new Set();
-      for(const [index,g] of G.gens.entries()){
-        const gen=Q.of[g];
-        if(!gen||seen.has(gen))continue;
-        seen.add(gen);seen.add(Q.inverse[gen]);
-        for(const i of Q.el){
-          const j=Q.mul(i,gen),a=pts[i],b=pts[j];
-          if(Q.order[gen]===2&&i>j||Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r)continue;
-          edges+=Draw.movingEdge(Q,gen,i,a,b,Draw.colors[Draw.genColor(G,index)]);
-        }
+      const gather=ramp(t,.08,.31),merge=ramp(t,.36,.53),out=ramp(t,.65,.91);
+      const reveal=ramp(t,.46,.54),finish=ramp(t,.85,.94);
+      const edges=layer(1-ramp(t,.08,.22),source.edges)+
+        layer(reveal*(1-ramp(t,.65,.78)),via.edges)+layer(ramp(t,.74,.96),target.edges);
+      let nodes='';
+      if(reveal<1)for(const x of G.el){
+        const v=source.points[x],q=via.points[Q.of[x]];
+        const p=between(between(v,clusters[x],gather),q,merge);
+        nodes+=layer(1-reveal,at(v,p));
       }
-      for(const i of Q.el){
-        const {x,y,r}=pts[i],sel=embed[i]===s.y;
-        for(const v of Q.sets[i]){
-          const p=source.points[v];
-          const f=Math.min(1,p.r/Math.max(.01,Math.hypot(x-p.x,y-p.y)));
-          links+=line(mix(p.x,x,f),mix(p.y,y,f),x,y,sel?amber:teal,2,'stroke-dasharray="4 4"');
-        }
-        const label=out>.86?H.label(embed[i]):Q.label(i);
-        nodes+=Draw.vertex(x,y,r,label,sel);
+      if(reveal>0&&finish<1)for(const i of Q.el){
+        const v=via.points[i],p=between(v,target.points[embed[i]],out);
+        nodes+=layer(reveal*(1-finish),at(v,p));
       }
-      return {body:layer((1-.59*appear)*(1-move),source.body)+layer(out,target.body)+
-        layer(appear*(1-move),links)+layer(appear*(1-ramp(t,.91,.99)),edges+nodes),
-        title:t<.34?'Overlay G/N on '+G.name:t<.62?'One vertex per coset':'Overlay G/N on its image in '+H.name,
-        phase:t<.34?'Overlay cosets':t<.62?'Form quotient':'Embed graph'};
+      if(out>0)for(const v of H.el){
+        const p=target.points[v];
+        nodes+=layer(F.I.members.includes(v)?finish:ramp(t,.68,.85),at(p,p));
+      }
+      return {body:edges+nodes,
+        title:t<.36?'Cosets of the kernel in '+G.name:t<.65?'One vertex per coset':'Embed the quotient in '+H.name,
+        phase:t<.36?'Group cosets':t<.65?'Form quotient':'Embed image'};
     }
     return {w,h,frame};
   }
@@ -6227,7 +6329,7 @@ const Movies=(()=>{
     const left=groups('group',s.tab==='maps'?'Domain G':'Group G',s.key);
     if(s.tab==='maps'){
       const status=F.error?'Invalid map':F.I===H.whole?(F.N.size===1?'Isomorphism':'Surjective'):F.N.size===1?'Injective':F.I.size===1?'Trivial map':'Homomorphism';
-      const gens=G.gens.map((g,i)=>'<div class="pair"><span class="gen" style="background:'+colors[Draw.genColor(G,i)]+'"></span>'+m(G.label(g)+' ↦')+
+      const gens=G.gens.map((g,i)=>'<div class="pair"><span class="gen" style="background:'+colors[Draw.chapterMap(G,H,F)&&s.view==='graphs'?i:Draw.genColor(G,i)]+'"></span>'+m(G.label(g)+' ↦')+
         select('image'+i,'Image of '+G.label(g),H.el.map(x=>[x,H.label(x),'order '+H.order[x]]),s.images[i],true)+'</div>').join('');
       return '<div class="fields"><div class="pair"><span class="caption">Domain</span>'+m('G')+left+'</div><div class="pair"><span class="caption">Codomain</span>'+m('H')+groups('to','Codomain H',s.to)+'</div></div>'+
         '<div class="maps"><span class="caption controls-label">Generator images</span>'+gens+'</div>'+badge(!F.error,status);
@@ -6244,13 +6346,14 @@ const Movies=(()=>{
     const toggle=(key,title)=>`<button role="switch" aria-checked="${!!s[key]}" data-do="overlay:${key}"><span class="track"></span>${title}</button>`;
     const correspondence=s.tab==='correspondence';
     const showOverlays=correspondence||s.tab==='diamonds'||s.view==='chop'||(s.view==='lattices'&&!ctx.F.error);
-    const overlays=showOverlays?'<div class="overlays">'+toggle('subClasses','Subgroup conjugacy classes')+toggle('normal','Normal subgroups')+
+    const graphMap=s.tab==='maps'&&s.view==='graphs'&&!ctx.F.error;
+    const overlays=graphMap?'<div class="overlays">'+toggle('colorCosets','Color cosets')+'</div>':showOverlays?'<div class="overlays">'+toggle('subClasses','Subgroup conjugacy classes')+toggle('normal','Normal subgroups')+
       (correspondence?toggle('elements','Element conjugacy classes'):'')+'</div>':'';
     const selector=correspondence?'':list?'<div class="switch">'+list.map(([v,title,name])=>
       button('view:'+v,icon(name||v)+title,'','',s.view===v)).join('')+'</div>':
       '<div class="options"><span class="caption">Click to choose</span>'+['a','b'].map(k=>button('pick:'+k,m(k.toUpperCase()),'','Choose '+k.toUpperCase(),s.pick===k)).join('')+'</div>';
     let actions='';
-    if(s.tab==='maps'&&!ctx.F.error&&s.view==='graphs')actions=button('movie','Overlay graphs','outline')+button('animate',icon('play',15)+'Animate map','primary');
+    if(graphMap)actions=button('movie','Overlay graphs','outline')+button('animate',icon('play',15)+'Animate map','primary');
     if(s.view==='tables'&&!ctx.F.error)actions=button('movie',icon('play',15)+'Overlay tables','primary');
     if(s.tab==='diamonds'||s.view==='chop')actions=button('types',s.types?'Show generators':'Show group types','outline');
     if(s.view==='chop')actions+=button('movie',icon('play',15)+'Animate chopping','primary');
@@ -6412,7 +6515,7 @@ const Movies=(()=>{
         <p>For a homomorphism ${m('φ')} from ${m('G')} to ${m('H')}, the Homomorphism theorem gives ${m('G/Ker φ ≅ Im φ')}.</p><p>Choose the domain and codomain, then assign an image to each generator. The app checks whether the images respect every relation in the domain.</p>
         <p>The quotient map ${m('π')} sends each element to its coset of the kernel. The embedding ${m('ι')} identifies that coset with a single element of the image inside ${m('H')}.</p>
         <p>Each graph uses its own generators. Follow an arrow to multiply on the right by a generator. An undirected edge exchanges its endpoints. Faded vertices lie outside the image.</p>
-        <p>Use <strong>Overlay graphs</strong> to see the quotient vertices on their cosets. In <strong>Overlay tables</strong>, each block becomes one entry of the quotient table. In the lattice, select a subgroup on either side to see its image or preimage.</p>
+        <p>Turn on <strong>Color cosets</strong> to follow each coset through the quotient and into the image. In <strong>Overlay graphs</strong>, pause at Cosets to see which elements merge. In <strong>Overlay tables</strong>, each block becomes one entry of the quotient table. In the lattice, select a subgroup on either side to see its image or preimage.</p>
         <h3>Valid assignments for ${m(G.name+' → '+H.name)}</h3>${button('moreAssignments','Show more assignments','outline')}`,
       correspondence:()=>`<p>Choose a normal subgroup ${m('N')} of ${m('G')}. Subgroups containing ${m('N')} correspond exactly to subgroups of ${m('G/N')}.</p>
         <p>Choose ${m('H')} in any lattice. The shaded region contains its elements. Each shoebox is a coset of ${m('N')}. Put on the lids to read the generators of ${m('H/N')}.</p>
@@ -6521,7 +6624,7 @@ const Movies=(()=>{
         for(const z of A.el){
           const next=A.mul(z,gen),p=at(z),q=at(next);
           if(A.order[gen]===2&&next<z||Math.hypot(q.x-p.x,q.y-p.y)<p.r+q.r)continue;
-          const ink=colors[Draw.genColor(G,i)];
+          const ink=colors[Draw.chapterMap(G,H,F)&&s.view==='graphs'?i:Draw.genColor(G,i)];
           edges+=phase===2&&t===1?Draw.movingEdge(H,F.map[g],F.embed[z],p,q,ink):
             Draw.movingEdge(A,gen,z,p,q,ink);
         }
@@ -6529,8 +6632,8 @@ const Movies=(()=>{
       vertices.forEach(({x,y,r,label},i)=>{
         if(merged&&i!==F.Q.rep[F.Q.of[i]])return;
         const active=F.map[i]===s.y;
-        const fill=merged?undefined:pathFill[i];
-        nodes+=Draw.vertex(x,y,r,label,active,fill);
+        const fill=s.colorCosets?Draw.cosetColor(F.Q.of[i]):merged?undefined:pathFill[i];
+        nodes+=Draw.vertex(x,y,r,label,active&&!s.colorCosets,fill);
       });
       overlay.innerHTML=edges+nodes;
       $('phase').innerHTML=[m('π')+'  Collapse cosets',m('π')+'  Form quotient',m('ι')+'  Embed image'][phase];
@@ -6569,8 +6672,19 @@ const Movies=(()=>{
       case 'close':dialog.close();return;
       case 'zoom':stop();enlarge(el);return;
       case 'example':dialog.close();navigate('example/'+value);return;
-      case 'tab':if(value!==s.tab)navigate('theorem/'+value);return;
-      case 'overlay':s[value]=!s[value];break;
+      case 'tab':if(value!==s.tab)navigate('group/'+value+'/'+s.key,{resume:true});return;
+      case 'overlay':{
+        s[value]=!s[value];
+        if(value==='colorCosets'&&animation){
+          const {t,frame}=animation,expanded=$('stage').classList.contains('movie-mode');
+          render();
+          if(expanded)movie();else animate();
+          pause();animation.t=t;animation.draw(t);
+          if(frame)play();
+          return;
+        }
+        break;
+      }
       case 'view':s.view=value;break;
       case 'normal':change('n',value);return;
       case 'images':{
@@ -6654,11 +6768,11 @@ const Movies=(()=>{
     $('landing').innerHTML='<div class="starters">'+cards+'</div><section id="directory"></section>';
     directory();
   }
-  function navigate(path){
+  function navigate(path,options){
     if(location.hash!=='#'+path)history.pushState(null,'','#'+path);
-    route();
+    route(options);
   }
-  function route(){
+  function route({resume=false}={}){
     stop();
     dialog.close();
     if(document.fullscreenElement)document.exitFullscreen();
@@ -6668,7 +6782,8 @@ const Movies=(()=>{
     let next;
     if(kind==='example'&&/^\d+$/.test(id)&&examples[+id])next=preset(+id);
     if(kind==='theorem'&&valid)next=states[id]||preset(defaults[id]);
-    if(kind==='group'&&valid&&Object.hasOwn(names,key)){
+    if(kind==='group'&&valid&&resume&&states[id]?.key===key)next=states[id];
+    if(!next&&kind==='group'&&valid&&Object.hasOwn(names,key)){
       next=preset(defaults[id]);
       next.key=key;
       // If the directory's default target would give only the trivial

@@ -1,5 +1,5 @@
 const Views=(()=>{
-  const {math:m,genColor,colors,teal,ink,blue,arrow,svg,text,graph,table,lattice}=Draw;
+  const {math:m,genColor,colors,teal,ink,blue,svg,text,graph,table,lattice}=Draw;
   const {subset,unique,quotient,validMaps,diamond}=Algebra;
   const mag='<button class="icon-only mag" data-do="zoom" title="Enlarge diagram" aria-label="Enlarge diagram"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M10 7v6M7 10h6"/></svg></button>';
   const set=xs=>'{'+xs.join(', ')+'}';
@@ -33,7 +33,7 @@ const Views=(()=>{
     const target=H.label(y), c=embed.indexOf(y), on=x=>x===y;
     const result=parts=>'<div class="result">'+parts.join('')+'</div>';
     const kernel='N = Ker φ = '+(N===G.whole?'G':N.size<=2&&!G.add?set(N.members.map(G.label)):N.name);
-    const image='Im φ = '+(I===H.whole?H.name:I.name);
+    const image='Im φ = '+(I===H.whole?H.name:H.key==='A4'&&I.ref.type==='V_4'?'V₄':I.name);
     let a,b,q,info,hint;
     if(isLat){
       const S=G.subs[s.sub],T=H.subs[s.tsub];
@@ -48,7 +48,12 @@ const Views=(()=>{
       if(!side&&!subset(N,U))info+=read('The full preimage is '+m(middle.name)+'.');
       hint='Select a subgroup to trace its image or preimage. The interval above the kernel corresponds to the interval below the image.';
     }else{
-      const draw=isTable?table:graph;
+      const chapter=Draw.chapterMap(G,H,F)?F:null;
+      const draw=isTable?table:(A,options)=>graph(A,{...options,chapter,
+        coset:s.colorCosets?x=>{
+          const i=A===G?Q.of[x]:A===Q?x:embed.indexOf(x);
+          return i<0?null:Draw.cosetColor(i);
+        }:null});
       const order=[...embed,...H.el.filter(x=>!I.members.includes(x))];
       a=draw(G,{kind:'g',active:x=>on(map[x]),order:Q.sets.flat(),block:N.size,shade:x=>Q.of[x]});
       q=draw(Q,{kind:'q',active:x=>x===c});
@@ -66,7 +71,7 @@ const Views=(()=>{
       if(!str)return '';
       const cut=str.lastIndexOf(' = ');
       const lines=cut>0&&fitLabel(str,1.76)<1.48?[str.slice(0,cut),str.slice(cut+1)]:[str];
-      const size=Math.min(...lines.map(line=>fitLabel(line,1.76)));
+      const size=Math.min(...lines.map(line=>fitLabel(line,2.04)));
       return `<div class="map-fact" style="--fact-size:${size}cqw">${lines.map(m).join(' ')}</div>`;
     }
     function fig(cls,title,drawing,fact){
@@ -74,22 +79,24 @@ const Views=(()=>{
       return `<section class="figure ${cls}"><h3 style="--name-size:${size}cqw">${m(title)}</h3>${annotation(fact)}${isTable||isLat||G.size>=12||H.size>=12?mag:''}${drawing}</section>`;
     }
     const label=(x,y,name)=>`<text x="${x}" y="${y}" text-anchor="middle" class="arrow-name">${name}</text>`;
-    const kleinPair=!isLat&&G.key==='Q8'&&H.key==='V4'&&Q.name==='V₄';
+    const kleinPair=!isLat&&H.key==='V4'&&Q.name==='V₄';
+    const smallVia=!isLat&&Q.type==='V_4';
+    const link=(x,y,u,v,kind)=>Draw.mapArrow(x,y,u-x,v-y,kind,1.45);
     const arrows=svg(1060,552,kleinPair?
-      arrow(451,154,657,154,ink,2.35)+text(554,131,'φ',29)+
-      arrow(281,310,398,413,ink,2.25)+arrow(662,413,787,278,ink,2.25)+
+      link(451,154,657,154)+text(554,131,'φ',29)+
+      link(281,310,398,413,'onto')+link(662,413,787,278,'hook')+
       text(302,384,'π',27)+label(277,416,'Quotient map')+
       text(766,375,'ι',27)+label(791,407,'Relabeling map'):
 
-      arrow(463,154,597,154,ink,2.35)+text(530,131,'φ',29)+
+      link(463,154,597,154)+text(530,131,'φ',29)+
       (compact?
-      arrow(309,294,397,446,ink,2.25)+arrow(663,446,751,294,ink,2.25)+
+      link(309,294,397,446,'onto')+link(663,446,751,294,'hook')+
       text(314,389,'π',26)+label(282,420,'Quotient map')+
       text(746,389,'ι',26)+label(778,420,I===H.whole?'Relabeling map':'Embedding'):
-      arrow(294,312,369,442,ink,2.25)+arrow(691,442,766,312,ink,2.25)+
+      link(294,312,smallVia?404:369,442,'onto')+link(smallVia?656:691,442,766,312,'hook')+
       text(290,402,'π',27)+label(260,433,'Quotient map')+
       text(770,402,'ι',27)+label(800,433,I===H.whole?'Relabeling map':'Embedding')),'Homomorphism, quotient and embedding','arrows');
-    return {body:'<div class="triangle '+s.view+(compact?' compact':kleinPair?' klein-pair':'')+'">'+arrows+fig('source','G = '+G.name,a,kernel)+fig('target','H = '+H.name,b,image)+fig('via','G/N ≅ '+Q.name,q)+'</div>',result:info,hint};
+    return {body:'<div class="triangle '+s.view+(Draw.chapterMap(G,H,F)&&!isTable&&!isLat?' chapter-map':'')+(smallVia?' klein-via':'')+(compact?' compact':kleinPair?' klein-pair':'')+'">'+arrows+fig('source','G = '+G.name,a,kernel)+fig('target','H = '+H.name,b,image)+fig('via','G/N ≅ '+Q.name,q)+'</div>',result:info,hint};
   }
 
   // Keep each coset at the same location with the shoes out, lids off and lids on.
@@ -125,13 +132,12 @@ const Views=(()=>{
     const labels=[H.name+' ≤ G',H.name+'/N ≤ G/N',Q.subname(H)+' ≤ G/N'];
     const titlesG=['N ≤ H ≤ G','N/N ≤ H/N ≤ G/N','G/N ≅ '+Q.name];
     const names=[S=>S.name,S=>quotientName(G,S,N),Q.subname];
-    const aligned=G.key==='Dic6'&&N.size===2?
-      S=>Q.interval.includes(S)?names.map(f=>f(S)):[S.name]:null;
+    const aligned=G.key==='Dic6'&&N.size===2;
     const body=grid('boxes '+(aligned?'aligned ':'')+tall(G),titlesG.map((title,i)=>{
       const sub=i?Q.interval:G.subs;
       const label=names[i];
       const box='<h4>'+titles[i]+'</h4>'+shoes(G,Q,H,i,s.shoe);
-      return pane(title,lattice(G,{role,subs:sub,label,relabel:i>0,aligned,...overlays(s)}),box+'<p class="subcaption">'+m(labels[i])+'</p>');
+      return pane(title,lattice(G,{role,subs:sub,label,relabel:aligned||i>0,aligned,...overlays(s)}),box+'<p class="subcaption">'+m(labels[i])+'</p>');
     }).join(''));
     const trace=s.shoe==null?'':note(m(Q.label(s.shoe)+' = '+set(Q.sets[s.shoe].map(G.label))));
     return {body:body+trace+comparison,result:summary,hint:'Choose '+m('N ⊴ G')+', then select a subgroup '+m('H')+' containing '+m('N')+'. Faded subgroups lie outside the correspondence. Select a box to follow its contents across all three diagrams.'};

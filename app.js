@@ -122,7 +122,7 @@
     const left=groups('group',s.tab==='maps'?'Domain G':'Group G',s.key);
     if(s.tab==='maps'){
       const status=F.error?'Invalid map':F.I===H.whole?(F.N.size===1?'Isomorphism':'Surjective'):F.N.size===1?'Injective':F.I.size===1?'Trivial map':'Homomorphism';
-      const gens=G.gens.map((g,i)=>'<div class="pair"><span class="gen" style="background:'+colors[Draw.genColor(G,i)]+'"></span>'+m(G.label(g)+' ↦')+
+      const gens=G.gens.map((g,i)=>'<div class="pair"><span class="gen" style="background:'+colors[Draw.chapterMap(G,H,F)&&s.view==='graphs'?i:Draw.genColor(G,i)]+'"></span>'+m(G.label(g)+' ↦')+
         select('image'+i,'Image of '+G.label(g),H.el.map(x=>[x,H.label(x),'order '+H.order[x]]),s.images[i],true)+'</div>').join('');
       return '<div class="fields"><div class="pair"><span class="caption">Domain</span>'+m('G')+left+'</div><div class="pair"><span class="caption">Codomain</span>'+m('H')+groups('to','Codomain H',s.to)+'</div></div>'+
         '<div class="maps"><span class="caption controls-label">Generator images</span>'+gens+'</div>'+badge(!F.error,status);
@@ -139,13 +139,14 @@
     const toggle=(key,title)=>`<button role="switch" aria-checked="${!!s[key]}" data-do="overlay:${key}"><span class="track"></span>${title}</button>`;
     const correspondence=s.tab==='correspondence';
     const showOverlays=correspondence||s.tab==='diamonds'||s.view==='chop'||(s.view==='lattices'&&!ctx.F.error);
-    const overlays=showOverlays?'<div class="overlays">'+toggle('subClasses','Subgroup conjugacy classes')+toggle('normal','Normal subgroups')+
+    const graphMap=s.tab==='maps'&&s.view==='graphs'&&!ctx.F.error;
+    const overlays=graphMap?'<div class="overlays">'+toggle('colorCosets','Color cosets')+'</div>':showOverlays?'<div class="overlays">'+toggle('subClasses','Subgroup conjugacy classes')+toggle('normal','Normal subgroups')+
       (correspondence?toggle('elements','Element conjugacy classes'):'')+'</div>':'';
     const selector=correspondence?'':list?'<div class="switch">'+list.map(([v,title,name])=>
       button('view:'+v,icon(name||v)+title,'','',s.view===v)).join('')+'</div>':
       '<div class="options"><span class="caption">Click to choose</span>'+['a','b'].map(k=>button('pick:'+k,m(k.toUpperCase()),'','Choose '+k.toUpperCase(),s.pick===k)).join('')+'</div>';
     let actions='';
-    if(s.tab==='maps'&&!ctx.F.error&&s.view==='graphs')actions=button('movie','Overlay graphs','outline')+button('animate',icon('play',15)+'Animate map','primary');
+    if(graphMap)actions=button('movie','Overlay graphs','outline')+button('animate',icon('play',15)+'Animate map','primary');
     if(s.view==='tables'&&!ctx.F.error)actions=button('movie',icon('play',15)+'Overlay tables','primary');
     if(s.tab==='diamonds'||s.view==='chop')actions=button('types',s.types?'Show generators':'Show group types','outline');
     if(s.view==='chop')actions+=button('movie',icon('play',15)+'Animate chopping','primary');
@@ -307,7 +308,7 @@
         <p>For a homomorphism ${m('φ')} from ${m('G')} to ${m('H')}, the Homomorphism theorem gives ${m('G/Ker φ ≅ Im φ')}.</p><p>Choose the domain and codomain, then assign an image to each generator. The app checks whether the images respect every relation in the domain.</p>
         <p>The quotient map ${m('π')} sends each element to its coset of the kernel. The embedding ${m('ι')} identifies that coset with a single element of the image inside ${m('H')}.</p>
         <p>Each graph uses its own generators. Follow an arrow to multiply on the right by a generator. An undirected edge exchanges its endpoints. Faded vertices lie outside the image.</p>
-        <p>Use <strong>Overlay graphs</strong> to see the quotient vertices on their cosets. In <strong>Overlay tables</strong>, each block becomes one entry of the quotient table. In the lattice, select a subgroup on either side to see its image or preimage.</p>
+        <p>Turn on <strong>Color cosets</strong> to follow each coset through the quotient and into the image. In <strong>Overlay graphs</strong>, pause at Cosets to see which elements merge. In <strong>Overlay tables</strong>, each block becomes one entry of the quotient table. In the lattice, select a subgroup on either side to see its image or preimage.</p>
         <h3>Valid assignments for ${m(G.name+' → '+H.name)}</h3>${button('moreAssignments','Show more assignments','outline')}`,
       correspondence:()=>`<p>Choose a normal subgroup ${m('N')} of ${m('G')}. Subgroups containing ${m('N')} correspond exactly to subgroups of ${m('G/N')}.</p>
         <p>Choose ${m('H')} in any lattice. The shaded region contains its elements. Each shoebox is a coset of ${m('N')}. Put on the lids to read the generators of ${m('H/N')}.</p>
@@ -416,7 +417,7 @@
         for(const z of A.el){
           const next=A.mul(z,gen),p=at(z),q=at(next);
           if(A.order[gen]===2&&next<z||Math.hypot(q.x-p.x,q.y-p.y)<p.r+q.r)continue;
-          const ink=colors[Draw.genColor(G,i)];
+          const ink=colors[Draw.chapterMap(G,H,F)&&s.view==='graphs'?i:Draw.genColor(G,i)];
           edges+=phase===2&&t===1?Draw.movingEdge(H,F.map[g],F.embed[z],p,q,ink):
             Draw.movingEdge(A,gen,z,p,q,ink);
         }
@@ -424,8 +425,8 @@
       vertices.forEach(({x,y,r,label},i)=>{
         if(merged&&i!==F.Q.rep[F.Q.of[i]])return;
         const active=F.map[i]===s.y;
-        const fill=merged?undefined:pathFill[i];
-        nodes+=Draw.vertex(x,y,r,label,active,fill);
+        const fill=s.colorCosets?Draw.cosetColor(F.Q.of[i]):merged?undefined:pathFill[i];
+        nodes+=Draw.vertex(x,y,r,label,active&&!s.colorCosets,fill);
       });
       overlay.innerHTML=edges+nodes;
       $('phase').innerHTML=[m('π')+'  Collapse cosets',m('π')+'  Form quotient',m('ι')+'  Embed image'][phase];
@@ -464,8 +465,19 @@
       case 'close':dialog.close();return;
       case 'zoom':stop();enlarge(el);return;
       case 'example':dialog.close();navigate('example/'+value);return;
-      case 'tab':if(value!==s.tab)navigate('theorem/'+value);return;
-      case 'overlay':s[value]=!s[value];break;
+      case 'tab':if(value!==s.tab)navigate('group/'+value+'/'+s.key,{resume:true});return;
+      case 'overlay':{
+        s[value]=!s[value];
+        if(value==='colorCosets'&&animation){
+          const {t,frame}=animation,expanded=$('stage').classList.contains('movie-mode');
+          render();
+          if(expanded)movie();else animate();
+          pause();animation.t=t;animation.draw(t);
+          if(frame)play();
+          return;
+        }
+        break;
+      }
       case 'view':s.view=value;break;
       case 'normal':change('n',value);return;
       case 'images':{
@@ -549,11 +561,11 @@
     $('landing').innerHTML='<div class="starters">'+cards+'</div><section id="directory"></section>';
     directory();
   }
-  function navigate(path){
+  function navigate(path,options){
     if(location.hash!=='#'+path)history.pushState(null,'','#'+path);
-    route();
+    route(options);
   }
-  function route(){
+  function route({resume=false}={}){
     stop();
     dialog.close();
     if(document.fullscreenElement)document.exitFullscreen();
@@ -563,7 +575,8 @@
     let next;
     if(kind==='example'&&/^\d+$/.test(id)&&examples[+id])next=preset(+id);
     if(kind==='theorem'&&valid)next=states[id]||preset(defaults[id]);
-    if(kind==='group'&&valid&&Object.hasOwn(names,key)){
+    if(kind==='group'&&valid&&resume&&states[id]?.key===key)next=states[id];
+    if(!next&&kind==='group'&&valid&&Object.hasOwn(names,key)){
       next=preset(defaults[id]);
       next.key=key;
       // If the directory's default target would give only the trivial

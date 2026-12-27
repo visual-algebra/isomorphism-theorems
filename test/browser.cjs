@@ -42,6 +42,13 @@ const {resolve}=require('node:path');
         assert.equal(fills.length,n);
         assert.equal(new Set(fills).size,4);
       }
+      // A₄ has three square cosets, with the four image vertices on the right.
+      const a4=await page.locator('.starter[href="#example/1"] circle').evaluateAll(nodes=>
+        nodes.map(c=>[c.cx.baseVal.value,c.cy.baseVal.value,c.getAttribute('fill')]));
+      assert.equal(a4.length,12);
+      const split=(Math.min(...a4.map(p=>p[0]))+Math.max(...a4.map(p=>p[0])))/2;
+      assert.ok(a4.every(([x,,fill])=>(x>split)===(fill!=='#dfe1e3')));
+      assert.equal(new Set(a4.map(p=>p[1])).size,6);
       assert.equal(await count('.main-preview[href="#example/3"] circle[fill="#d88b11"]'),2);
       assert.equal(await count('.starter[href="#example/3"] circle[fill="#d88b11"]'),1);
       assert.deepEqual(await page.locator('.starters em strong').allTextContents(),['homomorphic image','subgroups','quotients','isomorphic subquotients']);
@@ -112,9 +119,22 @@ const {resolve}=require('node:path');
       await action('guide');assert.match(await page.innerText('#dialog'),/Every homomorphic image is isomorphic to a quotient/);await action('close');
       assert.deepEqual(await page.locator('#theorems button').allTextContents(),['1. Homomorphism','2. Correspondence','3. Fraction','4. Diamond']);
       await action('movie');await action('seek:0.32');
-      assert.equal(await count('.movie circle'),12);
+      assert.equal(await count('.movie circle'),8);
+      await action('overlay:colorCosets');
+      assert.equal(await page.inputValue('#progress'),'320');
+      const fills=()=>page.locator('.movie circle').evaluateAll(ns=>ns.map(n=>n.getAttribute('fill')).sort());
+      const pairs=await fills();
+      assert.equal(new Set(pairs).size,4);
+      assert.ok(await page.locator('.movie circle').evaluateAll(ns=>ns.every(n=>{
+        const a=n.getBoundingClientRect(),b=n.closest('svg').getBoundingClientRect();
+        return a.top>=b.top&&a.bottom<=b.bottom&&a.left>=b.left&&a.right<=b.right;
+      })));
       await action('seek:0.56');
       assert.equal(await count('.movie circle'),4);
+      const quotientColors=await fills();
+      assert.deepEqual(pairs,quotientColors.flatMap(c=>[c,c]));
+      await action('seek:1');assert.deepEqual(await fills(),quotientColors);
+      await action('overlay:colorCosets');
       await action('finish');
       await hit('t:3');
       assert.equal(await count('.source [data-hit="g:5"].hot'),1);
@@ -149,7 +169,18 @@ const {resolve}=require('node:path');
       await hit('ts:1');
       await checkOverlays();
       assert.equal(await count('.source [data-hit="gs:0"].hot'),1);
-      await action('view:graphs');await hit('t:4');
+      await action('view:graphs');
+      assert.equal(await count('.chapter-map .target .node.dim'),8);
+      const permutations=await page.locator('.chapter-map .target .node').evaluateAll(nodes=>
+        nodes.map(n=>Array.from(n.querySelectorAll('text'),t=>t.textContent).join('')));
+      assert.equal(new Set(permutations).size,12);
+      assert.ok(permutations.includes('(12)(34)')&&permutations.includes('(123)'));
+      assert.equal(await count('.chapter-map .target .node:not(.dim)'),4);
+      assert.equal(await count('.chapter-map .source text'),8);
+      assert.equal(await count('.chapter-map .target path[stroke="#3cac13"]'),12);
+      assert.equal(await count('.klein-via .via circle.face'),4);
+      assert.equal(await count('.chapter-map .arrows path'),3);
+      await hit('t:4');
       assert.equal(await count('.source .hot'),0);
       assert.match(await page.innerText('#readout'),/∅/);
       await select('image0',4);assert.equal(await count('.error'),1);
@@ -161,6 +192,16 @@ const {resolve}=require('node:path');
       await select('group','C3');assert.equal(await count('#image1'),0);
       await select('to','Q8');assert.equal(await count('.via .node'),1);
       await example(3);assert.equal(await count('.lattice'),3);
+      assert.ok(await page.locator('.shoes').evaluateAll(boxes=>boxes.every(b=>b.clientWidth<=250)));
+      assert.ok(await page.locator('.lattice').evaluateAll(graphs=>graphs.every(g=>
+        +g.querySelector('[data-sub="G"] text').getAttribute('font-size')>42)));
+      for(const tab of ['maps','fraction','diamonds','correspondence']){
+        await action('tab:'+tab);
+        assert.equal(await page.inputValue('#group'),'Dic6');
+        if(tab==='maps')assert.equal(await count('.source circle.face'),12);
+      }
+      assert.equal(await page.inputValue('#n'),'6');
+      assert.equal(await page.inputValue('#h'),'1');
       assert.equal(await count('.shoes .marked'),9);
       assert.ok(await page.evaluate(()=>[...document.querySelectorAll('.shoes .marked')].every(b=>
         getComputedStyle(b).color===getComputedStyle(document.querySelector('.lattice .hot text')).fill)));
@@ -220,6 +261,8 @@ const {resolve}=require('node:path');
       await action('finish');
       await example(6);assert.equal(await count('.outer'),9);
       await action('tab:diamonds');
+      assert.equal(await page.inputValue('#group'),'Z6x4');
+      await example(8);
       assert.equal(await page.inputValue('#group'),'Q8rtC9');
       assert.equal(await count('.main-graph .node'),21);
       assert.equal(await count('.main-graph .a .face[fill="#c1dcff"]'),5);

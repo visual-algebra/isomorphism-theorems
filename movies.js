@@ -149,61 +149,76 @@ const Movies=(()=>{
     return {w,h,frame};
   }
 
-  function graphScene(stage,{G,H,F,s}){
+  function graphScene(stage,{G,H,F}){
     const {Q,embed}=F,w=550,h=470;
-    const graphs=[...stage.querySelectorAll('.figure .cayley')].map(svg=>{
-      const box=svg.viewBox.baseVal,k=Math.min(w/box.width,h/box.height);
+    // Carry the exact labels, fills and strokes from the three diagrams.
+    // The edges fade separately, as in Small Groups' quotient animation.
+    function graph(selector){
+      const svg=stage.querySelector(selector+' .cayley'),box=svg.viewBox.baseVal;
+      const k=Math.min((w-16)/box.width,(h-16)/box.height);
       const tx=(w-box.width*k)/2,ty=(h-box.height*k)/2,points=[];
-      for(const node of svg.querySelectorAll('.node')){
-        const circle=node.querySelector('circle.face');
-        points[+node.dataset.hit.split(':')[1]]={x:tx+k*circle.cx.baseVal.value,y:ty+k*circle.cy.baseVal.value,r:k*circle.r.baseVal.value};
-      }
       const copy=svg.cloneNode(true);
-      copy.querySelectorAll('.node').forEach(n=>{n.removeAttribute('tabindex');n.removeAttribute('data-hit')});
-      return {points,body:'<g transform="translate('+tx+' '+ty+') scale('+k+')">'+copy.innerHTML+'</g>'};
+      for(const node of copy.querySelectorAll('.node')){
+        const face=node.querySelector('circle.face'),i=+node.dataset.hit.split(':')[1];
+        const x=face.cx.baseVal.value,y=face.cy.baseVal.value;
+        node.querySelector('.halo').remove();
+        points[i]={x:tx+k*x,y:ty+k*y,r:k*face.r.baseVal.value,
+          body:`<g transform="translate(${-x} ${-y})">${node.innerHTML}</g>`,k,
+          opacity:node.classList.contains('dim') ? .32 : 1};
+        node.remove();
+      }
+      return {points,edges:`<g transform="translate(${tx} ${ty}) scale(${k})">${copy.innerHTML}</g>`};
+    }
+    const source=graph('.source'),via=graph('.via'),target=graph('.target');
+    const at=(v,p)=>`<g transform="translate(${p.x} ${p.y}) scale(${v.k*p.r/v.r})" opacity="${v.opacity}">${v.body}</g>`;
+    const between=(p,q,t)=>({x:mix(p.x,q.x,t),y:mix(p.y,q.y,t),r:mix(p.r,q.r,t)});
+    // Group the original elements near their actual destinations. Sorting by
+    // approach angle keeps the two members of a pair from trading places.
+    const clusters=[];
+    Q.sets.forEach((set,i)=>{
+      const q=via.points[i],n=set.length;
+      if(n===1){clusters[set[0]]=q;return}
+      const angle=x=>Math.atan2(source.points[x].y-q.y,source.points[x].x-q.x);
+      const order=set.slice().sort((a,b)=>angle(a)-angle(b));
+      const gap=Math.min(q.x,w-q.x,q.y,h-q.y,...via.points.filter(v=>v!==q).map(v=>Math.hypot(q.x-v.x,q.y-v.y)/2));
+      if(n<=6){
+        const ratio=.92*Math.sin(Math.PI/n);
+        const orbit=Math.min((gap-3)/(1+ratio),source.points[0].r/ratio);
+        const first=source.points[order[0]],last=source.points[order[n-1]];
+        const start=n===2?Math.atan2(first.y-last.y,first.x-last.x):angle(order[0]);
+        order.forEach((x,j)=>{
+          const theta=start+j*2*Math.PI/n;
+          clusters[x]={x:q.x+orbit*Math.cos(theta),y:q.y+orbit*Math.sin(theta),r:orbit*ratio};
+        });
+      }else{
+        const cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols);
+        const step=Math.min((gap-3)*Math.SQRT2/cols,source.points[0].r*2.2);
+        order.forEach((x,j)=>clusters[x]={x:q.x+(j%cols-(cols-1)/2)*step,
+          y:q.y+(Math.floor(j/cols)-(rows-1)/2)*step,r:step*.46});
+      }
     });
-    const [source,target,via]=graphs;
-    const centers=Q.sets.map(c=>{
-      const avg=key=>c.reduce((sum,x)=>sum+source.points[x][key],0)/c.length;
-      return {x:avg('x'),y:avg('y')};
-    });
-    // Some cosets (e.g. opposite vertices of a polygon) share a centroid.
-    // In that case carry the source vertices to distinct quotient positions.
-    const spread=centers.some((p,i)=>centers.slice(i+1).some(q=>Math.hypot(p.x-q.x,p.y-q.y)<80));
-    const start=spread?via.points:centers;
     function frame(t){
-      const appear=ramp(t,.05,.31),move=ramp(t,.34,.54),out=ramp(t,.62,.9);
-      const pts=Q.el.map(i=>{
-        const a=start[i],b=via.points[i],c=target.points[embed[i]];
-        const coord=k=>mix(mix(a[k],b[k],move),c[k],out);
-        return {x:coord('x'),y:coord('y'),r:mix(Math.min(32,b.r),c.r,out)};
-      });
-      let edges='',nodes='',links='';
-      const seen=new Set();
-      for(const [index,g] of G.gens.entries()){
-        const gen=Q.of[g];
-        if(!gen||seen.has(gen))continue;
-        seen.add(gen);seen.add(Q.inverse[gen]);
-        for(const i of Q.el){
-          const j=Q.mul(i,gen),a=pts[i],b=pts[j];
-          if(Q.order[gen]===2&&i>j||Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r)continue;
-          edges+=Draw.movingEdge(Q,gen,i,a,b,Draw.colors[Draw.genColor(G,index)]);
-        }
+      const gather=ramp(t,.08,.31),merge=ramp(t,.36,.53),out=ramp(t,.65,.91);
+      const reveal=ramp(t,.46,.54),finish=ramp(t,.85,.94);
+      const edges=layer(1-ramp(t,.08,.22),source.edges)+
+        layer(reveal*(1-ramp(t,.65,.78)),via.edges)+layer(ramp(t,.74,.96),target.edges);
+      let nodes='';
+      if(reveal<1)for(const x of G.el){
+        const v=source.points[x],q=via.points[Q.of[x]];
+        const p=between(between(v,clusters[x],gather),q,merge);
+        nodes+=layer(1-reveal,at(v,p));
       }
-      for(const i of Q.el){
-        const {x,y,r}=pts[i],sel=embed[i]===s.y;
-        for(const v of Q.sets[i]){
-          const p=source.points[v];
-          const f=Math.min(1,p.r/Math.max(.01,Math.hypot(x-p.x,y-p.y)));
-          links+=line(mix(p.x,x,f),mix(p.y,y,f),x,y,sel?amber:teal,2,'stroke-dasharray="4 4"');
-        }
-        const label=out>.86?H.label(embed[i]):Q.label(i);
-        nodes+=Draw.vertex(x,y,r,label,sel);
+      if(reveal>0&&finish<1)for(const i of Q.el){
+        const v=via.points[i],p=between(v,target.points[embed[i]],out);
+        nodes+=layer(reveal*(1-finish),at(v,p));
       }
-      return {body:layer((1-.59*appear)*(1-move),source.body)+layer(out,target.body)+
-        layer(appear*(1-move),links)+layer(appear*(1-ramp(t,.91,.99)),edges+nodes),
-        title:t<.34?'Overlay G/N on '+G.name:t<.62?'One vertex per coset':'Overlay G/N on its image in '+H.name,
-        phase:t<.34?'Overlay cosets':t<.62?'Form quotient':'Embed graph'};
+      if(out>0)for(const v of H.el){
+        const p=target.points[v];
+        nodes+=layer(F.I.members.includes(v)?finish:ramp(t,.68,.85),at(p,p));
+      }
+      return {body:edges+nodes,
+        title:t<.36?'Cosets of the kernel in '+G.name:t<.65?'One vertex per coset':'Embed the quotient in '+H.name,
+        phase:t<.36?'Group cosets':t<.65?'Form quotient':'Embed image'};
     }
     return {w,h,frame};
   }
