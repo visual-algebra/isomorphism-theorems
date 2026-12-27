@@ -18,7 +18,7 @@ const {resolve}=require('node:path');
       await action('examples');
       assert.equal(await count('details.gallery[open]'),1);
       assert.ok((await page.locator('details.gallery[open] summary').innerText()).startsWith(active));
-      assert.equal(await count('.gallery .example .preview'),19);
+      assert.equal(await count('.gallery .example .preview'),22);
       const section=page.locator('details.gallery:has([data-do="example:'+i+'"])');
       if(!await section.evaluate(d=>d.open))await section.locator('summary').click();
       await action('example:'+i);
@@ -405,7 +405,7 @@ const {resolve}=require('node:path');
         assert.equal(await count('.main-graph .node'),n);
         assert.equal(await count('.main-graph .a'),intervalSize);
         assert.equal(await count('.main-graph .b'),intervalSize);
-        assert.ok((await page.innerText('.details .equation')).endsWith(type),key);
+        assert.ok((await page.textContent('.details .equation')).endsWith(type),key);
         if(key==='Dic6xC2'){
           // All eight partners differ by the same translation.
           const pairs=await page.locator('.main-graph').evaluate(svg=>{

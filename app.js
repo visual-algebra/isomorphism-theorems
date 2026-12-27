@@ -64,6 +64,9 @@
   ];
   // Keep the same permalink in local and published galleries.
   examples[36]=['maps','D8','lattices','D₈ → S₄','','Identifying opposite vertices in the Cayley graph of '+m('D₈')+' gives the quotient '+m('D₄')+', which embeds in '+m('S₄')+'.',{to:'S4',images:[17,1],y:17}];
+  examples[37]=['maps','A4xC2','lattices','A₄ × C₂ → D₁₂','','Collapse the Klein four-group. The image consists of the six even powers of '+m('r')+'.',{to:'D12',images:[4,6],sub:7,y:4}];
+  examples[38]=['maps','V4rtC4','lattices','C₂² ⋊ C₄ → C₄ × C₂²','','Identify the two generators of the Klein four-group. The image is an index-two copy of '+m('C₄ × C₂')+'.',{to:'C4xV4',images:[1,4],sub:17,y:1}];
+  examples[39]=['maps','D15','lattices','D₁₅ → A₅','','Send a rotation to a 5-cycle and a reflection to a double transposition. Find the resulting '+m('D₅')+' in '+m('A₅')+'.',{to:'A5',images:[1,50],sub:11,y:1}];
   const defaults={maps:0,correspondence:3,fraction:5,diamonds:8};
   const states={};
   let s,ctx,notice='',animation=null;

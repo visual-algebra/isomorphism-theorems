@@ -42,7 +42,7 @@ const Draw=(()=>{
         return `<tspan dx="-${sub.length*.5}em" dy="${-.4*size}" font-size="${size*.71}">${s}</tspan><tspan dx="${extra*.71}em" dy="${.4*size}">​</tspan>`;
       }
       return t==='mi'?'<tspan class="mi">'+s+'</tspan>':t?
-      '<tspan textLength="'+(s.length*size*.355)+'" lengthAdjust="spacingAndGlyphs" dy="'+(t==='sub'?.23:-.4)*size+'" font-size="'+size*.71+'">'+s+'</tspan><tspan dy="'+(t==='sub'?-.23:.4)*size+'">​</tspan>':s;
+      '<tspan '+(t==='sub'&&tokens[i+1]?.[1]==='sup'?'textLength="'+(s.length*size*.355)+'" lengthAdjust="spacingAndGlyphs" ':'')+'dy="'+(t==='sub'?.23:-.4)*size+'" font-size="'+size*.71+'">'+s+'</tspan><tspan dy="'+(t==='sub'?-.23:.4)*size+'">​</tspan>':s;
     }).join('');
     return `<text x="${x}" y="${y+size*.31}" text-anchor="middle" font-size="${size}" fill="${fill}" ${extra}>${spans}</text>`;
   }
