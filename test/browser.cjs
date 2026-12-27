@@ -13,7 +13,16 @@ const {resolve}=require('node:path');
     const count=q=>page.locator(q).count();
     const action=a=>page.locator('[data-do="'+a+'"]:visible').first().click();
     const hit=(key,scope='#stage')=>page.locator(scope+' [data-hit="'+key+'"]').first().click();
-    const example=async i=>{await action('examples');await action('example:'+i)};
+    const example=async i=>{
+      const active=await page.locator('#theorems [aria-pressed=true]').innerText();
+      await action('examples');
+      assert.equal(await count('details.gallery[open]'),1);
+      assert.ok((await page.locator('details.gallery[open] summary').innerText()).startsWith(active));
+      assert.equal(await count('.gallery .example .preview'),11);
+      const section=page.locator('details.gallery:has([data-do="example:'+i+'"])');
+      if(!await section.evaluate(d=>d.open))await section.locator('summary').click();
+      await action('example:'+i);
+    };
     const select=(id,v)=>page.locator('#'+id).selectOption(String(v));
     const checkOverlays=async()=>{
       const n=await count('.lattice');
@@ -46,6 +55,8 @@ const {resolve}=require('node:path');
       const a4=await page.locator('.starter[href="#example/1"] circle').evaluateAll(nodes=>
         nodes.map(c=>[c.cx.baseVal.value,c.cy.baseVal.value,c.getAttribute('fill')]));
       assert.equal(a4.length,12);
+      assert.equal(await count('.starter[href="#example/1"] circle[r="23"]'),12);
+      assert.match(await page.innerText('.starter[href="#example/7"]'),/C6 × C2/);
       const split=(Math.min(...a4.map(p=>p[0]))+Math.max(...a4.map(p=>p[0])))/2;
       assert.ok(a4.every(([x,,fill])=>(x>split)===(fill!=='#dfe1e3')));
       assert.equal(new Set(a4.map(p=>p[1])).size,6);
@@ -318,7 +329,21 @@ const {resolve}=require('node:path');
       assert.equal(await count('.main-graph .node'),21);
       assert.equal(await count('.main-graph .a .face[fill="#c1dcff"]'),5);
       assert.equal(await count('.main-graph .b .face[fill="#b5f5cc"]'),5);
+      for(const [id,key,a,b,n] of [[9,'Dic12',4,15,18],[10,'C6xC3',1,10,12],[11,'Q8xC3',4,9,12]]){
+        await example(id);
+        assert.equal(await page.inputValue('#group'),key);
+        assert.equal(await page.inputValue('#a'),String(a));
+        assert.equal(await page.inputValue('#b'),String(b));
+        assert.equal(await count('.main-graph .node'),n);
+        assert.equal(await count('.main-graph .a'),6);
+        assert.equal(await count('.main-graph .b'),6);
+        if(id===9){await action('swap');assert.equal(await count('.badge.warn'),1)}
+      }
       await example(7);assert.equal(await count('.partition button'),5);
+      assert.equal(await page.inputValue('#group'),'C6xC2');
+      assert.equal(await page.inputValue('#a'),'4');
+      assert.equal(await page.inputValue('#b'),'5');
+      assert.match(await page.innerText('.details'),/V4/);
       await checkOverlays();
       await hit('match:2');assert.equal(await count('.lattice .hot'),2);
       await hit('pick:1');await hit('pick:6');
@@ -331,7 +356,7 @@ const {resolve}=require('node:path');
       await action('close');assert.equal(await page.inputValue('#a'),'14');
       for(const W of [390,810,1360]){
         await page.setViewportSize({width:W,height:840});
-        for(const i of [0,1,3,4,5,6,7,8]){await example(i);await width(W+' example '+i)}
+        for(const i of [0,1,3,4,5,6,7,8,9,10,11]){await example(i);await width(W+' example '+i)}
       }
       assert.deepEqual(errors,[]);
       console.log(file+' passed interactive checks');

@@ -189,9 +189,17 @@ dialog::backdrop{background:#102c3873}
 dialog p{margin:10px 0;color:var(--soft)}
 dialog h3{font-size:15px;margin:14px 0 6px}
 dialog h3:first-child{margin-top:0}
-dialog .example{width:100%;justify-content:space-between;text-align:left;white-space:normal;border:1px solid var(--line);padding:10px 13px;margin-top:7px}
+.gallery+.gallery{border-top:1px solid var(--line)}
+.gallery summary{padding:11px 2px;cursor:pointer;font-size:16px;font-weight:600}
+.gallery summary small{font-weight:400;color:var(--soft)}
+.gallery[open] summary,.gallery summary:hover{color:var(--teal)}
+.gallery summary:focus-visible{outline:3px solid #45ad9e}
+dialog .example{width:100%;text-align:left;white-space:normal;padding:7px 6px;gap:14px}
+dialog .example>span{flex:1;min-width:0}
+dialog .example .preview{flex:none;width:clamp(52px,14vw,72px);height:clamp(52px,14vw,72px)}
+dialog .example>.icon{color:var(--teal)}
 dialog .example small{display:block;color:var(--soft);font-weight:400;font-size:13px;margin-top:4px}
-dialog .example .math{font-size:19px}
+dialog .example>span>.math{font-size:19px}
 dialog.zoom{width:min(95vw,1200px)}
 .zoomview{overflow:auto;padding:14px}
 .zoomview .drawing{width:100%;height:69vh}

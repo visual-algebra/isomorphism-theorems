@@ -220,9 +220,17 @@ dialog::backdrop{background:#102c3873}
 dialog p{margin:10px 0;color:var(--soft)}
 dialog h3{font-size:15px;margin:14px 0 6px}
 dialog h3:first-child{margin-top:0}
-dialog .example{width:100%;justify-content:space-between;text-align:left;white-space:normal;border:1px solid var(--line);padding:10px 13px;margin-top:7px}
+.gallery+.gallery{border-top:1px solid var(--line)}
+.gallery summary{padding:11px 2px;cursor:pointer;font-size:16px;font-weight:600}
+.gallery summary small{font-weight:400;color:var(--soft)}
+.gallery[open] summary,.gallery summary:hover{color:var(--teal)}
+.gallery summary:focus-visible{outline:3px solid #45ad9e}
+dialog .example{width:100%;text-align:left;white-space:normal;padding:7px 6px;gap:14px}
+dialog .example>span{flex:1;min-width:0}
+dialog .example .preview{flex:none;width:clamp(52px,14vw,72px);height:clamp(52px,14vw,72px)}
+dialog .example>.icon{color:var(--teal)}
 dialog .example small{display:block;color:var(--soft);font-weight:400;font-size:13px;margin-top:4px}
-dialog .example .math{font-size:19px}
+dialog .example>span>.math{font-size:19px}
 dialog.zoom{width:min(95vw,1200px)}
 .zoomview{overflow:auto;padding:14px}
 .zoomview .drawing{width:100%;height:69vh}
@@ -5451,7 +5459,7 @@ const Draw=(()=>{
   function chapterMap(G,H,F){
     return G.key==='Q8'&&H.key==='A4'&&F.I?.ref.type==='V_4';
   }
-  function chapterGraph(A,kind,F){
+  function chapterGraph(A,kind,F,targetRadius=31){
     const pts=[],edges=[],labels=[],radii=[];
     const square=(group,x,y,r)=>group.forEach((v,i)=>pts[v]=[x+(i%2?1:-1)*r,y+(i<2?-1:1)*r]);
     const connect=(i,j,c,directed=false,bend=0,along=.5)=>edges.push({i,j,route:edge(pts[i],pts[j],colors[c],bend,directed,radii[j]||23,1,along)});
@@ -5484,7 +5492,7 @@ const Draw=(()=>{
     // Reuse Small Groups' permutation typesetting, including stacked cycles.
     const native=reference(A);
     for(const i of A.el){
-      radii[i]=31;
+      radii[i]=targetRadius;
       labels[i]=`<g transform="scale(${radii[i]/native.radii[i]})">${native.labels[i]}</g>`;
     }
     const bends=[[20,32,7,5],[29,24,10,8],[10,32,31,10]];
@@ -5627,7 +5635,7 @@ const Draw=(()=>{
   function preview(G,s,side=62,nodeFill=null,layout=null){
     if(s.tab==='maps'&&!nodeFill){
       const H=Algebra.group(s.to),F=Algebra.hom(G,H,s.images);
-      if(chapterMap(G,H,F))return preview(H,s,side,i=>previewColors[F.embed.indexOf(i)]||nodeGray,chapterGraph(H,'t',F));
+      if(chapterMap(G,H,F))return preview(H,s,side,i=>previewColors[F.embed.indexOf(i)]||nodeGray,chapterGraph(H,'t',F,23));
       return preview(G,s,side,i=>previewColors[F.Q.of[i]]);
     }
     const frame=(box,body)=>`<svg aria-hidden="true" class="preview" viewBox="${box}">${body}</svg>`;
@@ -5685,7 +5693,7 @@ const Draw=(()=>{
         const active=c&&c===color(T);
         edges+=line(x,y,...position(T),active?c:'#91a4ac',k*(active?1.8:1));
       }
-      nodes+=`<circle cx="${x}" cy="${y}" r="${k*(G.size>24?1.65:c?3.4:2.35)}" fill="${c||'white'}" stroke="${c||'#183338'}" stroke-width="${k}"/>`;
+      nodes+=`<circle cx="${x}" cy="${y}" r="${k*(G.size>24?1.65:diamond?(c?2.2:1.65):c?3.4:2.35)}" fill="${c||'white'}" stroke="${c||'#183338'}" stroke-width="${k}"/>`;
     }
     return frame([Math.min(...xs)-4*k,Math.min(...ys)-4*k,w+8*k,h+8*k].join(' '),edges+nodes);
   }
@@ -6295,8 +6303,11 @@ const Movies=(()=>{
     ['correspondence','C4rtC4','shoes','C₄ ⋊ C₄','','Compare the three quotients by order-2 subgroups.',{n:12,h:5,subClasses:true,elements:true}],
     ['fraction','SA8','chop','SA₈','','Quotient by '+m('N = ⟨r⁴⟩')+', then by '+m('H/N = ⟨r²⟩/N')+'.',{n:7,h:4}],
     ['fraction','Z6x4','nested','ℤ₆ × ℤ₄','','These subgroups are also ideals, so this example works for rings too.',{n:10,h:4}],
-    ['diamonds','Z2x6','diamond','ℤ₂ × ℤ₆','','Identify two copies of the Klein four-group lattice.',{a:4,b:5}],
-    ['diamonds','Q8rtC9','diamond','Q₈ ⋊ C₉','','Explore this order-72 group with A = Q₈ and B ≅ C₆.',{a:13,b:14,types:true}]
+    ['diamonds','C6xC2','diamond','C₆ × C₂','','Identify two copies of the Klein four-group lattice.',{a:4,b:5}],
+    ['diamonds','Q8rtC9','diamond','Q₈ ⋊ C₉','','Explore this order-72 group with A = Q₈ and B ≅ C₆.',{a:13,b:14,types:true}],
+    ['diamonds','Dic12','diamond','Dic₁₂','','Find two copies of '+m('Q₈')+', then swap '+m('A')+' and '+m('B')+' to see why normalization matters.',{a:4,b:15}],
+    ['diamonds','C6xC3','diamond','C₆ × C₃','','See how two copies of the '+m('C₃ × C₃')+' lattice account for all 12 subgroups.',{a:1,b:10}],
+    ['diamonds','Q8xC3','diamond','Q₈ × C₃','','Recover '+m('Q₈')+' by taking the quotient by the '+m('C₃')+' factor.',{a:4,b:9}]
   ];
   const defaults={maps:0,correspondence:3,fraction:5,diamonds:8};
   const states={};
@@ -6530,15 +6541,22 @@ const Movies=(()=>{
     if(!dialog.open)dialog.showModal();
     dialog.scrollTop=0;
   }
+  function exampleIds(tab){
+    return examples.flatMap(([key],i)=>key===tab?[i]:[]);
+  }
+  function exampleContent(i){
+    const [,key,,name,badgeText,description]=examples[i];
+    return Draw.preview(group(key),preset(i))+'<span>'+m(name)+'<small>'+description+'</small></span>'+
+      (badgeText?'<small>'+badgeText+'</small>':'')+icon('next',16);
+  }
   function showExamples(){
-    let body='';
-    for(const [tab,title] of Object.entries(tabs)){
-      body+='<h3>'+title+' theorem</h3>';
-      examples.forEach(([key,,,name,badgeText,description],i)=>{
-        if(tab===key)body+=button('example:'+i,'<span>'+m(name)+'<small>'+description+'</small></span>'+(badgeText?'<small>'+badgeText+'</small>':''),'example');
-      });
-    }
-    show('Chapter 4 examples',body);
+    const body=Object.entries(tabs).map(([tab,title],index)=>{
+      const ids=exampleIds(tab);
+      const items=ids.map(i=>button('example:'+i,exampleContent(i),'example')).join('');
+      return '<details class="gallery"'+(tab===s.tab?' open':'')+'><summary>'+
+        (index+1)+'. '+title+' theorem <small>('+ids.length+')</small></summary>'+items+'</details>';
+    }).join('');
+    show('Examples',body);
   }
   let assignments;
   function moreAssignments(){
@@ -6796,9 +6814,8 @@ const Movies=(()=>{
   }
   function home(){
     const cards=Object.entries(tabs).map(([key,title],i)=>{
-      const links=examples.map(([tab,groupKey,,name,badgeText,desc,data],j)=>tab!==key?'':`
-        <a class="starter" href="#example/${j}">${Draw.preview(group(groupKey),preset(j))}<span>${m(name)}<small>${desc}</small></span>
-        ${badgeText?'<small>'+badgeText+'</small>':''}${icon('next',16)}</a>`).join('');
+      const links=exampleIds(key).slice(0,2).map(j=>
+        `<a class="starter" href="#example/${j}">${exampleContent(j)}</a>`).join('');
       return `<section><a class="theorem-link" href="#example/${defaults[key]}"><h2>${i+1}. ${title} theorem</h2>${m(formulas[i])}</a>
         <p><em>${statements[i]}</em></p>
         <a class="main-preview" href="#example/${defaults[key]}" aria-label="Explore ${examples[defaults[key]][3]}">${Draw.overview(preset(defaults[key]))}</a>

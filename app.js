@@ -48,8 +48,11 @@
     ['correspondence','C4rtC4','shoes','C₄ ⋊ C₄','','Compare the three quotients by order-2 subgroups.',{n:12,h:5,subClasses:true,elements:true}],
     ['fraction','SA8','chop','SA₈','','Quotient by '+m('N = ⟨r⁴⟩')+', then by '+m('H/N = ⟨r²⟩/N')+'.',{n:7,h:4}],
     ['fraction','Z6x4','nested','ℤ₆ × ℤ₄','','These subgroups are also ideals, so this example works for rings too.',{n:10,h:4}],
-    ['diamonds','Z2x6','diamond','ℤ₂ × ℤ₆','','Identify two copies of the Klein four-group lattice.',{a:4,b:5}],
-    ['diamonds','Q8rtC9','diamond','Q₈ ⋊ C₉','','Explore this order-72 group with A = Q₈ and B ≅ C₆.',{a:13,b:14,types:true}]
+    ['diamonds','C6xC2','diamond','C₆ × C₂','','Identify two copies of the Klein four-group lattice.',{a:4,b:5}],
+    ['diamonds','Q8rtC9','diamond','Q₈ ⋊ C₉','','Explore this order-72 group with A = Q₈ and B ≅ C₆.',{a:13,b:14,types:true}],
+    ['diamonds','Dic12','diamond','Dic₁₂','','Find two copies of '+m('Q₈')+', then swap '+m('A')+' and '+m('B')+' to see why normalization matters.',{a:4,b:15}],
+    ['diamonds','C6xC3','diamond','C₆ × C₃','','See how two copies of the '+m('C₃ × C₃')+' lattice account for all 12 subgroups.',{a:1,b:10}],
+    ['diamonds','Q8xC3','diamond','Q₈ × C₃','','Recover '+m('Q₈')+' by taking the quotient by the '+m('C₃')+' factor.',{a:4,b:9}]
   ];
   const defaults={maps:0,correspondence:3,fraction:5,diamonds:8};
   const states={};
@@ -283,15 +286,22 @@
     if(!dialog.open)dialog.showModal();
     dialog.scrollTop=0;
   }
+  function exampleIds(tab){
+    return examples.flatMap(([key],i)=>key===tab?[i]:[]);
+  }
+  function exampleContent(i){
+    const [,key,,name,badgeText,description]=examples[i];
+    return Draw.preview(group(key),preset(i))+'<span>'+m(name)+'<small>'+description+'</small></span>'+
+      (badgeText?'<small>'+badgeText+'</small>':'')+icon('next',16);
+  }
   function showExamples(){
-    let body='';
-    for(const [tab,title] of Object.entries(tabs)){
-      body+='<h3>'+title+' theorem</h3>';
-      examples.forEach(([key,,,name,badgeText,description],i)=>{
-        if(tab===key)body+=button('example:'+i,'<span>'+m(name)+'<small>'+description+'</small></span>'+(badgeText?'<small>'+badgeText+'</small>':''),'example');
-      });
-    }
-    show('Chapter 4 examples',body);
+    const body=Object.entries(tabs).map(([tab,title],index)=>{
+      const ids=exampleIds(tab);
+      const items=ids.map(i=>button('example:'+i,exampleContent(i),'example')).join('');
+      return '<details class="gallery"'+(tab===s.tab?' open':'')+'><summary>'+
+        (index+1)+'. '+title+' theorem <small>('+ids.length+')</small></summary>'+items+'</details>';
+    }).join('');
+    show('Examples',body);
   }
   let assignments;
   function moreAssignments(){
@@ -549,9 +559,8 @@
   }
   function home(){
     const cards=Object.entries(tabs).map(([key,title],i)=>{
-      const links=examples.map(([tab,groupKey,,name,badgeText,desc,data],j)=>tab!==key?'':`
-        <a class="starter" href="#example/${j}">${Draw.preview(group(groupKey),preset(j))}<span>${m(name)}<small>${desc}</small></span>
-        ${badgeText?'<small>'+badgeText+'</small>':''}${icon('next',16)}</a>`).join('');
+      const links=exampleIds(key).slice(0,2).map(j=>
+        `<a class="starter" href="#example/${j}">${exampleContent(j)}</a>`).join('');
       return `<section><a class="theorem-link" href="#example/${defaults[key]}"><h2>${i+1}. ${title} theorem</h2>${m(formulas[i])}</a>
         <p><em>${statements[i]}</em></p>
         <a class="main-preview" href="#example/${defaults[key]}" aria-label="Explore ${examples[defaults[key]][3]}">${Draw.overview(preset(defaults[key]))}</a>

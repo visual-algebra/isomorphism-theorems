@@ -301,7 +301,7 @@ const Draw=(()=>{
   function chapterMap(G,H,F){
     return G.key==='Q8'&&H.key==='A4'&&F.I?.ref.type==='V_4';
   }
-  function chapterGraph(A,kind,F){
+  function chapterGraph(A,kind,F,targetRadius=31){
     const pts=[],edges=[],labels=[],radii=[];
     const square=(group,x,y,r)=>group.forEach((v,i)=>pts[v]=[x+(i%2?1:-1)*r,y+(i<2?-1:1)*r]);
     const connect=(i,j,c,directed=false,bend=0,along=.5)=>edges.push({i,j,route:edge(pts[i],pts[j],colors[c],bend,directed,radii[j]||23,1,along)});
@@ -334,7 +334,7 @@ const Draw=(()=>{
     // Reuse Small Groups' permutation typesetting, including stacked cycles.
     const native=reference(A);
     for(const i of A.el){
-      radii[i]=31;
+      radii[i]=targetRadius;
       labels[i]=`<g transform="scale(${radii[i]/native.radii[i]})">${native.labels[i]}</g>`;
     }
     const bends=[[20,32,7,5],[29,24,10,8],[10,32,31,10]];
@@ -477,7 +477,7 @@ const Draw=(()=>{
   function preview(G,s,side=62,nodeFill=null,layout=null){
     if(s.tab==='maps'&&!nodeFill){
       const H=Algebra.group(s.to),F=Algebra.hom(G,H,s.images);
-      if(chapterMap(G,H,F))return preview(H,s,side,i=>previewColors[F.embed.indexOf(i)]||nodeGray,chapterGraph(H,'t',F));
+      if(chapterMap(G,H,F))return preview(H,s,side,i=>previewColors[F.embed.indexOf(i)]||nodeGray,chapterGraph(H,'t',F,23));
       return preview(G,s,side,i=>previewColors[F.Q.of[i]]);
     }
     const frame=(box,body)=>`<svg aria-hidden="true" class="preview" viewBox="${box}">${body}</svg>`;
@@ -535,7 +535,7 @@ const Draw=(()=>{
         const active=c&&c===color(T);
         edges+=line(x,y,...position(T),active?c:'#91a4ac',k*(active?1.8:1));
       }
-      nodes+=`<circle cx="${x}" cy="${y}" r="${k*(G.size>24?1.65:c?3.4:2.35)}" fill="${c||'white'}" stroke="${c||'#183338'}" stroke-width="${k}"/>`;
+      nodes+=`<circle cx="${x}" cy="${y}" r="${k*(G.size>24?1.65:diamond?(c?2.2:1.65):c?3.4:2.35)}" fill="${c||'white'}" stroke="${c||'#183338'}" stroke-width="${k}"/>`;
     }
     return frame([Math.min(...xs)-4*k,Math.min(...ys)-4*k,w+8*k,h+8*k].join(' '),edges+nodes);
   }
