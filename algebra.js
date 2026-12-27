@@ -140,23 +140,8 @@ const Algebra = (() => {
   // reindexing of the target (for example, the two generators of V₄).
   function projection(G,N){
     const Q=quotient(G,N),ref=plan(Q);
-    if(ref){
-      const H=N===G.one?G:group(byType.get(Q.type));
-      return {to:H.key,images:G.gens.map(g=>H.native.back[ref.map[Q.of[g]]])};
-    }
-    // V₄ ⋊ C₉ has no standalone catalogue drawing. Its subgroups are
-    // precisely the projections of the subgroups above N in the parent.
-    const key='quotient-'+G.key+'-'+N.id;
-    if(!cache.has(key)){
-      const subs=Q.interval.map((S,id)=>{
-        const members=Q.project(S);
-        return {id,members,size:members.length,name:Q.subname(S),normal:S.normal,
-          ref:{id:S.ref.id,type:quotient(G,N,'N',S).type}};
-      });
-      const find=xs=>subs.find(S=>S.members.length===unique(xs).length&&xs.every(x=>S.members.includes(x)));
-      cache.set(key,{...Q,key,subs,find,whole:find(Q.el),one:find([0])});
-    }
-    return {to:key,images:G.gens.map(g=>Q.of[g])};
+    const H=N===G.one?G:group(byType.get(Q.type));
+    return {to:H.key,images:G.gens.map(g=>H.native.back[ref.map[Q.of[g]]])};
   }
   // Walking generator edges both builds the map and tests every relation.
   // A conflict gives two words representing the same source element.
@@ -228,10 +213,7 @@ const Algebra = (() => {
     if(X.native)return X.native;
     if(plans.has(X.layoutId))return plans.get(X.layoutId);
     const key=byType.get(X.type);
-    if(!key){
-      if(X.type!=='V_4 ⋊ C_9')throw Error('Missing diagram for '+X.type);
-      return null;
-    }
+    if(!key)throw Error('Missing diagram for '+X.type);
     const H=X.kernel===X.parent.one?X.parent:group(key);
     const f=X.kernel===X.parent.one?X.rep:embeddings(X,H,H.el).next().value;
     if(!f||f.length!==X.size)throw Error('No identification for '+X.name);

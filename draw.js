@@ -183,7 +183,6 @@ const Draw=(()=>{
   const graphCache=new WeakMap();
   function reference(X){
     const ref=Algebra.plan(X);
-    if(!ref)return projectedGraph(X);
     if(graphCache.has(ref))return graphCache.get(ref);
     const {d,settings,map,back,A}=ref;
     const source=d.cayley(settings);
@@ -205,23 +204,6 @@ const Draw=(()=>{
     const result={pts,map,paths,l,t,w,h,edges,labels,radii};
     graphCache.set(ref,result);
     return result;
-  }
-  // The only quotient without a catalogue entry is V4 ⋊ C9. Project the
-  // paired rings of Q8 ⋊ C9, keeping their nine angular positions.
-  function projectedGraph(X){
-    const P=reference(X.parent);
-    const pts=X.sets.map(pair=>[0,1].map(i=>pair.reduce((sum,x)=>sum+P.pts[x][i],0)/pair.length));
-    const edges=[];
-    X.parent.gens.forEach((g,k)=>{
-      const gen=X.of[g],directed=X.order[gen]>2;
-      for(const i of X.el){
-        const j=X.mul(i,gen);
-        if(!gen||!directed&&j<i)continue;
-        const bend=clearance(pts,...pts[i],...pts[j],23);
-        edges.push({i,j,route:edge(pts[i],pts[j],colors[genColor(X.parent,k)],bend,directed,23)});
-      }
-    });
-    return {pts,map:X.el,edges,paths:{},labels:[],radii:[],l:0,t:0,w:P.w,h:P.h};
   }
   function clearance(pts,x,y,u,v,r,start=0){
     const d=Math.hypot(u-x,v-y),dx=(u-x)/d,dy=(v-y)/d;

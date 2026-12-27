@@ -146,7 +146,7 @@ test('each normal quotient uses a product-preserving identification',()=>{
       const {to,images}=projection(G,N),H=group(to),F=hom(G,H,images);
       assert.equal(F.N?.id,N.id,G.key);
       assert.equal(F.I?.size,H.size,G.key);
-      if(!ref){assert.equal(Q.name,'V₄ ⋊ C₉');continue}
+      assert.ok(ref,G.key+' / '+N.name);
       const {map,A}=ref;
       assert.equal(new Set(map).size,Q.size);
       for(const x of Q.el)for(const y of Q.el)assert.equal(A.mul(map[x],map[y]),map[Q.mul(x,y)],G.key);

@@ -4,7 +4,7 @@ Open [index.html](index.html) in a browser. The [single-file edition](dist/Isomo
 
 The main page groups eight examples by theorem. Select a theorem heading to open its first example, or choose a theorem and group in the directory below. **Home** returns to the directory. **Examples** opens the Chapter 4 examples. **How to use** explains the current theorem. The circular arrow restores the starting example for the current tab. A magnifying glass enlarges an individual diagram and keeps its nodes interactive.
 
-The directory offers all 115 groups from Small Groups and the two additive presentations ℤ₂ × ℤ₆ and ℤ₆ × ℤ₄. Every group is available for all four theorems. Wide lattices open in a scrollable view. Use **Fit lattice** to see the whole diagram. Hover over a subgroup or focus it with the keyboard to trace its immediate connections.
+The directory offers all 116 groups from Small Groups and the two additive presentations ℤ₂ × ℤ₆ and ℤ₆ × ℤ₄. Every group is available for all four theorems. Wide lattices open in a scrollable view. Use **Fit lattice** to see the whole diagram. Hover over a subgroup or focus it with the keyboard to trace its immediate connections.
 
 ## Saving an animation
 
@@ -52,7 +52,7 @@ Compare the two V₄ intervals in C₆ × C₂ and in Q₈ ⋊ C₉. In the orde
 
 - `node sync-layouts.cjs` takes a one-way snapshot of the algebra, catalog and rendering code in the sibling `small-groups` checkout. Use `node sync-layouts.cjs --check` to detect changes without writing files. Ordinary builds use the saved snapshot and leave both projects’ layouts untouched.
 - `algebra.js` uses the catalog’s group operations and matches subgroups by membership. It enumerates valid maps by matching quotients to isomorphic subgroups, largest images first.
-- `draw.js` preserves native SVG paths, labels, font sizes and positions. It adds theorem-specific highlights and coset labels. Chopping keeps the surviving subgroups at the parent sites. The order-36 quotient V₄ ⋊ C₉ has no standalone catalog entry, so its graph projects the paired rings of Q₈ ⋊ C₉.
+- `draw.js` preserves native SVG paths, labels, font sizes and positions. It adds theorem-specific highlights and coset labels. Chopping keeps the surviving subgroups at the parent sites. The order-36 quotient V₄ ⋊ C₉ uses the same lattice sites in both apps as the subgroups containing ⟨−1⟩ in Q₈ ⋊ C₉.
 - `views.js` assembles the four explorations, `app.js` handles navigation and controls, and `movies.js` animates chops and overlays.
 - `node portable.cjs` refreshes the CSS and fonts used in exported frames and rebuilds the single-file edition with embedded [KaTeX fonts](fonts/LICENSE).
 - `node test/export.cjs` checks cancellation and scrubbing, then downloads and decodes a video and an animated GIF in Chrome.

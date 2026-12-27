@@ -126,21 +126,14 @@ const Views=(()=>{
   // A quotient uses coset labels in the same cells as its catalogue model.
   function classBox(X,kind,selection){
     const ref=Algebra.plan(X),host=document.createElement('div');
-    let tiles,cols,rows;
-    if(ref){
-      host.innerHTML=ref.d.classPartition(ref.settings);
-      const grid=host.querySelector('.boxes');
-      cols=+grid.style.getPropertyValue('--cols');
-      rows=+grid.style.getPropertyValue('--rows');
-      tiles=Array.from(grid.children,box=>({
-        style:box.getAttribute('style'),
-        members:Array.from(box.querySelectorAll('[data-member]'),el=>ref.back[+el.dataset.member])
-      }));
-    }else{
-      // V₄ ⋊ C₉ has three copies of the class sizes 1, 3, 4, 4.
-      cols=4;rows=9;
-      tiles=X.classes.map(members=>({members,style:'grid-column-end:span '+members.length+';grid-template-columns:repeat('+members.length+',1fr)'}));
-    }
+    host.innerHTML=ref.d.classPartition(ref.settings);
+    const grid=host.querySelector('.boxes');
+    const cols=+grid.style.getPropertyValue('--cols');
+    const rows=+grid.style.getPropertyValue('--rows');
+    const tiles=Array.from(grid.children,box=>({
+      style:box.getAttribute('style'),
+      members:Array.from(box.querySelectorAll('[data-member]'),el=>ref.back[+el.dataset.member])
+    }));
     const cells=tiles.map(({members,style})=>{
       const i=X.classes.findIndex(c=>c.includes(members[0])),active=selection.includes(i);
       const colors=members.length===1?'central':'noncentral';
