@@ -2,15 +2,17 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {names,large,group,subset,unique,normalizes,hom,quotient,diamond,fraction}=require('../algebra.js');
 const groups=Object.keys(names).map(group);
-const small=groups.filter(G=>G.key!==large);
+const chapter='C2 C3 C4 V4 D3 D4 Q8 Dic6 A4 Z2x6 C4rtC4 SA8 Z6x4 Q8rtC9'.split(' ').map(group);
+const small=chapter.slice(0,-1);
 const sort=a=>a.slice().sort((x,y)=>x-y);
 const count=[2,2,3,5,6,10,6,8,10,10,15,11,16,21];
 
 test('products, generators, inverses, subgroup lattice, conjugacy classes',()=>{
-  for(const [i,G] of groups.entries()){
+  for(const G of groups){
     assert.deepEqual(G.closure(G.gens),G.el);
     assert.equal(unique(G.el.map(G.label)).length,G.size);
-    assert.equal(G.subs.length,count[i]);
+    assert.equal(G.subs.length,G.native.A.subgroups.length);
+    if(chapter.includes(G))assert.equal(G.subs.length,count[chapter.indexOf(G)]);
     assert.deepEqual(sort(G.classes.flat()),G.el);
     for(const x of G.el){
       assert.equal(G.mul(x,0),x);
@@ -116,7 +118,7 @@ test('Chapter 4 examples',()=>{
   const map=hom(Q,V,[1,2]);
   assert.equal(map.N.name,'⟨−1⟩');
   assert.deepEqual(map.map,[0,1,0,1,2,3,2,3]);
-  assert.equal(hom(Q,group('A4'),[1,2]).I.name,'⟨x,z⟩');
+  assert.equal(hom(Q,group('A4'),[1,2]).I.name,'⟨(12)(34), (13)(24)⟩');
   assert.ok(hom(Q,group('D3'),[1,3]).error);
   const Dic=group('Dic6'),C=group('C4rtC4');
   assert.equal(quotient(Dic,Dic.gen([3])).name,'D₃');
@@ -128,5 +130,20 @@ test('Chapter 4 examples',()=>{
   for(const [key,a,b] of [['Z2x6',4,5],[large,13,14]]){
     const G=group(key),D=diamond(G,G.subs[a],G.subs[b]);
     assert.equal(D.left.name,'V₄');assert.equal(D.pairs.length,5);
+  }
+});
+
+test('each normal quotient uses a product-preserving identification',()=>{
+  const {plan,validMaps}=require('../algebra');
+  for(const G of groups){
+    const choice=validMaps(G,G,1)[0];
+    assert.equal(choice.result.I.size,G.size,G.key);
+    for(const N of G.normals){
+      const Q=quotient(G,N),ref=plan(Q);
+      if(!ref){assert.equal(Q.name,'V₄ ⋊ C₉');continue}
+      const {map,A}=ref;
+      assert.equal(new Set(map).size,Q.size);
+      for(const x of Q.el)for(const y of Q.el)assert.equal(A.mul(map[x],map[y]),map[Q.mul(x,y)],G.key);
+    }
   }
 });

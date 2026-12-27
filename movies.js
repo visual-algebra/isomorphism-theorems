@@ -51,7 +51,7 @@ const Movies=(()=>{
         const fill=node.querySelector('.face').getAttribute('fill');
         if(S!==N&&S!==H&&(node.classList.contains('dim')||node.classList.contains('hot')))copy.querySelectorAll('text').forEach(el=>el.setAttribute('fill',ink));
         copy.querySelector('.face').remove();
-        sites.set(S,{x:w/2+(x-box.width/2)*k,y:h/2+(y-box.height/2)*k,
+        sites.set(S,{x:w/2+(x-box.x-box.width/2)*k,y:h/2+(y-box.y-box.height/2)*k,
           fill,width:r.width*k,height:r.height*k,
           label:'<g transform="scale('+k+') translate('+(-x)+' '+(-y)+')">'+copy.innerHTML+'</g>'});
       }
@@ -155,7 +155,7 @@ const Movies=(()=>{
       const box=svg.viewBox.baseVal,k=Math.min(w/box.width,h/box.height);
       const tx=(w-box.width*k)/2,ty=(h-box.height*k)/2,points=[];
       for(const node of svg.querySelectorAll('.node')){
-        const circle=node.querySelector('circle');
+        const circle=node.querySelector('circle.face');
         points[+node.dataset.hit.split(':')[1]]={x:tx+k*circle.cx.baseVal.value,y:ty+k*circle.cy.baseVal.value,r:k*circle.r.baseVal.value};
       }
       const copy=svg.cloneNode(true);
@@ -185,7 +185,7 @@ const Movies=(()=>{
         if(!gen||seen.has(gen))continue;
         seen.add(gen);seen.add(Q.inverse[gen]);
         for(const i of Q.el){
-          const j=Q.mul(gen,i),a=pts[i],b=pts[j];
+          const j=Q.mul(i,gen),a=pts[i],b=pts[j];
           if(Q.order[gen]===2&&i>j||Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r)continue;
           edges+=Draw.movingEdge(Q,gen,i,a,b,Draw.colors[Draw.genColor(G,index)]);
         }

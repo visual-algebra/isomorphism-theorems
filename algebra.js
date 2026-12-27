@@ -4,59 +4,47 @@ const Algebra = (() => {
   const unique = xs => [...new Set(xs)];
   const sorted = xs => unique(xs).sort((a,b)=>a-b);
   const subset = (A,B) => A.members.every(x=>B.members.includes(x));
-  const superscript = n => String(n).replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
-  const subscript = n => String(n).replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]);
-  const power = (a,n) => n===0?'':n===1?a:a+superscript(n);
-  const names = {
-    C2:'C₂', C3:'C₃', C4:'C₄', V4:'V₄', D3:'D₃', D4:'D₄', Q8:'Q₈',
-    Dic6:'Dic₆', A4:'A₄', Z2x6:'ℤ₂ × ℤ₆', C4rtC4:'C₄ ⋊ C₄', SA8:'SA₈',
-    Z6x4:'ℤ₆ × ℤ₄', Q8rtC9:'Q₈ ⋊ C₉'
-  };
-  const large = 'Q8rtC9';
-  // Normal forms a^i b^j, with b a b^-1 = a^action and b^m = a^twist.
-  function extension(n,m,action=1,twist=0,letters='rs'){
-    return {
-      size:n*m, gens:m===1?[1]:[1,n],
-      mul:(x,y)=>(x%n+(Math.floor(x/n)%2?action:1)*(y%n)+
-        (Math.floor(x/n)+Math.floor(y/n)>=m?twist:0))%n+
-        n*((Math.floor(x/n)+Math.floor(y/n))%m),
-      label:x=>power(letters[0],x%n)+power(letters[1],Math.floor(x/n))||'1'
-    };
-  }
-  function split(base,m,action,gens,label){
-    const n=base.size;
-    return {size:n*m,gens,label,mul(x,y){
-      let z=y%n;
-      for(let k=Math.floor(x/n);k>0;k--)z=action[z];
-      return base.mul(x%n,z)+n*((Math.floor(x/n)+Math.floor(y/n))%m);
-    }};
-  }
+  const {Algebra:source,Catalogue,Diagrams,groupGeometry,smallType}=
+    typeof module==='undefined'?SmallGroups:require('./layouts');
+  const large='Q8rtC9';
+  const entries=[
+    ...Catalogue.entries,
+    ...[3,4,5,6].map(n=>({key:'D'+n,type:'D_'+n,size:2*n})),
+    {key:'Q8',type:'Q_8',size:8},{key:'Dic6',type:'Dic_6',size:12},
+    // Additive presentations used by the Chapter 4 examples.
+    {key:'Z2x6',type:'ℤ_2 × ℤ_6',size:12},{key:'Z6x4',type:'ℤ_6 × ℤ_4',size:24}
+  ].sort((a,b)=>a.size-b.size);
+  const names=Object.fromEntries(entries.map(e=>[e.key,Diagrams.plain(e.type)]));
+  const sizes=Object.fromEntries(entries.map(e=>[e.key,e.size]));
+  const byType=new Map(entries.map(e=>[e.type,e.key]));
+  // These are the initial graph and lattice settings of Small Groups.
   function definition(key){
-    switch(key){
-      case 'C2': case 'C3': case 'C4': return extension(+key[1],1,1,0,'a');
-      case 'V4': return {...extension(2,2),label:x=>['e','v','h','r'][x]};
-      case 'D3': case 'D4': return extension(+key[1],2,+key[1]-1,0,'rf');
-      case 'Q8': return {...extension(4,2,3,2),label:x=>['1','i','−1','−i','j','k','−j','−k'][x]};
-      case 'Dic6': return extension(6,2,5,3);
-      case 'SA8': return extension(8,2,5);
-      case 'C4rtC4': return extension(4,4,3,0,'ab');
-      case 'Z2x6': return {...extension(2,6),add:true,label:x=>'('+x%2+','+Math.floor(x/2)+')'};
-      case 'Z6x4': return {...extension(6,4),add:true,label:x=>String(x%6)+Math.floor(x/6)};
-      case 'A4': {
-        // V4 ⋊ C3, with a cycling x,y,z. Name the inverse of b by b², etc.
-        const A=split(definition('V4'),3,[0,3,1,2],[1,4]);
-        const labels=['e','x','z','y','a','b','d','c'];
-        for(let i=4;i<8;i++)labels[A.mul(i,i)]=labels[i]+'²';
-        return {...A,label:x=>labels[x]};
-      }
-      case large: {
-        // The C9 generator t acts by i → j → k → i.
-        const Q=definition('Q8');
-        return split(Q,9,[0,4,2,6,5,1,7,3],[1,8],x=>
-          (x>8&&x%8===2?'−':x%8?Q.label(x%8):'')+power('t',Math.floor(x/8))||'1');
-      }
-      default: throw Error('Unknown group '+key);
+    const base=({Z2x6:'C6xC2',Z6x4:'C12xC2'})[key]||key;
+    const A=(base==='Q8'?source.dicyclic(4):base==='Dic6'?source.dicyclic(6):
+      /^D[3-6]$/.test(base)?source.dihedral(+base[1]):Catalogue.create(base)).withAction('right');
+    const d=Diagrams.forGroup(A);
+    const settings={zoom:A.size>=32&&A.subgroups.length>=36||['C2x4','D3xV4'].includes(base),layout:'auto',mode:'elements',notation:A.defaultNotation,atTip:true,headSize:'Medium',
+      latticeLayout:groupGeometry.latticeLayouts(base)[0],index:true,order:true,
+      types:['S5','A5xC2','2I','A5','GL23','C7rtC6'].includes(base),
+      gens:base==='DQ16'?A.alternate:A.graphGens||A.gens};
+    let map=A.elements,label=i=>d.plain(d.word(map[i],settings.notation));
+    // Preserve the chapter's element indices in the hand-picked examples.
+    if(key==='V4')map=[0,2,1,3];
+    if(key==='Z2x6'||key==='Z6x4'){
+      const n=key==='Z2x6'?2:6;
+      const [a,b]=key==='Z2x6'?[6,1]:Catalogue.bases(A).find(b=>b.orders.join()==='6,4').gens;
+      const power=(g,k)=>k?A.mul(g,power(g,k-1)):0;
+      map=A.elements.map(x=>A.mul(power(a,x%n),power(b,Math.floor(x/n))));
+      settings.gens=[a,b];
+      settings.layout='factor';
+      label=x=>n===2?'('+x%2+','+Math.floor(x/2)+')':String(x%6)+Math.floor(x/6);
     }
+    const back=A.elements.map(x=>map.indexOf(x));
+    if(back.includes(-1))throw Error('Invalid element correspondence for '+key);
+    const mul=(x,y)=>back[A.mul(map[x],map[y])];
+    const gens=settings.gens.map(g=>back[g]);
+    return {size:A.size,gens,mul,label,add:key.startsWith('Z'),type:A.type,
+      native:{A,d,settings,map,back}};
   }
   function structure({size,gens,mul,label,...props}){
     const el=range(size), table=el.map(x=>el.map(y=>mul(x,y)));
@@ -88,11 +76,17 @@ const Algebra = (() => {
     // Match the generators used in the chapter.
     if(G.key==='Z2x6') gen([1,6]).gens=[1,6];
     if(G.key==='Z6x4')for(const gs of [[3,12],[3,6]])gen(gs).gens=gs;
-    if(G.key==='Q8rtC9')gen([1,4]).gens=[1,4];
+    const {A,d,settings,map,back}=G.native;
     for(const [id,S] of subs.entries()){
       S.id=id;
       S.size=S.members.length;
       S.name='⟨'+(S.gens.length?S.gens:[0]).map(G.label).join(',')+'⟩';
+      const ref=A.find(S.members.map(x=>map[x]));
+      S.ref=ref;
+      if(!G.add){
+        S.gens=S===whole?G.gens:ref.gens.map(x=>back[x]);
+        S.name=d.plain(d.name(ref,settings));
+      }
       S.cls=unique(G.el.map(g=>find(S.members.map(x=>G.conj(g,x)))));
       S.normal=S.cls.length===1;
       const above=subs.filter(T=>T!==S&&subset(S,T));
@@ -117,22 +111,8 @@ const Algebra = (() => {
   function normalizes(G,A,B){
     return A.gens.every(a=>B.gens.every(b=>B.members.includes(G.conj(a,b))));
   }
-  // Only the types occurring as sections of the groups in this chapter.
-  function type(Q){
-    const n=Q.size, k=Q.order.filter(o=>o===2).length;
-    if(Q.order.includes(n))return 'C'+subscript(n);
-    switch(n){
-      case 4:return 'V₄';
-      case 6:return 'D₃';
-      case 8:return ({1:'Q₈',3:'C₄ × C₂',5:'D₄'})[k];
-      case 12:return Q.order.includes(4)?'Dic₆':Q.order.includes(6)?'C₆ × C₂':'A₄';
-      case 16:return Q.order.includes(8)?'SA₈':'C₄ ⋊ C₄';
-      case 24:return k===1?(Q.order.includes(12)?'Q₈ × C₃':'SL₂(3)'):'C₁₂ × C₂';
-      case 36:return 'V₄ ⋊ C₉';
-      case 72:return names.Q8rtC9;
-      default:throw Error('Unknown section of order '+n);
-    }
-  }
+  const classify=Q=>smallType(Q.el,i=>Q.order[i],(i,j)=>Q.mul(i,j)===Q.mul(j,i),i=>Q.mul(i,i));
+  const type=Q=>Diagrams.plain(Q.type||classify(Q));
   function quotient(G,N,symbol='N',U=G.whole){
     if(!subset(N,U)||!normalizes(G,U,N))throw Error('The denominator must be normal in the numerator');
     const {sets,of}=cosets(G,N,U);
@@ -140,7 +120,9 @@ const Algebra = (() => {
     const gens=unique(U.gens.map(x=>of[x])).filter(Boolean);
     const Q=structure({size:sets.length,gens,add:G.add,mul:(x,y)=>of[G.mul(rep[x],rep[y])],
       label:x=>x?G.label(rep[x])+(G.add?'+':'')+symbol:symbol,sets,of,rep});
+    Q.type=N===G.one?U.ref.type:classify(Q);
     Q.name=type(Q);
+    Q.parent=G;Q.kernel=N;
     if(U===G.whole)Q.layoutId=G.key+'/'+N.id;
     Q.interval=G.subs.filter(S=>subset(N,S)&&subset(S,U));
     Q.project=S=>unique(S.members.map(x=>of[x]));
@@ -169,10 +151,69 @@ const Algebra = (() => {
     const push=S=>H.find(S.members.map(x=>map[x]));
     return {map,N,I,Q,embed,pre,push};
   }
-  function validMaps(G,H){
-    const choices=G.gens.reduce(rows=>rows.flatMap(row=>H.el.map(x=>[...row,x])),[[]]);
-    return choices.map(images=>({images,result:hom(G,H,images)})).filter(c=>!c.result.error)
-      .sort((a,b)=>b.result.I.size-a.result.I.size);
+  // Extend a partial isomorphism one independent generator at a time.
+  // Respect every product in the generated subgroup before branching again.
+  function* embeddings(Q,H,members){
+    const gs=[];
+    for(const g of Q.gens)if(!Q.closure(gs).includes(g))gs.push(g);
+    function* extend(map,i){
+      if(i===gs.length){yield map;return}
+      const g=gs[i];
+      for(const h of members){
+        if(H.order[h]!==Q.order[g]||map.includes(h))continue;
+        const next=map.slice(),queue=[0],used=new Set([0]);
+        next[g]=h;
+        let ok=true;
+        outer:for(const x of queue)for(let j=0;j<=i;j++){
+          const y=Q.mul(x,gs[j]),z=H.mul(next[x],next[gs[j]]);
+          if(next[y]!==undefined&&next[y]!==z){ok=false;break outer}
+          if(next[y]===undefined)next[y]=z;
+          if(!used.has(y)){used.add(y);queue.push(y)}
+        }
+        if(ok&&new Set(queue.map(x=>next[x])).size===queue.length)yield* extend(next,i+1);
+      }
+    }
+    yield* extend([0],0);
+  }
+  // Every map factors through an isomorphism onto an actual subgroup.
+  // Searching largest images first avoids |H|^5 assignments for C₂⁵.
+  function* assignments(G,H){
+    for(const N of G.normals.slice().reverse()){
+      const size=G.size/N.size;
+      if(H.size%size)continue;
+      const Q=quotient(G,N);
+      for(const I of H.subs){
+        if(I.size!==size||I.ref.type!==Q.type)continue;
+        for(const f of embeddings(Q,H,I.members)){
+          yield G.gens.map(g=>f[Q.of[g]]);
+        }
+      }
+    }
+  }
+  function validMaps(G,H,limit=48){
+    const out=[];
+    for(const images of assignments(G,H)){
+      out.push({images,result:hom(G,H,images)});
+      if(out.length>=limit)break;
+    }
+    return out;
+  }
+  const plans=new Map();
+  function plan(X){
+    if(X.native)return X.native;
+    if(plans.has(X.layoutId))return plans.get(X.layoutId);
+    const key=byType.get(X.type);
+    if(!key){
+      if(X.type!=='V_4 ⋊ C_9')throw Error('Missing diagram for '+X.type);
+      return null;
+    }
+    const H=X.kernel===X.parent.one?X.parent:group(key);
+    const f=X.kernel===X.parent.one?X.rep:embeddings(X,H,H.el).next().value;
+    if(!f||f.length!==X.size)throw Error('No identification for '+X.name);
+    const {A,d,settings}=H.native,map=f.map(i=>H.native.map[i]);
+    const ref={A,d,settings,map,back:A.elements.map(x=>map.indexOf(x))};
+    plans.set(X.layoutId,ref);
+    return ref;
   }
   function fraction(G,N,H){
     const Q=quotient(G,N), R=quotient(G,H,'H');
@@ -198,6 +239,6 @@ const Algebra = (() => {
     const pairs=left.interval.map(S=>[S,G.gen([...S.gens,...B.gens])]);
     return {meet,join,left,right,pairs};
   }
-  return {names,large,group,subset,range,unique,normalizes,cosets,quotient,hom,validMaps,diamond,fraction,type};
+  return {names,sizes,plan,keyForType:t=>byType.get(t),large,group,subset,range,unique,normalizes,cosets,quotient,hom,assignments,validMaps,diamond,fraction,type};
 })();
 if(typeof module!=='undefined')module.exports=Algebra;

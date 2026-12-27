@@ -13,8 +13,8 @@ const Views=(()=>{
   const tall=G=>G.size>24?'tall':'';
   const overlays=s=>({classes:s.subClasses,normal:s.normal});
   const quotientName=(G,S,N,den='N')=>(S===N?den:S===G.whole?'G':S.name)+'/'+den;
-  function imageChoices(G,H,n=8){
-    return '<div class="alts">'+validMaps(G,H).slice(0,n).map(({images})=>
+  function imageChoices(G,H,choices=validMaps(G,H,8).map(c=>c.images)){
+    return '<div class="alts">'+choices.map(images=>
       '<button class="outline" data-do="images:'+images.join(',')+'">'+m(G.gens.map((g,i)=>G.label(g)+' ↦ '+H.label(images[i])).join(',  '))+'</button>').join('')+'</div>';
   }
   function maps({G,H,s,F}){
@@ -27,7 +27,7 @@ const Views=(()=>{
         <p>The chosen images give different results in ${m(H.name)}.</p>
         <p class="equation">${m('φ('+word(b)+') = '+H.label(v)+' ≠ '+H.label(u)+' = φ('+word(a)+')')}</p>
         <p>Try a valid assignment</p>${imageChoices(G,H)}</div>`,
-        result:read('Every relation in '+m(G.name)+' must still hold after applying '+m('φ')+'.'),hint:'Change either generator image above, or choose a valid assignment.'};
+        result:read('Every relation in '+m(G.name)+' must still hold after applying '+m('φ')+'.'),hint:'Change a generator image above, or choose a valid assignment.'};
     }
     const isLat=s.view==='lattices',isTable=s.view==='tables', y=s.y;
     const target=H.label(y), c=embed.indexOf(y), on=x=>x===y;
@@ -49,13 +49,10 @@ const Views=(()=>{
       hint='Select a subgroup to trace its image or preimage. The interval above the kernel corresponds to the interval below the image.';
     }else{
       const draw=isTable?table:graph;
-      const gens=G.gens.map((g,i)=>[map[g],genColor(G,i)]);
-      const extra=[];
-      for(const g of H.gens)if(!H.closure([...gens,...extra].map(p=>p[0])).includes(g))extra.push([g,2+extra.length,true]);
       const order=[...embed,...H.el.filter(x=>!I.members.includes(x))];
-      a=draw(G,{kind:'g',active:x=>on(map[x]),fibers:Q,order:Q.sets.flat(),block:N.size,shade:x=>Q.of[x]});
-      q=draw(Q,{kind:'q',active:x=>x===c,gens:G.gens.map((x,i)=>[Q.of[x],genColor(G,i)])});
-      b=draw(H,{kind:'t',active:on,gens:[...gens,...extra],inImage:x=>I.members.includes(x),order,shade:x=>order.indexOf(x)});
+      a=draw(G,{kind:'g',active:x=>on(map[x]),order:Q.sets.flat(),block:N.size,shade:x=>Q.of[x]});
+      q=draw(Q,{kind:'q',active:x=>x===c});
+      b=draw(H,{kind:'t',active:on,inImage:x=>I.members.includes(x),order,shade:x=>order.indexOf(x)});
       const coset=c<0?'∅':(N.size>7?'':Q.label(c)+' = ')+set(Q.sets[c].map(G.label));
       info=result([
         '<div><span class="swatch"></span>'+m('φ⁻¹('+target+') = '+coset).replace('class="math"','class="math long"')+(c<0?' (outside the image)':'')+'</div>']);
@@ -110,11 +107,10 @@ const Views=(()=>{
   }
   function correspondence({G,N,H,Q,s}){
     const role=S=>S===H?'hot':!subset(N,S)?'dim':S===N?'h':'on';
-    const small=G.key!==Algebra.large;
     const index=G.size/H.size;
     const summary=read(m(H.name+'/N ≅ '+quotient(G,N,'N',H).name)+'<span>·</span>'+m('[G : H] = [G/N : H/N] = '+index)+'<span>·</span>'+m('H')+' and '+m('H/N')+' are '+(H.normal?'normal':'nonnormal')+' in their ambient groups.');
     let comparison='';
-    if(s.elements&&small){
+    if(s.elements){
       const part=(A,kind,selection)=>'<div class="partition classes">'+A.classes.map((C,i)=>
         chip(kind,i,C.map(x=>m(A.label(x))).join(''),selection.includes(i),C.length===1?'central':'noncentral')).join('')+'</div>';
       const c=s.classId, im=Q.classes[c];
@@ -134,11 +130,11 @@ const Views=(()=>{
     const body=grid('boxes '+(aligned?'aligned ':'')+tall(G),titlesG.map((title,i)=>{
       const sub=i?Q.interval:G.subs;
       const label=names[i];
-      const box=small?'<h4>'+titles[i]+'</h4>'+shoes(G,Q,H,i,s.shoe):'';
-      return pane(title,lattice(G,{role,subs:sub,label,aligned,...overlays(s)}),box+'<p class="subcaption">'+m(labels[i])+'</p>');
+      const box='<h4>'+titles[i]+'</h4>'+shoes(G,Q,H,i,s.shoe);
+      return pane(title,lattice(G,{role,subs:sub,label,relabel:i>0,aligned,...overlays(s)}),box+'<p class="subcaption">'+m(labels[i])+'</p>');
     }).join(''));
     const trace=s.shoe==null?'':note(m(Q.label(s.shoe)+' = '+set(Q.sets[s.shoe].map(G.label))));
-    return {body:body+trace+comparison,result:summary,hint:'Choose '+m('N ⊴ G')+', then select a subgroup '+m('H')+' containing '+m('N')+'. Faded subgroups lie outside the correspondence.'+(small?' Select a box to follow its contents across all three diagrams.':'')};
+    return {body:body+trace+comparison,result:summary,hint:'Choose '+m('N ⊴ G')+', then select a subgroup '+m('H')+' containing '+m('N')+'. Faded subgroups lie outside the correspondence. Select a box to follow its contents across all three diagrams.'};
   }
 
   const generatorKey=G=>G.gens.map((g,i)=>'<span class="key"><i class="gen" style="background:'+colors[genColor(G,i)]+'"></i>'+m(G.label(g))+'</span>').join('');
@@ -165,7 +161,7 @@ const Views=(()=>{
       const body=grid('four chop '+tall(G),headings.map((title,i)=>{
         const label=s.types?S=>i===0?subType(G,S):quotient(G,i===1?N:H,'',S).name:labels[i];
         const fraction=i===2&&!s.types?{den:'H/N'}:{};
-        return pane(title,lattice(G,{...overlays(s),kind:'cut',size:[34,27,19,19][i],mark,role:S=>role(S,i),label,subs:groups[i],...fraction}),'<h4>'+stages[i]+'</h4>');
+        return pane(title,lattice(G,{...overlays(s),kind:'cut',types:s.types,relabel:i>0,mark,role:S=>role(S,i),label,subs:groups[i],...fraction}),'<h4>'+stages[i]+'</h4>');
       }).join(''));
       const S=G.subs[s.trace];
       const trace=S?note(m(S.name)+(subset(N,S)?' survives the first chop'+(subset(H,S)?' and the second.':', then disappears in the second.'):' disappears in the first chop.')):'';
@@ -203,14 +199,13 @@ const Views=(()=>{
       };
       return '<div class="nested" style="grid-template-columns:repeat('+outerCols+',minmax(0,1fr))">'+outerOrder.map(box).join('')+'</div>';
     }
-    const generators=A=>G.gens.map((g,i)=>[A.of[g],genColor(G,i)]);
     const diagrams=[
       graph(G,{kind:'raw',active:x=>R.of[x]===selected}),
-      graph(Q,{kind:'mid',gens:generators(Q),active:x=>last(x)===selected}),
-      graph(R,{kind:'last',gens:generators(R),active:x=>x===selected})
+      graph(Q,{kind:'mid',active:x=>last(x)===selected}),
+      graph(R,{kind:'last',active:x=>x===selected})
     ];
     const body=grid('nested-grid',['G = '+G.name,'G/N ≅ '+Q.name,'G/H ≅ '+R.name].map((t,i)=>pane(t,diagrams[i],boxes(i))).join(''));
-    return {body:body+note(generatorKey(G)+'<span class="swatch red"></span>Cosets of '+m('N')+'<span class="swatch blue"></span>Cosets of '+m('H')),
+    return {body:body+note(m('G')+' '+generatorKey(G)+'<span class="swatch red"></span>Cosets of '+m('N')+'<span class="swatch blue"></span>Cosets of '+m('H')),
       result:caption,
       hint:'Select a vertex or a box. Each blue box contains '+K.size+' red box'+(K.size===1?'':'es')+', each with '+N.size+' element'+(N.size===1?'':'s')+'.'};
   }
@@ -226,8 +221,8 @@ const Views=(()=>{
     const badge=S=>[A===S?'A':'',B===S?'B':'',S===meet?'A∩B':'',S===join?'AB':''].filter(Boolean).join(' = ');
     const edge=(S,T)=>error?null:left.interval.includes(S)&&left.interval.includes(T)?'#095aff':
       right.interval.includes(S)&&right.interval.includes(T)?'#00a347':null;
-    const diagram=lattice(G,{...overlays(s),kind:'pick',role,badge,edge,axes:true,mark:role,inlineBadges:G.size===72&&A.id===13&&B.id===14,
-      label:S=>s.types?subType(G,S):S===G.whole?G.name:S.name,size:G.size===72?34:19}).replace('drawing lattice','drawing lattice main-graph');
+    const diagram=lattice(G,{...overlays(s),kind:'pick',role,badge,edge,axes:true,mark:role,types:s.types,
+      label:S=>s.types?subType(G,S):S===G.whole?G.name:S.name}).replace('drawing lattice','drawing lattice main-graph');
     let details,result;
     if(error){
       const {a,b,result:z}=error;

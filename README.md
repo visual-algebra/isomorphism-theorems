@@ -2,7 +2,9 @@
 
 Open [index.html](index.html) in a browser. The [single-file edition](dist/Isomorphism%20theorems.html) can be copied on its own. Both editions work offline.
 
-The main page groups nine examples by theorem. Select a theorem heading to open its first example, or choose a theorem and group in the directory below. **Home** returns to the directory. **Examples** opens the Chapter 4 examples. **How to use** explains the current theorem. The circular arrow restores the starting example for the current tab. A magnifying glass enlarges an individual diagram and keeps its nodes interactive.
+The main page groups eight examples by theorem. Select a theorem heading to open its first example, or choose a theorem and group in the directory below. **Home** returns to the directory. **Examples** opens the Chapter 4 examples. **How to use** explains the current theorem. The circular arrow restores the starting example for the current tab. A magnifying glass enlarges an individual diagram and keeps its nodes interactive.
+
+The directory offers all 115 groups from Small Groups and the two additive presentations ℤ₂ × ℤ₆ and ℤ₆ × ℤ₄. Every group is available for all four theorems. Wide lattices open in a scrollable view. Use **Fit lattice** to see the whole diagram. Hover over a subgroup or focus it with the keyboard to trace its immediate connections.
 
 ## Four classroom explorations
 
@@ -14,11 +16,11 @@ Every homomorphic image is a quotient. The Homomorphism theorem identifies G/ker
 
 Start with Q₈ → V₄. Select v to find its preimage {i, −i}. Switch to the Cayley tables to see the same coset in every block whose product maps to v. The row element multiplies the column element. **Animate map** merges each fiber, carries the quotient to the bottom of the triangle and embeds it in the codomain. Pause or drag the slider to study each step.
 
-Select Q₈ → A₄ from **Examples**. Select ⟨x,z⟩ in the target lattice to see its full preimage. In the graph, select a faded vertex to see an empty preimage.
+Select Q₈ → A₄ from **Examples**. Select the Klein four-subgroup in the target lattice to see its full preimage. In the graph, select a faded vertex to see an empty preimage.
 
-Changing a group starts with a map of largest possible image. Choose any images of the given generators to try another map. A failed choice displays two words that represent the same element of the domain but would map to different elements of the codomain. **How to use** lists all valid assignments for the current group pair.
+Changing a group starts with a map of largest possible image. Choose any images of the given generators to try another map. A failed choice displays two words that represent the same element of the domain but would map to different elements of the codomain. **How to use** lists valid assignments for the current group pair in batches of 48.
 
-Graph arrows multiply on the left. An undirected edge represents an involution. Matching fills identify pairs of opposite quaternions. Identity loops and repeated or inverse generator edges are omitted. For a proper image, faded generators complete the codomain graph.
+Graph arrows multiply on the right. An undirected edge represents an involution. Each group uses the default generators, gray nodes, edge colors and arrow tips from Small Groups. The highlights track the homomorphism, even when the image of a generator is not a standard generator of the codomain. Faded vertices lie outside the image.
 
 ### Correspondence theorem
 
@@ -36,14 +38,14 @@ In **Nested shoeboxes**, select a red box or a vertex and follow its blue box. *
 
 Select A and then B in the lattice. If A normalizes B, the highlighted intervals correspond by K ↦ KB. Select a pair on the right to find both nodes. When normalization fails, the app exhibits a conjugate of an element of B outside B.
 
-Compare the two V₄ intervals in ℤ₂ × ℤ₆ and in Q₈ ⋊ C₉. In the order-72 example the generator of C₉ cycles i, j and k. This group is available for lattice views only.
+Compare the two V₄ intervals in ℤ₂ × ℤ₆ and in Q₈ ⋊ C₉. In the order-72 example the generator of C₉ cycles i, j and k.
 
 ## Development
 
-- `algebra.js` defines the finite groups and computes their subgroups, conjugacy classes, maps and quotients. The type classifier covers the sections of this prototype catalogue.
-- Edit shared geometry in the sibling `small-groups` app. Run `node sync-layouts.cjs` to refresh `layouts.js` or add `--check` to detect drift. Building with `node portable.cjs` refreshes it automatically when the sibling checkout is present.
-- The importer uses Small Groups’ left action, verifies products and maps subgroups by membership. It uses the 6 × 4 factor basis of C₁₂ × C₂ for ℤ₆ × ℤ₄. Graphs retain the generator colors of the domain when tracing a map. Chopping and interval views preserve the parent positions. The order-72 group and its order-36 quotient use local sites in `draw.js`.
-- `draw.js` renders the SVG diagrams. `views.js` assembles the four explorations. `app.js` holds the example choices, interactions and playback controls. `movies.js` draws the chops and overlays.
+- `node sync-layouts.cjs` takes a one-way snapshot of the algebra, catalog and rendering code in the sibling `small-groups` checkout. Use `node sync-layouts.cjs --check` to detect changes without writing files. Ordinary builds use the saved snapshot and leave both projects’ layouts untouched.
+- `algebra.js` uses the catalog’s group operations and matches subgroups by membership. It enumerates valid maps by matching quotients to isomorphic subgroups, largest images first.
+- `draw.js` preserves native SVG paths, labels, font sizes and positions. It adds theorem-specific highlights and coset labels. Chopping keeps the surviving subgroups at the parent sites. The order-36 quotient V₄ ⋊ C₉ has no standalone catalog entry, so its graph projects the paired rings of Q₈ ⋊ C₉.
+- `views.js` assembles the four explorations, `app.js` handles navigation and controls, and `movies.js` animates chops and overlays.
 - `node portable.cjs` rebuilds the single-file edition with embedded [KaTeX fonts](fonts/LICENSE).
-- `node --test test/algebra.test.cjs` checks all generator assignments, normal chains and ordered subgroup pairs.
-- `node test/browser.cjs` checks the source and single-file editions with Playwright and Chrome. `node test/layout.cjs` checks lattice edges against unrelated node centers. `node test/preview.cjs home example:3` generates local previews.
+- `node --test test/algebra.test.cjs` checks the chapter’s generator assignments and the entire catalog’s normal chains, ordered subgroup pairs and quotient identifications.
+- `node test/browser.cjs` checks both editions in Chrome with Playwright. `node test/layout.cjs` checks for new label crossings and verifies that interval positions are preserved. With the sibling checkout available, `node test/parity.cjs` compares each default graph and lattice with the live Small Groups app.

@@ -2,8 +2,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
-// A checkout without Small Groups can still package the saved diagrams.
-if(fs.existsSync(path.join(__dirname,'../small-groups/diagrams.js')))require('./sync-layouts.cjs');
 const scripts = [];
 const page = read('index.html')
   .replace(/^.* data-goatcounter="[^"]+"[^\n]*\n/gm, '')
@@ -16,5 +14,6 @@ const page = read('index.html')
     scripts.push('<script>\n'+read(file)+'\n</script>');return '';
   })
   .replace('</body>',()=>scripts.join('\n')+'\n</body>');
+if(page.includes('<script defer src='))throw Error('Unbundled script');
 fs.mkdirSync(path.join(__dirname,'dist'),{recursive:true});
 fs.writeFileSync(path.join(__dirname,'dist','Isomorphism theorems.html'),page);

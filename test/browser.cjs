@@ -36,10 +36,15 @@ const {resolve}=require('node:path');
         assert.match(await page.innerText('#va-cite p:visible'),/isomorphism-theorems/);
       }
       await page.locator('#va-close').click();
-      assert.equal(await count('.starter'),9);
+      assert.equal(await count('.starter'),8);
+      for(const [id,n] of [[0,8],[1,4]]){
+        const fills=await page.locator(`.starter[href="#example/${id}"] circle:not([fill="#dfe1e3"])`).evaluateAll(ns=>ns.map(c=>c.getAttribute('fill')));
+        assert.equal(fills.length,n);
+        assert.equal(new Set(fills).size,4);
+      }
       assert.equal(await count('.main-preview[href="#example/3"] circle[fill="#d88b11"]'),2);
       assert.equal(await count('.starter[href="#example/3"] circle[fill="#d88b11"]'),1);
-      assert.deepEqual(await page.locator('.starters em strong').allTextContents(),['subgroups','quotients']);
+      assert.deepEqual(await page.locator('.starters em strong').allTextContents(),['homomorphic image','subgroups','quotients','isomorphic subquotients']);
       assert.match(await page.locator('.starters em').first().innerText(),/is isomorphic to a quotient, G\/N\./);
       assert.match(await page.locator('.starters em').last().innerText(),/isomorphic subquotients\./);
       assert.equal(await count('.starter[href="#example/5"] .preview rect'),12);
@@ -47,7 +52,7 @@ const {resolve}=require('node:path');
       const kernels=await page.locator('.starter[href="#example/4"] circle:not([fill="white"])').evaluateAll(nodes=>
         nodes.sort((a,b)=>a.cx.baseVal.value-b.cx.baseVal.value).map(node=>node.getAttribute('fill')));
       assert.deepEqual(kernels,['#216bb5','#df3030','#009746']);
-      assert.equal(await count('.starter svg.preview[aria-hidden="true"]'),9);
+      assert.equal(await count('.starter svg.preview[aria-hidden="true"]'),8);
       assert.deepEqual(await page.locator('.main-preview').evaluateAll(links=>links.map(a=>a.hash)),['#example/0','#example/3','#example/5','#example/8']);
       assert.deepEqual(await page.locator('.overview').evaluateAll(pics=>pics.map(svg=>svg.querySelectorAll('circle').length)),[16,14,24,31]);
       assert.equal(await count('.overview [stroke-dasharray]'),2);
@@ -58,13 +63,28 @@ const {resolve}=require('node:path');
       }
       assert.equal(await page.locator('.theorem-link h2').first().innerText(),'1. Homomorphism theorem');
       assert.equal(await page.locator('[data-do="browse:maps"]').innerText(),'Homomorphism');
-      assert.equal(await count('.group-list a'),14);
+      assert.equal(await count('.group-list a'),Object.keys(require('../algebra').names).length);
       await width('home');
       await action('browse:maps');
-      assert.equal(await count('.group-list a'),13);
+      assert.equal(await count('.group-list a'),Object.keys(require('../algebra').names).length);
       await page.locator('[href="#group/maps/D4"]').click();
       await page.waitForSelector('#group:visible');
       assert.equal(await page.inputValue('#group'),'D4');
+      await select('group','Q8rtC9');
+      assert.equal(await count('.source circle.face'),72);
+      await select('to','Q8rtC9');
+      assert.equal(await count('.target circle.face'),72);
+      await select('to','V4');
+      await select('group','C2x5');
+      assert.equal(await count('.maps .gen'),5);
+      await action('guide');await action('moreAssignments');
+      assert.equal(await count('dialog .alts button'),96);
+      await action('close');
+      await action('view:lattices');
+      assert.equal(await count('.lattice-scroll .node'),374);
+      await action('fit');assert.equal(await count('.lattice-scroll'),0);
+      await action('fit');assert.equal(await count('.lattice-scroll'),1);
+      await action('view:graphs');
       await select('group','Dic6');
       assert.equal(await count('.source .cayley path[d*=" A"]'),12);
       const sites=await page.locator('.source .face').evaluateAll(nodes=>nodes.map(n=>[n.cx.baseVal.value,n.cy.baseVal.value]));
@@ -135,7 +155,7 @@ const {resolve}=require('node:path');
       await select('image0',4);assert.equal(await count('.error'),1);
       await page.locator('.alts button').first().click();
       assert.equal(await count('.error'),0);
-      await example(2);assert.equal(await count('.error'),1);
+      await select('to','D3');await select('image0',1);await select('image1',3);assert.equal(await count('.error'),1);
       await action('guide');await page.locator('dialog .alts button').last().click();
       assert.equal(await count('.error'),0);
       await select('group','C3');assert.equal(await count('#image1'),0);
@@ -179,7 +199,11 @@ const {resolve}=require('node:path');
       assert.equal(await count('.nested .outer.on'),3);assert.equal(await count('.cayley .hot'),7);
       await action('view:compare');await hit('last:3');
       assert.equal(await count('.box-graph [data-hit="last:3"].hot'),2);
-      await select('group','Q8rtC9');assert.equal(await count('.lattice'),4);
+      await select('group','Q8rtC9');assert.equal(await count('.box-graph'),2);
+      await action('view:nested');assert.equal(await count('.cayley'),3);
+      assert.equal(await count('[data-hit^="raw:"]'),72);
+      assert.equal(await count('[data-hit^="mid:"] circle.face'),36);
+      await action('view:chop');assert.equal(await count('.lattice'),4);
       await action('movie');await action('seek:0.42');
       assert.ok(await count('.movie [data-sub]')>0);
       await action('finish');
@@ -202,7 +226,7 @@ const {resolve}=require('node:path');
       await action('close');assert.equal(await page.inputValue('#a'),'14');
       for(const W of [390,810,1360]){
         await page.setViewportSize({width:W,height:840});
-        for(let i=0;i<9;i++){await example(i);await width(W+' example '+i)}
+        for(const i of [0,1,3,4,5,6,7,8]){await example(i);await width(W+' example '+i)}
       }
       assert.deepEqual(errors,[]);
       console.log(file+' passed interactive checks');
@@ -215,42 +239,58 @@ const {resolve}=require('node:path');
       function check(markup,id){
         if(/NaN|undefined|Infinity/.test(markup))bad.push(id);
       }
-      // Compare every rendered diagram with the verified Small Groups sites.
-      for(const [id,plan] of Object.entries(bookPlans)){
-        const [key,n]=id.split('/'),G=Algebra.group(key);
-        const Q=n===undefined?null:Algebra.quotient(G,G.subs[+n]);
-        const subs=Q?Q.interval:G.subs;
-        tmp.innerHTML=Draw.lattice(G,{subs,quotient:Q,label:Q?Q.subname:S=>S.name});
-        const center=S=>{
-          const r=tmp.querySelector('[data-hit="s:'+S.id+'"] .face');
-          return [+r.getAttribute('x')+r.width.baseVal.value/2,+r.getAttribute('y')+r.height.baseVal.value/2];
-        };
-        const top=subs[0],bottom=subs.at(-1),origin=center(top);
-        const k=subs.length===1?1:(center(bottom)[1]-origin[1])/(plan.coords[bottom.id][1]-plan.coords[top.id][1]);
-        for(const S of subs)if(!center(S).every((x,j)=>Math.abs(x-origin[j]-k*(plan.coords[S.id][j]-plan.coords[top.id][j]))<.01))bad.push(id+' lattice '+S.id);
-        if(key===Algebra.large)continue;
-        const A=Q||G,ref=bookGraphs[plan.key];
-        tmp.innerHTML=Draw.graph(A,{kind:'g',gens:A.gens.map((g,i)=>[g,i])});
-        for(const x of A.el){
-          const node=tmp.querySelector('[data-hit="g:'+x+'"] .face');
-          if(!['cx','cy'].every((attr,j)=>Math.abs(+node.getAttribute(attr)+ref.box[j]-ref.pts[plan.map[x]][j])<.01))bad.push(id+' vertex '+x);
+      const chapter='C2 C3 C4 V4 D3 D4 Q8 Dic6 A4 Z2x6 C4rtC4 SA8 Z6x4'.split(' ');
+      const source=document.createElement('div');
+      // Compare every imported curve, arrowhead and text run against the
+      // source SVG, including the position and radius of every vertex.
+      for(const k of keys){
+        const G=Algebra.group(k),{A,d,settings,map}=G.native;
+        source.innerHTML=d.cayley(settings);
+        tmp.innerHTML=Draw.graph(G);
+        const paths=parent=>[...parent.querySelectorAll('path')].map(n=>n.outerHTML).join('');
+        const labels=node=>[...node.querySelectorAll('text')].map(n=>n.outerHTML).join('');
+        if(paths(source)!==paths(tmp))bad.push(k+' paths');
+        const box=source.querySelector('svg').viewBox.baseVal;
+        for(const x of G.el){
+          const v=source.querySelector('[data-v="'+map[x]+'"]'),u=tmp.querySelectorAll('.node')[x];
+          const p=v.transform.baseVal[0].matrix,c=u.querySelector('circle.face');
+          if(Math.abs(c.cx.baseVal.value+box.x-p.e)>.001||Math.abs(c.cy.baseVal.value+box.y-p.f)>.001||
+             c.r.baseVal.value!==v.querySelector('.disc').r.baseVal.value||
+             c.getAttribute('fill')!==v.querySelector('.disc').getAttribute('fill')||
+             !G.add&&labels(u)!==labels(v))bad.push(k+' vertex '+x);
+        }
+        source.innerHTML=d.lattice(settings);
+        tmp.innerHTML=Draw.lattice(G,{axes:true});
+        if(tmp.querySelectorAll('.cover').length!==source.querySelectorAll('.cover').length)bad.push(k+' covers');
+        for(const S of G.subs){
+          const v=source.querySelector('[data-sub="'+S.ref.id+'"]'),u=tmp.querySelector('[data-hit="s:'+S.id+'"]');
+          const p=v.transform.baseVal[0].matrix,c=u.querySelector('.face');
+          if(Math.abs(c.x.baseVal.value+c.width.baseVal.value/2-p.e)>.002||Math.abs(c.y.baseVal.value+c.height.baseVal.value/2-p.f)>.002||
+             !G.add&&labels(u)!==labels(v))bad.push(k+' lattice '+S.id);
+        }
+        for(const N of G.normals){
+          const Q=Algebra.quotient(G,N);
+          check(Draw.lattice(G,{subs:Q.interval,quotient:Q,label:Q.subname}),[k,N.id,'quotient']);
+          check(Draw.graph(Q),[k,N.id,'graph']);
         }
       }
+      // Keep the original exhaustive chapter regression, then exercise
+      // every additional group with representative chains and maps.
       for(const k of keys){
         const G=Algebra.group(k);
         tmp.innerHTML=Draw.lattice(G);
         if(tmp.querySelectorAll('.node').length!==G.subs.length)bad.push(k+' incomplete');
-        if(k===Algebra.large)continue;
-        for(const n of G.normals)for(const h of G.normals)if(Algebra.subset(n,h)){
+
+        for(const n of G.normals)for(const h of chapter.includes(k)?G.normals:[G.whole])if(Algebra.subset(n,h)){
           chains++;
           for(const view of ['nested','compare','chop']){
             const result=Views.fraction({G,N:n,H:h,s:{view,block:0}});
             check(result.body,[k,n.id,h.id,view]);
           }
         }
-        for(const name of keys.filter(name=>name!==Algebra.large)){
+        for(const name of chapter.includes(k)?chapter:[k]){
           const H=Algebra.group(name);
-          for(const {images,result:F} of Algebra.validMaps(G,H)){
+          for(const {images,result:F} of Algebra.validMaps(G,H,chapter.includes(k)?Infinity:1)){
             const result=Views.maps({G,H,s:{view:'graphs',images,y:0},F});
             check(result.body,[k,name,images]);graphs++;
           }
