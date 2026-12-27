@@ -175,8 +175,9 @@ const Views=(()=>{
     const twice=double.label(toR.indexOf(selected));
     const caption=read(m(twice+' = '+set(inside.map(Q.label))+' ↦ '+R.label(selected)).replace('class="math"','class="math long"'));
     if(s.view==='compare'){
-      const body=grid('two compare',pane('(G/N)/(H/N)',Draw.boxedGraph(G,F,true,selected))+
-        pane('G/H ≅ '+R.name,Draw.boxedGraph(G,F,false,selected)));
+      const compare=(title,twice)=>pane(title,Draw.boxedGraph(G,F,twice,selected,title));
+      const body=grid('two compare'+(Draw.centerTitle(G,R)?' centered':''),
+        compare('(G/N)/(H/N)',true)+compare('G/H ≅ '+R.name,false));
       const keys=generatorKey(G);
       return {body:body+'<div class="legend">'+keys+'</div>',result:caption,
         hint:'Choose a vertex on either side. Removing the red dividers relabels each coset of H/N as a single coset of H.'};

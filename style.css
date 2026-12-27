@@ -509,3 +509,5 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
 .details :is(.equation,p) .math,#readout .math,.alts .math{white-space:normal;overflow-wrap:anywhere}
 .lattice-scroll{scrollbar-color:#9bb8b2 transparent;scrollbar-width:thin}
 @media(max-width:740px){.triangle .lattice-scroll{height:330px}}
+.compare.centered .pane h3{display:none}
+.compare.centered .pane .mag{z-index:1}

@@ -197,7 +197,18 @@ const {resolve}=require('node:path');
       await action('types');await action('view:nested');
       await hit('last:2');
       assert.equal(await count('.nested .outer.on'),3);assert.equal(await count('.cayley .hot'),7);
-      await action('view:compare');await hit('last:3');
+      await action('view:compare');
+      assert.equal(await count('.box-graph .graph-title'),2);
+      assert.equal(await count('.box-graph .coset-label'),8);
+      assert.ok(await page.locator('.box-graph .node').evaluateAll(nodes=>nodes.every(node=>{
+        const box=node.querySelector('.face').getBBox(),label=node.querySelector('.coset-label').getBBox();
+        const sites=new Set([...node.querySelectorAll('text:not(.coset-label)')].map(t=>{
+          const r=t.getBBox();
+          return [r.x+r.width/2>box.x+box.width/2,r.y+r.height/2>box.y+box.height/2].join();
+        }));
+        return sites.size===4&&(label.y+label.height<box.y||label.y>box.y+box.height);
+      })));
+      await page.locator('.box-graph [data-hit="last:3"] .coset-label').first().click();
       assert.equal(await count('.box-graph [data-hit="last:3"].hot'),2);
       await select('group','Q8rtC9');assert.equal(await count('.box-graph'),2);
       await action('view:nested');assert.equal(await count('.cayley'),3);

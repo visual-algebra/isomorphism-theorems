@@ -295,23 +295,32 @@ const Draw=(()=>{
   }
   // In both pictures the underlying elements occupy the same sites. Only the
   // labels and the red dividers (cosets of N) change.
-  function boxedGraph(G,F,twice,selected){
+  function centerTitle(G,R){
+    // A third nonidentity generator would put diagonals through the title.
+    return R.type==='V_4'&&new Set(G.gens.map(g=>R.of[g]).filter(Boolean)).size===2;
+  }
+  function boxedGraph(G,F,twice,selected,title){
     const {Q,R,double,toR,blocks}=F;
     const gs=G.gens.map((g,i)=>[R.of[g],genColor(G,i)]);
     const raw=reference(R).pts;
     const count=blocks[0].length,per=Q.sets[0].length;
-    const innerCols=Math.min(per,4),innerRows=Math.ceil(per/innerCols);
+    const innerCols=per===4?2:Math.min(per,4),innerRows=Math.ceil(per/innerCols);
     const cols=Math.min(count,Math.ceil(Math.sqrt(count/innerCols)));
     const rows=Math.ceil(count/cols);
-    const cell=Math.max(30,...G.el.map(x=>width(G.label(x),18)+9));
-    const bw=Math.max(cols*(innerCols*cell+10)+10,124,...double.el.map(x=>width(double.label(x),21)+24));
-    const bh=rows*(innerRows*23+10)+47;
+    const cell=Math.max(32,...G.el.map(x=>width(G.label(x),20)+10));
+    const bw=Math.max(cols*(innerCols*cell+10)+10,124);
+    const bh=rows*(innerRows*30+12)+10;
+    // Reserve the same space for corresponding vertices in both graphs.
+    const labelWidth=Math.max(bw,...double.el.map(x=>width(double.label(x),21)+14),
+      ...R.el.map(x=>width(R.label(x),21)+14));
     const xs=raw.map(p=>p[0]),ys=raw.map(p=>p[1]);
     const distance=Math.min(...raw.flatMap(([x,y],i)=>raw.slice(i+1).map(([u,v])=>Math.hypot(x-u,y-v))));
-    const unit=(Math.hypot(bw,bh)+55)/distance;
-    const W=(Math.max(...xs)-Math.min(...xs))*unit+bw+50,H=(Math.max(...ys)-Math.min(...ys))*unit+bh+50;
-    const pts=raw.map(([x,y])=>[(x-Math.min(...xs))*unit+bw/2+25,(y-Math.min(...ys))*unit+bh/2+25]);
+    const centered=centerTitle(G,R);
+    const unit=(centered?Math.max(labelWidth+68,bh+86):Math.hypot(labelWidth,bh+72)+24)/distance;
+    const W=(Math.max(...xs)-Math.min(...xs))*unit+labelWidth+26,H=(Math.max(...ys)-Math.min(...ys))*unit+bh+88;
+    const pts=raw.map(([x,y])=>[(x-Math.min(...xs))*unit+labelWidth/2+13,(y-Math.min(...ys))*unit+bh/2+44]);
     let edges='',nodes='';
+    const links=[];
     const seen=new Set();
     for(const [g,k] of gs){
       if(!g||seen.has(g))continue;
@@ -324,6 +333,7 @@ const Draw=(()=>{
         const bend=clearance(pts,x,y,u,v,Math.min(bw,bh)/2);
         const angle=Math.atan2(v-y,u-x);
         const pad=Math.min(bw/Math.abs(Math.cos(angle)),bh/Math.abs(Math.sin(angle)))/2;
+        links.push([x,y,u,v,bend]);
         edges+=arrow(x,y,u,v,colors[k],4,bend,directed,pad+3);
       }
     }
@@ -331,17 +341,36 @@ const Draw=(()=>{
       const [x,y]=pts[z],l=x-bw/2,t=y-bh/2;
       const label=twice?double.label(toR.indexOf(z)):R.label(z);
       let body=rect(l,t,bw,bh,10,selected===z?'#fff0cb':'#e0f0ff',selected===z?amber:blue,selected===z?3:2,'class="face"');
-      const w=(bw-10)/cols,h=(bh-47)/rows;
+      const w=(bw-10)/cols,h=(bh-10)/rows;
       blocks[z].slice().reverse().forEach((c,i)=>{
         const a=l+5+(i%cols)*w,b=t+5+Math.floor(i/cols)*h;
         if(twice)body+=rect(a+2,b+2,w-4,h-4,5,'#ffe6e4','#d57470',1.35,'pointer-events="none"');
         Q.sets[c].forEach((v,j)=>{
-          body+=text(a+(j%innerCols+.5)*w/innerCols,b+h*(Math.floor(j/innerCols)+.5)/innerRows,G.label(v),18,'#546572');
+          body+=text(a+(j%innerCols+.5)*w/innerCols,b+h*(Math.floor(j/innerCols)+.5)/innerRows,G.label(v),20,'#243c49');
         });
       });
-      body+=text(x,t+bh-21,label,21,twice?'#9e3131':'#155da0');
+      // Prefer the outside of each row. In other layouts, check both
+      // sides against the actual quadratic edges before choosing a label site.
+      const side=y>H/2?1:-1;
+      const offset=bh/2+22;
+      const collisions=cy=>{
+        let hits=0;
+        for(const [a,b,u,v,bend] of links){
+          const len=Math.hypot(u-a,v-b);
+          if(x<Math.min(a,u)-labelWidth/2-Math.abs(bend)||x>Math.max(a,u)+labelWidth/2+Math.abs(bend))continue;
+          for(let i=1;i<len/8;i++){
+            const f=i*8/len,k=2*f*(1-f)*bend/len;
+            if(Math.abs(a+f*(u-a)+k*(v-b)-x)<labelWidth/2&&Math.abs(b+f*(v-b)-k*(u-a)-cy)<16){hits++;break}
+          }
+        }
+        return hits;
+      };
+      const outside=y+side*offset,inside=y-side*offset;
+      const cy=!centered&&collisions(outside)>collisions(inside)?inside:outside;
+      body+=text(x,cy,label,21,twice?'#9e3131':'#155da0','class="coset-label" style="pointer-events:auto;paint-order:stroke;stroke:white;stroke-width:5px;stroke-linejoin:round"');
       nodes+=hit('last:'+z,label,body,selected===z?'hot':'');
     }
+    if(centered)nodes+=text(W/2,H/2,title,24,ink,'class="graph-title"');
     return svg(W,H,edges+nodes,twice?'Quotient of the quotient':'Direct quotient','box-graph');
   }
   // Keep the small diagrams decorative. Only the surrounding link is interactive.
@@ -489,5 +518,5 @@ const Draw=(()=>{
     return frame(mini(G.subs,140,102,.18,.18,paint,S=>!paint(S))+
       interval(D.left.interval,329)+interval(D.right.interval,462)+text(396,102,'≅',23));
   }
-  return {overview,preview,width,vertex,movingEdge,genColor,colors,ink,teal,blue,amber,text,line,rect,arrow,svg,math,lattice,graph,table,hit,boxedGraph};
+  return {overview,preview,width,vertex,movingEdge,genColor,colors,ink,teal,blue,amber,text,line,rect,arrow,svg,math,lattice,graph,table,hit,boxedGraph,centerTitle};
 })();
