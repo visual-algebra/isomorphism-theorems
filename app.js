@@ -52,7 +52,13 @@
     ['diamonds','Q8rtC9','diamond','Q₈ ⋊ C₉','','Explore this order-72 group with A = Q₈ and B ≅ C₆.',{a:13,b:14,types:true}],
     ['diamonds','Dic12','diamond','Dic₁₂','','Find two copies of '+m('Q₈')+', then swap '+m('A')+' and '+m('B')+' to see why normalization matters.',{a:4,b:15}],
     ['diamonds','C6xC3','diamond','C₆ × C₃','','See how two copies of the '+m('C₃ × C₃')+' lattice account for all 12 subgroups.',{a:1,b:10}],
-    ['diamonds','Q8xC3','diamond','Q₈ × C₃','','Recover '+m('Q₈')+' by taking the quotient by the '+m('C₃')+' factor.',{a:4,b:9}]
+    ['diamonds','Q8xC3','diamond','Q₈ × C₃','','Recover '+m('Q₈')+' by taking the quotient by the '+m('C₃')+' factor.',{a:4,b:9}],
+    ['diamonds','C12xC2','diamond','C₁₂ × C₂','','Find the two copies of the '+m('C₄ × C₂')+' lattice.',{a:4,b:11}],
+    ['diamonds','D14','diamond','D₁₄','','Quotient by the half-turn subgroup to get '+m('D₇')+'.',{a:2,b:12}],
+    ['diamonds','C14xC2','diamond','C₁₄ × C₂','','Find the Klein four-group inside '+m('C₁₄ × C₂')+' and again in the quotient by '+m('⟨r²⟩')+'.',{a:5,b:4}],
+    ['diamonds','D5xC3','diamond','D₅ × C₃','','See how a reflection and a generator of '+m('C₃')+' combine to generate '+m('C₆')+'.',{a:5,b:8}],
+    ['diamonds','C7rtC6','diamond','C₇ ⋊ C₆','','Try each of the seven complements of '+m('C₇')+' to see how they map onto '+m('C₆')+'.',{a:4,b:3}],
+    ['diamonds','Dic6xC2','diamond','Dic₆ × C₂','','Match each subgroup of '+m('⟨s, c⟩')+' with its partner above '+m('⟨r²⟩')+'.',{a:4,b:17}]
   ];
   const defaults={maps:0,correspondence:3,fraction:5,diamonds:8};
   const states={};

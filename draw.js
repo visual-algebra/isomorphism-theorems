@@ -473,6 +473,9 @@ const Draw=(()=>{
   const dicScale=[.235,.235];
   const correspondenceOrange='#d88b11', royal='#095aff', green='#00a347';
   const diamondColor=(D,S)=>D.left.interval.includes(S)?royal:D.right.interval.includes(S)?green:null;
+  // Keep both highlighted intervals in front of the rest of the lattice.
+  // At crossings the upper (green) interval stays continuous.
+  const edgeLayer=color=>color===green?2:color?1:0;
   const previewColors=['#a6df72','#ffb673','#66b8ff','#d99be9'];
   function preview(G,s,side=62,nodeFill=null,layout=null){
     if(s.tab==='maps'&&!nodeFill){
@@ -529,16 +532,23 @@ const Draw=(()=>{
     const kernels=G.key==='C4rtC4'?new Map([[G.gen([8]),blue],[G.gen([10]),'#df3030'],[G.gen([2]),'#009746']]):null;
     const color=S=>kernels?kernels.get(S):diamond?diamondColor(diamond,S):
       S.id===s.h?(s.tab==='fraction'?blue:correspondenceOrange):S.id===s.n?(s.tab==='fraction'?'#cf3737':blue):null;
-    let edges='',nodes='';
+    const edges=['','',''],dense=diamond&&G.subs.length>=20;
+    // The seven reflection edges of D₇ would otherwise run together.
+    const weight=diamond?.left.type==='D_7'?1:1.8;
+    let nodes='',background='';
     for(const S of G.subs){
       const [x,y]=position(S),c=color(S);
       for(const T of S.up){
         const active=c&&c===color(T);
-        edges+=line(x,y,...position(T),faded(S)||faded(T)?'#cdd8dd':active?c:'#91a4ac',k*(active?1.8:1));
+        const ink=active?c:faded(S)||faded(T)?'#cdd8dd':'#91a4ac';
+        edges[edgeLayer(active&&c)]+=line(x,y,...position(T),ink,k*(active?weight:1));
       }
-      nodes+=`<circle cx="${x}" cy="${y}" r="${k*(G.size>24?1.65:diamond?(c?2.2:1.65):c?3.4:2.35)}" fill="${c||'white'}" stroke="${faded(S)?'#bacbd1':c||'#183338'}" stroke-width="${k}"/>`;
+      const dot=`<circle cx="${x}" cy="${y}" r="${k*(G.size>24?1.65:diamond?(c?2.2:1.65):c?3.4:2.35)}" fill="${c||'white'}" stroke="${faded(S)?'#bacbd1':c||'#183338'}" stroke-width="${k}"/>`;
+      if(diamond&&!c)background+=dot;
+      else nodes+=dot;
     }
-    return frame([Math.min(...xs)-4*k,Math.min(...ys)-4*k,w+8*k,h+8*k].join(' '),edges+nodes);
+    if(diamond)edges[0]=`<g opacity="${dense ? .45 : .7}">${edges[0]}${background}</g>`;
+    return frame([Math.min(...xs)-4*k,Math.min(...ys)-4*k,w+8*k,h+8*k].join(' '),edges.join('')+nodes);
   }
   // Illustrate the opening example of each theorem without duplicating its controls.
   function overview(s){
@@ -565,22 +575,23 @@ const Draw=(()=>{
       const mid=i=>(Math.max(...coords.map(p=>p[i]))+Math.min(...coords.map(p=>p[i])))/2;
       const mx=mid(0),my=mid(1);
       const point=S=>[cx+(layout[S.id][0]-mx)*sx,cy+(layout[S.id][1]-my)*sy];
-      let edges='',nodes='';
+      const edges=['','',''];
+      let nodes='';
       if(oval){
         const group=G.subs.find(S=>S.cls.length===3).cls;
         const xs=group.map(S=>point(S)[0]),y=point(group[0])[1];
-        edges+=rect(Math.min(...xs)-11,y-11,Math.max(...xs)-Math.min(...xs)+22,22,11,'none','#718291',1.15,'stroke-dasharray="3 2.5"');
+        edges[0]+=rect(Math.min(...xs)-11,y-11,Math.max(...xs)-Math.min(...xs)+22,22,11,'none','#718291',1.15,'stroke-dasharray="3 2.5"');
       }
       for(const S of subs){
         const [x,y]=point(S),c=paint(S),dim=fade(S);
         for(const T of S.up)if(subs.includes(T)){
           const strong=c&&c===paint(T);
-          edges+=line(x,y,...point(T),dim||fade(T)?'#cdd8dd':strong?c:'#526976',strong?2.6:1.25);
+          edges[edgeLayer(strong&&c)]+=line(x,y,...point(T),dim||fade(T)?'#cdd8dd':strong?c:'#526976',strong?2.6:1.25);
         }
         const r=subs.length>15?3.6:c?5.4:4;
         nodes+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${c||'white'}" stroke="${c||(dim?'#bacbd1':ink)}" stroke-width="1.5"/>`;
       }
-      return edges+nodes;
+      return edges.join('')+nodes;
     }
     const projection=(x,y,length)=>`<path d="M${x} ${y}h${length}m-6 -6 6 6-6 6m-6 -12 6 6-6 6" fill="none" stroke="${ink}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>`;
     if(s.tab==='correspondence'){

@@ -18,7 +18,7 @@ const {resolve}=require('node:path');
       await action('examples');
       assert.equal(await count('details.gallery[open]'),1);
       assert.ok((await page.locator('details.gallery[open] summary').innerText()).startsWith(active));
-      assert.equal(await count('.gallery .example .preview'),11);
+      assert.equal(await count('.gallery .example .preview'),17);
       const section=page.locator('details.gallery:has([data-do="example:'+i+'"])');
       if(!await section.evaluate(d=>d.open))await section.locator('summary').click();
       await action('example:'+i);
@@ -359,19 +359,54 @@ const {resolve}=require('node:path');
       await example(6);assert.equal(await count('.outer'),9);
       await action('tab:diamonds');
       assert.equal(await page.inputValue('#group'),'Z6x4');
+      await action('examples');
+      assert.ok(await page.locator('.gallery[open] .preview').evaluateAll(previews=>previews.length>0&&previews.every(svg=>{
+        const layers=[...svg.querySelectorAll('line')].map(edge=>
+          ['#91a4ac','#095aff','#00a347'].indexOf(edge.getAttribute('stroke')));
+        return layers.includes(1)&&layers.includes(2)&&layers.every((x,i)=>!i||x>=layers[i-1]);
+      })));
+      await action('close');
       await example(8);
       assert.equal(await page.inputValue('#group'),'Q8rtC9');
       assert.equal(await count('.main-graph .node'),21);
       assert.equal(await count('.main-graph .a .face[fill="#c1dcff"]'),5);
       assert.equal(await count('.main-graph .b .face[fill="#b5f5cc"]'),5);
-      for(const [id,key,a,b,n] of [[9,'Dic12',4,15,18],[10,'C6xC3',1,10,12],[11,'Q8xC3',4,9,12]]){
+      for(const [id,key,a,b,n,intervalSize,type] of [
+        [9,'Dic12',4,15,18,6,'Q8'],[10,'C6xC3',1,10,12,6,'C32'],[11,'Q8xC3',4,9,12,6,'Q8'],
+        [12,'C12xC2',4,11,16,8,'C4 × C2'],[13,'D14',2,12,28,10,'D7'],
+        [14,'C14xC2',5,4,10,5,'V4'],[15,'D5xC3',5,8,16,4,'C6'],[16,'C7rtC6',4,3,26,4,'C6'],
+        [17,'Dic6xC2',4,17,22,8,'C4 × C2']
+      ]){
         await example(id);
         assert.equal(await page.inputValue('#group'),key);
         assert.equal(await page.inputValue('#a'),String(a));
         assert.equal(await page.inputValue('#b'),String(b));
         assert.equal(await count('.main-graph .node'),n);
-        assert.equal(await count('.main-graph .a'),6);
-        assert.equal(await count('.main-graph .b'),6);
+        assert.equal(await count('.main-graph .a'),intervalSize);
+        assert.equal(await count('.main-graph .b'),intervalSize);
+        assert.ok((await page.innerText('.details .equation')).endsWith(type),key);
+        if(key==='Dic6xC2'){
+          // All eight partners differ by the same translation.
+          const offsets=await page.locator('.main-graph').evaluate(svg=>{
+            const G=Algebra.group('Dic6xC2');
+            const point=S=>{
+              const b=svg.querySelector('[data-hit="pick:'+S.id+'"] .face').getBBox();
+              return [b.x+b.width/2,b.y+b.height/2];
+            };
+            return Algebra.diamond(G,G.subs[4],G.subs[17]).pairs.map(([S,T])=>
+              point(S).map((x,i)=>Math.round(x-point(T)[i])));
+          });
+          for(const offset of offsets)assert.deepEqual(offset,offsets[0]);
+          await hit('match:1');
+          assert.equal(await count('.main-graph .hot'),2);
+        }
+        if(key==='D5xC3'){
+          const site=id=>page.locator('.main-graph [data-sub="'+id+'"] .face').evaluate(el=>{
+            const b=el.getBoundingClientRect();return {x:b.x+b.width/2,y:b.y};
+          });
+          const rc=await site('rot'),c=await site('center');
+          assert.ok(rc.y<c.y&&Math.abs(rc.x-c.x)<.01);
+        }
         if(id===9){await action('swap');assert.equal(await count('.badge.warn'),1)}
       }
       await example(7);assert.equal(await count('.partition button'),5);
@@ -391,7 +426,7 @@ const {resolve}=require('node:path');
       await action('close');assert.equal(await page.inputValue('#a'),'14');
       for(const W of [390,810,1360]){
         await page.setViewportSize({width:W,height:840});
-        for(const i of [0,1,3,4,5,6,7,8,9,10,11]){await example(i);await width(W+' example '+i)}
+        for(const i of [0,1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]){await example(i);await width(W+' example '+i)}
       }
       assert.deepEqual(errors,[]);
       console.log(file+' passed interactive checks');
