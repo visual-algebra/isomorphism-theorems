@@ -18,7 +18,7 @@ const {resolve}=require('node:path');
       await action('examples');
       assert.equal(await count('details.gallery[open]'),1);
       assert.ok((await page.locator('details.gallery[open] summary').innerText()).startsWith(active));
-      assert.equal(await count('.gallery .example .preview'),17);
+      assert.equal(await count('.gallery .example .preview'),18);
       const section=page.locator('details.gallery:has([data-do="example:'+i+'"])');
       if(!await section.evaluate(d=>d.open))await section.locator('summary').click();
       await action('example:'+i);
@@ -395,7 +395,7 @@ const {resolve}=require('node:path');
         [9,'Dic12',4,15,18,6,'Q8'],[10,'C6xC3',1,10,12,6,'C32'],[11,'Q8xC3',4,9,12,6,'Q8'],
         [12,'C12xC2',4,11,16,8,'C4 × C2'],[13,'D14',2,12,28,10,'D7'],
         [14,'C14xC2',5,4,10,5,'V4'],[15,'D5xC3',5,8,16,4,'C6'],[16,'C7rtC6',4,3,26,4,'C6'],
-        [17,'Dic6xC2',4,17,22,8,'C4 × C2']
+        [17,'Dic6xC2',4,17,22,8,'C4 × C2'],[18,'D10',2,10,22,8,'D5']
       ]){
         await example(id);
         assert.equal(await page.inputValue('#group'),key);
@@ -480,7 +480,7 @@ const {resolve}=require('node:path');
       await action('close');assert.equal(await page.inputValue('#a'),'14');
       for(const W of [390,810,1360]){
         await page.setViewportSize({width:W,height:840});
-        for(const i of [0,1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]){await example(i);await width(W+' example '+i)}
+        for(const i of [0,1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18]){await example(i);await width(W+' example '+i)}
       }
       assert.deepEqual(errors,[]);
       console.log(file+' passed interactive checks');

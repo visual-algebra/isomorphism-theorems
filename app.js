@@ -58,7 +58,8 @@
     ['diamonds','C14xC2','diamond','C₁₄ × C₂','','Find the Klein four-group inside '+m('C₁₄ × C₂')+' and again in the quotient by '+m('⟨r²⟩')+'.',{a:5,b:4}],
     ['diamonds','D5xC3','diamond','D₅ × C₃','','See how a reflection and a generator of '+m('C₃')+' combine to generate '+m('C₆')+'.',{a:5,b:8}],
     ['diamonds','C7rtC6','diamond','C₇ ⋊ C₆','','Try each of the seven complements of '+m('C₇')+' to see how they map onto '+m('C₆')+'.',{a:4,b:3}],
-    ['diamonds','Dic6xC2','diamond','Dic₆ × C₂','','Match each subgroup of '+m('⟨s, c⟩')+' with its partner above '+m('⟨r²⟩')+'.',{a:4,b:17}]
+    ['diamonds','Dic6xC2','diamond','Dic₆ × C₂','','Match each subgroup of '+m('⟨s, c⟩')+' with its partner above '+m('⟨r²⟩')+'.',{a:4,b:17}],
+    ['diamonds','D10','diamond','D₁₀','','Find '+m('D₅')+' inside '+m('D₁₀')+' and again in the quotient by the half-turn subgroup '+m('⟨r⁵⟩')+'.',{a:2,b:10}]
   ];
   const defaults={maps:0,correspondence:3,fraction:5,diamonds:8};
   const states={};
