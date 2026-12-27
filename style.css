@@ -557,3 +557,7 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
  .triangle.chapter-map .source .mag{right:-5%}
 }
 .triangle.chapter-map .target .node.dim:not(:hover,:focus-visible){opacity:.48}
+
+.scripts{display:inline-grid;vertical-align:baseline;line-height:1}
+.scripts sub,.scripts sup{grid-area:1/1;text-align:left;line-height:1}
+.scripts sup{top:-.59em}

@@ -26,17 +26,24 @@ const Draw=(()=>{
     });
   }
   function math(str){
-    return '<span class="math">'+parts(str).map(([s,t])=>t==='mi'?'<i>'+s+'</i>':t?'<'+t+'>'+s+'</'+t+'>':s).join('').replaceAll('↠','<span class="onto-sign">↠</span>')+'</span>';
+    return '<span class="math">'+parts(str).map(([s,t])=>t==='mi'?'<i>'+s+'</i>':t?'<'+t+'>'+s+'</'+t+'>':s).join('').replace(/(<sub>\d+<\/sub>)(<sup>[−\d]+<\/sup>)/g,'<span class="scripts">$1$2</span>').replaceAll('↠','<span class="onto-sign">↠</span>')+'</span>';
   }
   function width(str,size){
-    return parts(str).reduce((total,[s,t])=>{
+    return parts(str).reduce((total,[s,t],i,tokens)=>{
       ctx.font=(t&&t!=='mi'?size*.72:size)+'px '+(t==='mi'?'Letter':'Book')+', Georgia, serif';
-      return total+ctx.measureText(s).width;
+      const overlap=t==='sup'&&tokens[i-1]?.[1]==='sub'?ctx.measureText(tokens[i-1][0]).width:0;
+      return total+Math.max(0,ctx.measureText(s).width-overlap);
     },0);
   }
   function text(x,y,str,size=20,fill=ink,extra=''){
-    const spans=parts(str).map(([s,t])=>t==='mi'?'<tspan class="mi">'+s+'</tspan>':t?
-      '<tspan dy="'+(t==='sub'?.23:-.4)*size+'" font-size="'+size*.71+'">'+s+'</tspan><tspan dy="'+(t==='sub'?-.23:.4)*size+'">​</tspan>':s).join('');
+    const spans=parts(str).map(([s,t],i,tokens)=>{
+      if(t==='sup'&&tokens[i-1]?.[1]==='sub'){
+        const sub=tokens[i-1][0],extra=Math.max(0,sub.length-s.length)*.5;
+        return `<tspan dx="-${sub.length*.5}em" dy="${-.4*size}" font-size="${size*.71}">${s}</tspan><tspan dx="${extra*.71}em" dy="${.4*size}">​</tspan>`;
+      }
+      return t==='mi'?'<tspan class="mi">'+s+'</tspan>':t?
+      '<tspan textLength="'+(s.length*size*.355)+'" lengthAdjust="spacingAndGlyphs" dy="'+(t==='sub'?.23:-.4)*size+'" font-size="'+size*.71+'">'+s+'</tspan><tspan dy="'+(t==='sub'?-.23:.4)*size+'">​</tspan>':s;
+    }).join('');
     return `<text x="${x}" y="${y+size*.31}" text-anchor="middle" font-size="${size}" fill="${fill}" ${extra}>${spans}</text>`;
   }
   const line=(x,y,u,v,stroke='#b6c6cd',w=1.6,extra='')=>`<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" stroke="${stroke}" stroke-width="${w}" ${extra}/>`;
