@@ -67,6 +67,8 @@ const {resolve}=require('node:path');
       assert.match(await page.locator('.starters em').last().innerText(),/isomorphic subquotients\./);
       assert.equal(await count('.starter[href="#example/5"] .preview rect'),12);
       assert.equal(await count('.starter[href="#example/5"] .preview circle'),16);
+      assert.equal(await count('.starter[href="#example/3"] circle[stroke="#bacbd1"]'),2);
+      assert.equal(await count('.starter[href="#example/3"] line[stroke="#cdd8dd"]'),3);
       const kernels=await page.locator('.starter[href="#example/4"] circle:not([fill="white"])').evaluateAll(nodes=>
         nodes.sort((a,b)=>a.cx.baseVal.value-b.cx.baseVal.value).map(node=>node.getAttribute('fill')));
       assert.deepEqual(kernels,['#216bb5','#df3030','#009746']);

@@ -5682,6 +5682,7 @@ const Draw=(()=>{
     const xs=G.subs.map(S=>position(S)[0]),ys=G.subs.map(S=>position(S)[1]);
     const w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys),k=Math.max(w,h)/53;
     const diamond=s.tab==='diamonds'?Algebra.diamond(G,G.subs[s.a],G.subs[s.b]):null;
+    const faded=S=>G.key==='Dic6'&&s.tab==='correspondence'&&!Algebra.subset(G.subs[s.n],S);
     // Distinguish the three possible order-two kernels, left to right.
     const kernels=G.key==='C4rtC4'?new Map([[G.gen([8]),blue],[G.gen([10]),'#df3030'],[G.gen([2]),'#009746']]):null;
     const color=S=>kernels?kernels.get(S):diamond?diamondColor(diamond,S):
@@ -5691,9 +5692,9 @@ const Draw=(()=>{
       const [x,y]=position(S),c=color(S);
       for(const T of S.up){
         const active=c&&c===color(T);
-        edges+=line(x,y,...position(T),active?c:'#91a4ac',k*(active?1.8:1));
+        edges+=line(x,y,...position(T),faded(S)||faded(T)?'#cdd8dd':active?c:'#91a4ac',k*(active?1.8:1));
       }
-      nodes+=`<circle cx="${x}" cy="${y}" r="${k*(G.size>24?1.65:diamond?(c?2.2:1.65):c?3.4:2.35)}" fill="${c||'white'}" stroke="${c||'#183338'}" stroke-width="${k}"/>`;
+      nodes+=`<circle cx="${x}" cy="${y}" r="${k*(G.size>24?1.65:diamond?(c?2.2:1.65):c?3.4:2.35)}" fill="${c||'white'}" stroke="${faded(S)?'#bacbd1':c||'#183338'}" stroke-width="${k}"/>`;
     }
     return frame([Math.min(...xs)-4*k,Math.min(...ys)-4*k,w+8*k,h+8*k].join(' '),edges+nodes);
   }
