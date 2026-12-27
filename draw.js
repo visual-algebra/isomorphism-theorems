@@ -352,7 +352,7 @@ const Draw=(()=>{
     const image=corners.map(x=>F.map[x]),[,x,z]=image;
     // Pick the three-cycle whose conjugation sends x to z, even after
     // the generator images have been changed in the controls.
-    const a=A.el.find(i=>A.order[i]===3&&A.conj(i,x)===z);
+    const a=A.el.find(i=>A.order[i]===3&&A.conj(Algebra.side==='left'?A.inverse[i]:i,x)===z);
     const coset=g=>image.map(v=>A.mul(g,v));
     const rows=[image,coset(a),coset(A.mul(a,a))];
     square(rows[0],379,256,72);
@@ -403,7 +403,7 @@ const Draw=(()=>{
     for(let i=-1;i<A.size;i++)for(let j=-1;j<A.size;j++){
       if(i===-1&&j===-1)continue;
       const header=i===-1||j===-1, a=order[i],b=order[j];
-      const z=header?order[Math.max(i,j)]:A.mul(a,b);
+      const z=header?order[Math.max(i,j)]:Algebra.side==='left'?A.mul(b,a):A.mul(a,b);
       const x=(j+1)*s+(j<0?0:gap),y=(i+1)*s+(i<0?0:gap);
       const sel=active(z), dim=!inImage(z);
       const title=header?A.label(z):A.label(a)+(A.add?' + ':' · ')+A.label(b)+' = '+A.label(z);

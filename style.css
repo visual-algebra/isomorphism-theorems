@@ -568,3 +568,8 @@ dialog .example-list .example{padding:12px 5px;border-radius:0;border-bottom:1px
 .image-type{display:block;color:var(--teal);font-size:13px;margin-bottom:3px}
 .image-type .math{font-size:17px}
 dialog .example small .math{font-size:1.12em}
+
+.top,.tools{flex-wrap:wrap}
+.reading{display:grid;gap:12px}
+.reading button{white-space:normal;text-align:left;line-height:1.6;padding:14px}
+.reading button[aria-pressed=true]{border-color:var(--teal);background:#edf8f6;color:var(--deep)}

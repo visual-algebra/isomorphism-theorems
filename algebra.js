@@ -6,6 +6,13 @@ const Algebra = (() => {
   const subset = (A,B) => A.members.every(x=>B.members.includes(x));
   const {Algebra:source,Catalogue,Diagrams,groupGeometry,smallType}=
     typeof module==='undefined'?SmallGroups:require('./layouts');
+  let side='right';
+  function setSide(value){
+    if(value===side)return;
+    side=value;
+    cache.clear();
+    plans.clear();
+  }
   const large='Q8rtC9';
   // Additional split extensions used by the lattice comparisons. The
   // action is part of the key and type, since the factors alone do not
@@ -31,7 +38,7 @@ const Algebra = (() => {
     const base=({Z2x6:'C6xC2',Z6x4:'C12xC2'})[key]||key;
     const product=products.find(e=>e.key===base);
     const A=(product?splitProduct(product):base==='Q8'?source.dicyclic(4):base==='Dic6'?source.dicyclic(6):
-      /^D[3-6]$/.test(base)?source.dihedral(+base[1]):Catalogue.create(base)).withAction('right');
+      /^D[3-6]$/.test(base)?source.dihedral(+base[1]):Catalogue.create(base)).withAction(side);
     const d=Diagrams.forGroup(A);
     const settings={zoom:A.size>=32&&A.subgroups.length>=36||['C2x4','D3xV4'].includes(base),layout:'auto',mode:'elements',notation:A.defaultNotation,atTip:true,headSize:'Medium',
       latticeLayout:groupGeometry.latticeLayouts(base)[0],index:true,order:true,
@@ -50,9 +57,13 @@ const Algebra = (() => {
       settings.layout='factor';
       label=x=>n===2?'('+x%2+','+Math.floor(x/2)+')':String(x%6)+Math.floor(x/6);
     }
+    // Keep preset indices in path order. In a left graph each successive
+    // generator is prepended, so the native site is the reversed word.
+    map=map.map(x=>A.sites[x]);
+    settings.gens=settings.gens.map(x=>A.sites[x]);
     const back=A.elements.map(x=>map.indexOf(x));
     if(back.includes(-1))throw Error('Invalid element correspondence for '+key);
-    const mul=(x,y)=>back[A.mul(map[x],map[y])];
+    const mul=(x,y)=>back[A.step(map[x],map[y])];
     const gens=settings.gens.map(g=>back[g]);
     return {size:A.size,gens,mul,label,add:key.startsWith('Z'),type:A.type,
       native:{A,d,settings,map,back}};
@@ -67,7 +78,7 @@ const Algebra = (() => {
     }
     const inverse=table.map(row=>row.indexOf(0));
     const order=el.map(x=>closure([x]).length);
-    const conj=(x,y)=>product(product(x,y),inverse[x]);
+    const conj=(x,y)=>side==='left'?product(product(inverse[x],y),x):product(product(x,y),inverse[x]);
     const classes=[];
     for(const x of el)if(!classes.some(c=>c.includes(x)))classes.push(sorted(el.map(g=>conj(g,x))));
     return {...props,size,gens,label,el,mul:product,closure,inverse,order,conj,classes};
@@ -300,6 +311,6 @@ const Algebra = (() => {
     const pairs=left.interval.map(S=>[S,G.gen([...S.gens,...B.gens])]);
     return {meet,join,left,right,pairs};
   }
-  return {names,sizes,plan,projection,keyForType:t=>byType.get(t),large,group,subset,range,unique,normalizes,normalizer,cosets,quotient,hom,assignments,validMaps,diamond,fraction,type};
+  return {setSide,get side(){return side},names,sizes,plan,projection,keyForType:t=>byType.get(t),large,group,subset,range,unique,normalizes,normalizer,cosets,quotient,hom,assignments,validMaps,diamond,fraction,type};
 })();
 if(typeof module!=='undefined')module.exports=Algebra;

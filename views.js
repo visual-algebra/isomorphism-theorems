@@ -20,7 +20,7 @@ const Views=(()=>{
   function maps({G,H,s,F}){
     const {N,I,Q,map,embed,error}=F;
     if(error){
-      const word=xs=>xs.map(G.label).join(G.add?' + ':' · ')||G.label(0);
+      const word=xs=>(Algebra.side==='left'?xs.slice().reverse():xs).map(G.label).join(G.add?' + ':' · ')||G.label(0);
       const {a,b,u,v}=error;
       return {body:`<div class="error"><h2>These images don’t define a homomorphism</h2>
         <p>In ${m(G.name)}, the two words agree.</p><p class="equation">${m(word(b)+' = '+word(a))}</p>

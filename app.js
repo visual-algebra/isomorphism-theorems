@@ -9,6 +9,7 @@
     event.stopPropagation();
     showExample();
   });
+  try{if(localStorage.getItem('iso-side')==='left')Algebra.setSide('left')}catch{}
   const {group,names,sizes,hom,validMaps,subset,quotient}=Algebra;
   const {math:m,colors}=Draw;
   const $=id=>document.getElementById(id);
@@ -424,7 +425,7 @@
     const body=Object.entries(tabs).map(([tab,title],index)=>{
       const ids=exampleIds(tab);
       const items=ids.map(i=>button('example:'+i,exampleContent(i),'example')).join('');
-      return '<details class="gallery"'+(tab===s.tab?' open':'')+'><summary>'+
+      return '<details class="gallery"'+(tab===(s?.tab||'maps')?' open':'')+'><summary>'+
         (index+1)+'. '+title+' theorem <small>('+ids.length+')</small></summary><div class="example-list">'+items+'</div></details>';
     }).join('');
     show('Examples',body);
@@ -441,13 +442,26 @@
     more.insertAdjacentHTML('beforebegin',Views.imageChoices(G,H,choices));
     more.hidden=assignments.next.done;
   }
+  const direction=()=>Algebra.side==='right'?'Left-to-right':'Right-to-left';
+  function convention(){
+    const choice=(side,label,step,first,result)=>button('side:'+side,
+      '<span><strong>'+label+'</strong><br>Follow a Cayley arrow from '+m('x')+' to '+m(step)+
+      '. Apply '+m(first)+' first in '+m('(123)(23) = '+result)+'.</span>','outline','',Algebra.side===side);
+    show('How to read products','<div class="reading">'+
+      choice('right','Left-to-right','xg','(123)','(13)')+
+      choice('left','Right-to-left','gx','(23)','(12)')+'</div>');
+  }
   function guide(){
+    if(!s)return show('How to use',`<h3>Start with a theorem</h3>
+      <p>Choose a diagram to open a starter example, or open <strong>Examples</strong> to browse all four theorems. To start with a particular group, choose a theorem under <strong>Explore on your own</strong> and select the group.</p>
+      <p>Click an element or subgroup to follow it across the diagrams. Open <strong>How to use</strong> inside a theorem for its controls and animations.</p>
+      <p>Use <strong>${direction()}</strong> to choose how to read products and follow Cayley arrows.</p>`);
     const {G,H}=ctx;
     const pages={
       maps:()=>`<h3>Every homomorphic image is isomorphic to a quotient, ${m('G/N')}.</h3>
         <p>For a homomorphism ${m('φ')} from ${m('G')} to ${m('H')}, the Homomorphism theorem gives ${m('G/Ker φ ≅ Im φ')}.</p><p>Choose the domain and codomain, then assign an image to each generator. The app checks whether the images respect every relation in the domain.</p>
         <p>The quotient map ${m('π')} sends each element to its coset of the kernel. The embedding ${m('ι')} identifies that coset with a single element of the image inside ${m('H')}.</p>
-        <p>Each graph uses its own generators. Follow an arrow to multiply on the right by a generator. An undirected edge exchanges its endpoints. Faded vertices lie outside the image.</p>
+        <p>Each graph uses its own generators. Follow an arrow to multiply on the ${Algebra.side} by a generator. An undirected edge exchanges its endpoints. Faded vertices lie outside the image.</p>
         <p>Turn on <strong>Color cosets</strong> to follow each coset through the quotient and into the image. In <strong>Overlay graphs</strong>, pause at Cosets to see which elements merge. In <strong>Overlay tables</strong>, each block becomes one entry of the quotient table. In the lattice, select a subgroup on either side to see its image or preimage.</p>
         <h3>Valid assignments for ${m(G.name+' → '+H.name)}</h3>${button('moreAssignments','Show more assignments','outline')}`,
       correspondence:()=>`<p>Choose a normal subgroup ${m('N')} of ${m('G')}. Subgroups containing ${m('N')} correspond exactly to subgroups of ${m('G/N')}.</p>
@@ -611,6 +625,15 @@
     const [key,value]=el.dataset.do.split(':');
     switch(key){
       case 'browse':browse=value;directory();$('directory').querySelector('[aria-pressed=true]').focus({preventScroll:true});return;
+      case 'convention':stop();convention();return;
+      case 'side':
+        dialog.close();
+        Algebra.setSide(value);
+        try{localStorage.setItem('iso-side',value)}catch{}
+        $('tools').querySelector('[data-do="convention"]').innerHTML=direction()+icon('down',15);
+        if(s)render(false);
+        else home();
+        return;
       case 'examples':stop();showExamples();return;
       case 'moreAssignments':moreAssignments();return;
       case 'guide':stop();guide();return;
@@ -767,8 +790,9 @@
     $('landing').hidden=!!next;
     $('explorer').hidden=!next;
     $('theorems').hidden=!next;
-    $('tools').innerHTML=next?'<a href="#home" class="back-home">'+icon('home')+'Home</a>'+
-      button('examples',icon('book')+'Examples','outline')+button('guide',icon('help')+'How to use','quiet'):'';
+    $('tools').innerHTML=(next?'<a href="#home" class="back-home">'+icon('home')+'Home</a>':'')+
+      button('convention',direction()+icon('down',15),'outline')+
+      button('examples',icon('book')+'Examples','outline')+button('guide',icon('help')+'How to use','quiet');
     s=next;
     if(s){render(false);if(kind==='examples')showExamples()}
     else home();
