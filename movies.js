@@ -9,31 +9,138 @@ const Movies=(()=>{
   const layer=(opacity,body)=>opacity<=0?'':'<g opacity="'+opacity+'">'+body+'</g>';
   function create(stage,ctx){
     const cuts=ctx.s.view==='chop',table=ctx.s.view==='tables';
-    const {G,H,F}=ctx;
-    const steps=cuts?[[0,'G'],[.42,'G/N'],[.84,'(G/N)/(H/N)'],[1,'G/H']]:
+    const {G,H,D}=ctx;
+    const steps=D?[[0,'Full lattice'],[.18,'A and B'],[.34,'Two intervals'],[.52,'Subquotients'],[.84,'Overlay'],[1,'Matched pairs']]:
+      cuts?[[0,'G'],[.42,'G/N'],[.84,'(G/N)/(H/N)'],[1,'G/H']]:
       [[0,G.name],[.32,table?'Coset blocks':'Cosets'],[.56,'G/N'],[1,H.name]];
-    const scene=cuts?cutScene(stage,ctx):table?tableScene(stage,ctx):graphScene(stage,ctx);
+    const scene=D?diamondScene(stage,ctx):cuts?cutScene(stage,ctx):table?tableScene(stage,ctx):graphScene(stage,ctx);
     const div=document.createElement('div');
-    div.className='movie';
-    div.innerHTML='<h3></h3><svg class="drawing" viewBox="0 0 '+scene.w+' '+scene.h+'" aria-hidden="true"></svg>'+
-      '<div class="steps">'+steps.map(([t,label])=>'<button data-do="seek:'+t+'">'+(t===.32?label:math(label))+'</button>').join('')+'</div>';
+    div.className=D?'movie diamond-movie':'movie';
+    div.innerHTML='<h3></h3><svg class="drawing" viewBox="0 0 '+scene.w+' '+scene.h+'" aria-hidden="true">'+
+      (scene.backdrop||'')+'<g class="motion"></g></svg>'+
+      '<div class="steps">'+steps.map(([t,label])=>'<button data-do="seek:'+t+'">'+(D||t===.32?label:math(label))+'</button>').join('')+'</div>';
     stage.append(div);
-    const title=div.querySelector('h3'),canvas=div.querySelector('svg'),phase=stage.querySelector('#phase');
+    const title=div.querySelector('h3'),canvas=div.querySelector('.motion'),phase=stage.querySelector('#phase');
+    const backdrop=div.querySelector('svg.lattice');
     const buttons=div.querySelectorAll('button');
-    let last=-1;
+    let last=-1,heading;
     function draw(t){
       const frame=scene.frame(t);
+      if(backdrop)backdrop.setAttribute('opacity',frame.opacity);
       canvas.innerHTML=frame.body;
       const index=steps.findLastIndex(([time])=>time<=t+.0001);
       if(last!==index){
         buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
         last=index;
       }
-      if(title.textContent!==frame.title)title.textContent=frame.title;
+      if(heading!==frame.title){
+        heading=frame.title;
+        if(D)title.innerHTML=heading;else title.textContent=heading;
+      }
       phase.textContent=frame.phase;
       stage.querySelector('#progress').value=t*1000;
     }
-    return {duration:cuts?10500:7600,draw};
+    return {duration:D?11500:cuts?10500:7600,draw};
+  }
+
+  function diamondScene(stage,{G,A,B,D,s}){
+    const {meet,join,pairs,left}=D, {a,b}=Draw.diamondColors;
+    const {width:w,height:h}=stage.querySelector('.main-graph').viewBox.baseVal;
+    // Keep the full lattice in a stationary layer. Reuse its exact labels,
+    // including stacked generators and the optional group types.
+    const sites=new Map();
+    const backdrop=Draw.lattice(G,{axes:true,types:s.types,classes:s.subClasses,normal:s.normal,
+      label:S=>S===G.whole?G.name:S.name,
+      renderNode(S,{x,y,rx,ry,font,face,content}){
+        const label='<g transform="translate('+(-x)+' '+(-y)+')">'+content.replace(/fill="[^"]+"/,'fill="currentColor"')+'</g>';
+        sites.set(S,{x,y,rx,ry,font,label});
+        return face+content;
+      }});
+    const partners=new Map(pairs);
+    const covers=pairs.flatMap(([S])=>S.up.filter(T=>partners.has(T)).map(T=>[S,T]));
+    const same=meet===B;
+    // Move the whole blue interval with one easing parameter. When the two
+    // layouts are translations, every cover keeps its length and direction.
+    const rows=pairs.map(([S,T])=>({S,T,p:sites.get(S),q:sites.get(T)}));
+    // Allow for the height of both labels when framing the matched pairs.
+    const bounds=rows.map(({p,q})=>({x:q.x,y:q.y,rx:Math.max(p.rx,q.rx),ry:p.ry+q.ry+2}));
+    let fit=1;
+    for(const [i,u] of bounds.entries())for(const v of bounds.slice(i+1)){
+      fit=Math.min(fit,.94*Math.max(Math.abs(u.x-v.x)/(u.rx+v.rx),Math.abs(u.y-v.y)/(u.ry+v.ry)));
+    }
+    const stack=!same&&fit>.65;
+    function camera(points){
+      const lo=Math.min(...points.map(r=>r.x-r.rx)),hi=Math.max(...points.map(r=>r.x+r.rx));
+      const top=Math.min(...points.map(r=>r.y-r.ry)),bottom=Math.max(...points.map(r=>r.y+r.ry));
+      return {x:(lo+hi)/2,y:(top+bottom)/2,k:Math.min(2.8,.9*w/(hi-lo),.9*h/(bottom-top))};
+    }
+    const full={x:w/2,y:h/2,k:1},intervals=camera(rows.flatMap(({p,q})=>[p,q]));
+    const middle=intervals.k>1.15?intervals:full;
+    const end=camera(stack?bounds:rows.map(({q})=>q));
+    const colored=(str,color)=>'<span style="color:'+color.ink+'">'+math(str)+'</span>';
+    const formula=colored('A/(A ∩ B)',a)+math(' ≅ ')+colored('AB/B',b)+math(' ≅ '+left.name);
+    const map=colored('K',a)+math(' ↦ ')+colored('KB',b);
+    function frame(t){
+      const pick=ramp(t,.06,.17),fade=ramp(t,.22,.34),paint=ramp(t,.39,.51);
+      const move=ramp(t,.58,.84),settle=ramp(t,.85,.98);
+      const tagOpacity=1-ramp(t,.54,.6),focus=1-.55*Math.sin(Math.PI*move);
+      const overlap=ramp(move,.75,.98),split=stack?settle:0;
+      const scale=mix(1,fit,split);
+      const source=new Map(),target=new Map();
+      let blueNodes='',greenNodes='',tags='',blueEdges='',greenEdges='';
+      function vertex(S,site,point,color,tag,dy,rim){
+        const {rx,ry,font,label}=site;
+        const chosen=color===a?S===A:S===B;
+        const opacity=chosen?pick:fade;
+        const tint=chosen?pick:paint;
+        const face=rect(-rx,-ry,rx*2,ry*2,Math.min(rx,ry),color.fill,color===a?b.edge:a.edge,rim*font*.065);
+        if(tag)tags+=layer((chosen?pick:paint)*tagOpacity,
+          text(point.x,point.y-ry-font*.42,tag,font*.68,color.ink,'class="tag"'));
+        const body=rect(-rx,-ry,rx*2,ry*2,Math.min(rx,ry),'white')+layer(tint,face)+
+          '<g color="'+(tint?color.ink:'#101921')+'">'+label+'</g>';
+        return layer(opacity,'<g data-sub="'+S.id+'" transform="translate('+point.x+' '+point.y+')">'+
+          '<g transform="scale('+scale+') translate(0 '+dy+')">'+body+'</g></g>');
+      }
+      for(const {S,T,p,q} of rows){
+        const pos={x:mix(p.x,q.x,move),y:mix(p.y,q.y,move)};
+        source.set(S,pos);target.set(S,q);
+        // Once the sites coincide, unfold their two names about the same point.
+        if(same){
+          const tag=S===A&&S===B?'A = B':S===A?'A':S===B?'B':'';
+          blueNodes+=vertex(S,p,p,S===A?a:b,tag,0,paint);
+        }else{
+          greenNodes+=vertex(T,q,q,b,[T===B?'B':'',T===join?'AB':''].filter(Boolean).join(' = '),
+            (p.ry+2)*split,stack?0:overlap);
+          blueNodes+=vertex(S,p,pos,a,[S===A?'A':'',S===meet?'A∩B':''].filter(Boolean).join(' = '),
+            -(q.ry+2)*split,overlap*(1-split));
+        }
+      }
+      for(const [S,T] of covers){
+        const link=(sites,color,weight)=>{
+          const u=sites.get(S),v=sites.get(T);
+          return line(u.x,u.y,v.x,v.y,paint?color.edge:'#526471',mix(1.55,weight,paint));
+        };
+        const width=Math.max(3,sites.get(S).font*.13);
+        blueEdges+=link(source,a,width*(1+move*.55));
+        greenEdges+=link(target,b,width*(1-move*.22));
+      }
+      const edges=layer(fade,blueEdges+layer(same?1:focus,greenEdges));
+      // Hide the target text just as the blue labels arrive, then reveal it
+      // below them. If the lattice is too dense, hand off to the green label.
+      const showGreen=1-overlap+ramp(settle,.5,.95);
+      const nodes=layer(focus*showGreen,greenNodes)+layer(stack||same?1:1-ramp(settle,0,.5),blueNodes);
+      const view=key=>mix(mix(full[key],middle[key],ramp(t,.34,.51)),end[key],settle);
+      const body='<g transform="translate('+w/2+' '+h/2+') scale('+view('k')+') translate('+(-view('x'))+' '+(-view('y'))+')">'+
+        edges+nodes+tags+'</g>';
+      const [phase,title]=t<.06?['Full lattice','Subgroups of '+math(G.name)]:
+        t<.22?['Hypothesis',colored('A',a)+' normalizes '+colored('B',b)]:
+        t<.39?['Two intervals',math('A ∩ B ≤ K ≤ A')+' &nbsp; and &nbsp; '+math('B ≤ KB ≤ AB')]:
+        t<.56?['Subquotients',formula]:
+        t<.85?[same?'Same interval':'Overlay',same?math('B ≤ A')+' so '+math('KB = K'):map]:
+        ['Matched pairs','<span>'+formula+'</span> <span class="pair-map">'+map+'</span>'];
+      return {opacity:1-fade,body,phase,title};
+    }
+    return {w,h,backdrop,frame};
   }
 
   // Use the four actual layouts. A subgroup has the same ID in each interval,

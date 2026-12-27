@@ -280,12 +280,18 @@ const {resolve}=require('node:path');
       }
       assert.equal(await page.inputValue('#n'),'6');
       assert.equal(await page.inputValue('#h'),'1');
+      assert.match(await page.innerText('#readout'),/H ⊴ G\s+and\s+H\/N ⊴ G\/N/);
+      assert.equal(await count('.boxes .normalizer'),0);
+      assert.ok(await page.locator('.boxes h4').evaluateAll(labels=>labels.length===3&&
+        labels.every(el=>getComputedStyle(el).fontStyle==='italic')));
       assert.equal(await count('.shoes .marked'),9);
       assert.ok(await page.evaluate(()=>[...document.querySelectorAll('.shoes .marked')].every(b=>
         getComputedStyle(b).color===getComputedStyle(document.querySelector('.lattice .hot text')).fill)));
       await hit('shoe:3');
       assert.equal(await count('.shoes .picked:not(.marked)'),3);
       await hit('s:2');assert.equal(await count('.shoes .marked'),6);
+      assert.equal(await count('.boxes .hot .normalizer'),3); // self-normalizing
+      assert.deepEqual(await page.locator('#readout .normalizer sub').allTextContents(),['G','G/N']);
       await hit('shoe:3');assert.equal(await count('.shoes .picked'),3);
       await action('overlay:subClasses');
       assert.equal(await count('.class-ring'),3);
@@ -311,9 +317,23 @@ const {resolve}=require('node:path');
         assert.equal(await page.inputValue('#group'),'Dic6');
       }
       await example(4);await hit('cq:0');assert.equal(await count('[data-hit^="cg:"].hot'),2);
+      assert.equal(await count('.boxes [data-hit="s:2"] .normalizer'),3); // strictly larger than H
+      assert.equal(await count('.boxes .hot .normalizer'),0);
       assert.equal(await count('[data-hit^="cg:"].central'),4);
       assert.equal(await count('[data-hit^="cq:"].central'),2);
       assert.ok(await count('.classes .noncentral')>0);
+      assert.equal(await count('.classes .class-grid'),2);
+      for(const [i,size] of [16,8].entries()){
+        const grid=page.locator('.class-grid').nth(i);
+        assert.equal(await grid.locator('.math').count(),size);
+        assert.ok(await grid.evaluate(el=>{
+          const boxes=[...el.children];
+          const frame=el.getBoundingClientRect(),border=2*parseFloat(getComputedStyle(el).borderWidth);
+          const area=boxes.map(b=>b.getBoundingClientRect()).reduce((sum,b)=>sum+b.width*b.height,0);
+          return Math.abs(area-(frame.width-border)*(frame.height-border))<.01&&boxes.every(b=>getComputedStyle(b).backgroundColor===
+            (b.classList.contains('central')?'rgb(228, 183, 255)':'rgb(255, 212, 183)'));
+        }));
+      }
       await action('normal:13');assert.equal(await page.inputValue('#n'),'13');
       await action('tab:maps');assert.equal(await page.inputValue('#to'),'Q8');
       await action('tab:correspondence');await select('n',12);
@@ -387,17 +407,45 @@ const {resolve}=require('node:path');
         assert.ok((await page.innerText('.details .equation')).endsWith(type),key);
         if(key==='Dic6xC2'){
           // All eight partners differ by the same translation.
-          const offsets=await page.locator('.main-graph').evaluate(svg=>{
+          const pairs=await page.locator('.main-graph').evaluate(svg=>{
             const G=Algebra.group('Dic6xC2');
             const point=S=>{
               const b=svg.querySelector('[data-hit="pick:'+S.id+'"] .face').getBBox();
               return [b.x+b.width/2,b.y+b.height/2];
             };
             return Algebra.diamond(G,G.subs[4],G.subs[17]).pairs.map(([S,T])=>
-              point(S).map((x,i)=>Math.round(x-point(T)[i])));
+              ({id:S.id,from:point(S),to:point(T)}));
           });
+          const offsets=pairs.map(({from,to})=>from.map((x,i)=>Math.round(x-to[i])));
           for(const offset of offsets)assert.deepEqual(offset,offsets[0]);
           await hit('match:1');
+          assert.equal(await count('.main-graph .hot'),2);
+          await action('movie');await action('seek:0');
+          assert.equal(await count('.motion [data-sub]'),0);
+          assert.equal(await page.getAttribute('.movie .lattice','opacity'),'1');
+          await action('seek:0.18');
+          assert.deepEqual(await page.locator('.motion [data-sub]').evaluateAll(ns=>
+            ns.map(n=>Number(n.dataset.sub)).sort((a,b)=>a-b)),[4,17]);
+          await action('seek:0.34');
+          assert.equal(await page.getAttribute('.movie .lattice','opacity'),'0');
+          assert.equal(await count('.motion [data-sub]'),16);
+          await action('seek:0.52');
+          const before=await count('.motion line');
+          assert.ok(before>0);
+          for(const [tick,fraction] of [[520,0],[710,.5],[840,1],[1000,1],[520,0]]){
+            await page.locator('#progress').evaluate((el,t)=>{
+              el.value=t;el.dispatchEvent(new Event('input',{bubbles:true}));
+            },tick);
+            assert.equal(await count('.motion line'),before);
+            const aligned=await page.evaluate(({pairs,fraction})=>pairs.every(({id,from,to})=>{
+              const v=document.querySelector('.motion [data-sub="'+id+'"]').transform.baseVal.getItem(0).matrix;
+              return from.every((x,i)=>Math.abs([v.e,v.f][i]-x-fraction*(to[i]-x))<.01);
+            }),{pairs,fraction});
+            assert.ok(aligned,'blue subgroups slide together at '+tick);
+          }
+          await action('seek:1');assert.equal(await count('.motion [data-sub]'),16);
+          await page.keyboard.press('Escape');
+          assert.equal(await count('.movie'),0);
           assert.equal(await count('.main-graph .hot'),2);
         }
         if(key==='D5xC3'){
@@ -407,7 +455,13 @@ const {resolve}=require('node:path');
           const rc=await site('rot'),c=await site('center');
           assert.ok(rc.y<c.y&&Math.abs(rc.x-c.x)<.01);
         }
-        if(id===9){await action('swap');assert.equal(await count('.badge.warn'),1)}
+        if(id===9){
+          await action('movie');await action('seek:1');
+          assert.equal(await count('.motion [data-sub]'),2*intervalSize);
+          await action('finish');await action('swap');
+          assert.equal(await count('.badge.warn'),1);
+          assert.equal(await count('[data-do="movie"]'),0);
+        }
       }
       await example(7);assert.equal(await count('.partition button'),5);
       assert.equal(await page.inputValue('#group'),'C6xC2');

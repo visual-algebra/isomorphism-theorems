@@ -111,6 +111,9 @@ const Algebra = (() => {
   function normalizes(G,A,B){
     return A.gens.every(a=>B.gens.every(b=>B.members.includes(G.conj(a,b))));
   }
+  function normalizer(G,H){
+    return G.find(G.el.filter(g=>H.gens.every(h=>H.members.includes(G.conj(g,h)))));
+  }
   const classify=Q=>smallType(Q.el,i=>Q.order[i],(i,j)=>Q.mul(i,j)===Q.mul(j,i),i=>Q.mul(i,i));
   const type=Q=>Diagrams.plain(Q.type||classify(Q));
   function quotient(G,N,symbol='N',U=G.whole){
@@ -261,6 +264,6 @@ const Algebra = (() => {
     const pairs=left.interval.map(S=>[S,G.gen([...S.gens,...B.gens])]);
     return {meet,join,left,right,pairs};
   }
-  return {names,sizes,plan,projection,keyForType:t=>byType.get(t),large,group,subset,range,unique,normalizes,cosets,quotient,hom,assignments,validMaps,diamond,fraction,type};
+  return {names,sizes,plan,projection,keyForType:t=>byType.get(t),large,group,subset,range,unique,normalizes,normalizer,cosets,quotient,hom,assignments,validMaps,diamond,fraction,type};
 })();
 if(typeof module!=='undefined')module.exports=Algebra;

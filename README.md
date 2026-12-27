@@ -6,6 +6,10 @@ The main page groups eight examples by theorem. Select a theorem heading to open
 
 The directory offers all 115 groups from Small Groups and the two additive presentations ℤ₂ × ℤ₆ and ℤ₆ × ℤ₄. Every group is available for all four theorems. Wide lattices open in a scrollable view. Use **Fit lattice** to see the whole diagram. Hover over a subgroup or focus it with the keyboard to trace its immediate connections.
 
+## Saving an animation
+
+Start **Overlay graphs**, **Animate map**, **Overlay tables**, **Animate chopping** or **Animate diamond**, then select **Export** on the playback bar. The download includes the whole animation and preserves the current labels and colors. Choose **MP4 video** for 1920 × 1080 playback or **Animated GIF** for a continuous loop. Both formats pause briefly at each end. MP4 appears when the browser can encode H.264. The browser creates the file locally, including when using the standalone edition.
+
 ## Four classroom explorations
 
 ### Homomorphism theorem
@@ -26,7 +30,9 @@ Graph arrows multiply on the right. An undirected edge represents an involution.
 
 In Dic₆ with N = ⟨r³⟩, compare ⟨r⟩ with ⟨s⟩. Select a subgroup containing N in any lattice. In the shoeboxes below, orange marks its elements. A teal outline follows the selected coset. Select a coset to see its contents alongside its label.
 
-Choose C₄ ⋊ C₄ in **Examples**. Compare the three normal subgroups of order two. The quotients are D₄, Q₈ and C₄ × C₂. Dashed outlines connect conjugate subgroups. Turn on **Element conjugacy classes** to see which classes merge under projection. Blue shoeboxes contain central elements and red shoeboxes contain noncentral elements.
+For normal H, the readout shows H ⊴ G and H/N ⊴ G/N. Otherwise a violet underline marks the normalizer in each lattice. For ⟨s⟩ in Dic₆ the underline falls on the selected subgroup itself. In the C₄ ⋊ C₄ example, the normalizer of ⟨b⟩ is the larger subgroup ⟨a², b⟩.
+
+Choose C₄ ⋊ C₄ in **Examples**. Compare the three normal subgroups of order two. The quotients are D₄, Q₈ and C₄ × C₂. Dashed outlines connect conjugate subgroups. Turn on **Element conjugacy classes** to see which classes merge under projection. Each group has one box divided into classes. Purple marks central elements and orange marks the other classes.
 
 ### Fraction theorem
 
@@ -38,7 +44,9 @@ In **Nested shoeboxes**, select a red box or a vertex and follow its blue box. *
 
 Select A and then B in the lattice. If A normalizes B, the highlighted intervals correspond by K ↦ KB. Select a pair on the right to find both nodes. When normalization fails, the app exhibits a conjugate of an element of B outside B.
 
-Compare the two V₄ intervals in ℤ₂ × ℤ₆ and in Q₈ ⋊ C₉. In the order-72 example the generator of C₉ cycles i, j and k.
+Try **Animate diamond** in Dic₆ × C₂. The two copies of the C₄ × C₂ lattice have the same shape. Watch all eight blue subgroups slide onto their green partners. Select **Overlay** to pause where the lattices coincide or **Matched pairs** to compare the two names at each site. Drag the slider to run the correspondence backward.
+
+Compare the two V₄ intervals in C₆ × C₂ and in Q₈ ⋊ C₉. In the order-72 example the generator of C₉ cycles i, j and k.
 
 ## Development
 
@@ -46,6 +54,7 @@ Compare the two V₄ intervals in ℤ₂ × ℤ₆ and in Q₈ ⋊ C₉. In the 
 - `algebra.js` uses the catalog’s group operations and matches subgroups by membership. It enumerates valid maps by matching quotients to isomorphic subgroups, largest images first.
 - `draw.js` preserves native SVG paths, labels, font sizes and positions. It adds theorem-specific highlights and coset labels. Chopping keeps the surviving subgroups at the parent sites. The order-36 quotient V₄ ⋊ C₉ has no standalone catalog entry, so its graph projects the paired rings of Q₈ ⋊ C₉.
 - `views.js` assembles the four explorations, `app.js` handles navigation and controls, and `movies.js` animates chops and overlays.
-- `node portable.cjs` rebuilds the single-file edition with embedded [KaTeX fonts](fonts/LICENSE).
+- `node portable.cjs` refreshes the CSS and fonts used in exported frames and rebuilds the single-file edition with embedded [KaTeX fonts](fonts/LICENSE).
+- `node test/export.cjs` checks cancellation and scrubbing, then downloads and decodes a video and an animated GIF in Chrome.
 - `node --test test/algebra.test.cjs` checks the chapter’s generator assignments and the entire catalog’s normal chains, ordered subgroup pairs and quotient identifications.
 - `node test/browser.cjs` checks both editions in Chrome with Playwright. `node test/layout.cjs` checks for new label crossings and verifies that interval positions are preserved. With the sibling checkout available, `node test/parity.cjs` compares each default graph and lattice with the live Small Groups app.

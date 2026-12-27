@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {names,large,group,subset,unique,normalizes,hom,quotient,diamond,fraction}=require('../algebra.js');
+const {names,large,group,subset,unique,normalizes,normalizer,hom,quotient,diamond,fraction}=require('../algebra.js');
 const groups=Object.keys(names).map(group);
 const chapter='C2 C3 C4 V4 D3 D4 Q8 Dic6 A4 Z2x6 C4rtC4 SA8 Z6x4 Q8rtC9'.split(' ').map(group);
 const small=chapter.slice(0,-1);
@@ -79,6 +79,9 @@ test('correspondence, normality, conjugacy, and both quotient paths',t=>{
       const conjugates=unique(Q.el.map(g=>sort(P.map(x=>Q.conj(g,x))).join()));
       assert.deepEqual(conjugates.sort(),S.cls.map(T=>sort(Q.project(T)).join()).sort());
       assert.equal(conjugates.length===1,S.normal);
+      const U=normalizer(G,S);
+      assert.equal(U.size*S.cls.length,G.size);
+      assert.deepEqual(sort(Q.project(U)),Q.el.filter(g=>P.every(x=>P.includes(Q.conj(g,x)))));
       if(!S.normal)continue;
       chains++;
       const {double:D,R,blocks,toR}=fraction(G,N,S);

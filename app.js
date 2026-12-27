@@ -115,7 +115,10 @@
       const H=group(s.to),F=hom(G,H,s.images);
       return {G,H,F,s};
     }
-    if(s.tab==='diamonds')return {G,A:G.subs[s.a],B:G.subs[s.b],s};
+    if(s.tab==='diamonds'){
+      const A=G.subs[s.a],B=G.subs[s.b];
+      return {G,A,B,D:Algebra.diamond(G,A,B),s};
+    }
     const N=G.subs[s.n],H=G.subs[s.h];
     return {G,N,H,Q:quotient(G,N),s};
   }
@@ -131,7 +134,7 @@
     return select(id,title,options,val);
   }
   const subgroup=(id,opts)=>'<div class="pair">'+m(id.toUpperCase()+' = ')+select(id,'Subgroup '+id.toUpperCase(),opts.map(S=>[S.id,S.name,'order '+S.size+(S.normal?', normal':'')]),s[id])+'</div>';
-  function controls({G,H,F,A,B,N}){
+  function controls({G,H,F,D,N}){
     const left=groups('group',s.tab==='maps'?'Domain G':'Group G',s.key);
     if(s.tab==='maps'){
       const status=F.error?'Invalid map':F.I===H.whole?(F.N.size===1?'Isomorphism':'Surjective'):F.N.size===1?'Injective':F.I.size===1?'Trivial map':'Homomorphism';
@@ -142,7 +145,7 @@
     }
     const g='<div class="pair">'+m('G =')+left+'</div>';
     if(s.tab==='diamonds')return '<div class="fields">'+g+subgroup('a',G.subs)+tool('swap','swap','Swap A and B')+subgroup('b',G.subs)+'</div>'+
-      badge(Algebra.normalizes(G,A,B),Algebra.normalizes(G,A,B)?'A normalizes B':'A does not normalize B');
+      badge(!D.error,D.error?'A does not normalize B':'A normalizes B');
     const frac=s.tab==='fraction';
     return '<div class="fields">'+g+subgroup('n',G.normals)+subgroup('h',(frac?G.normals:G.subs).filter(S=>subset(N,S)))+'</div>'+
       '<div class="formula">'+m(frac?'(G/N)/(H/N) ≅ G/H':'N ≤ H ≤ G')+'</div>';
@@ -163,6 +166,7 @@
     if(s.view==='tables'&&!ctx.F.error)actions=button('movie',icon('play',15)+'Overlay tables','primary');
     if(s.tab==='diamonds'||s.view==='chop')actions=button('types',s.types?'Show generators':'Show group types','outline');
     if(s.view==='chop')actions+=button('movie',icon('play',15)+'Animate chopping','primary');
+    if(ctx.D&&!ctx.D.error)actions+=button('movie',icon('play',15)+'Animate diamond','primary');
     return selector+overlays+'<div class="actions">'+actions+tool('reset','reset','Reset example')+tool('expand','expand','Full screen')+'</div>';
   }
   function render(keepFocus=true){
@@ -332,11 +336,13 @@
         <h3>Valid assignments for ${m(G.name+' → '+H.name)}</h3>${button('moreAssignments','Show more assignments','outline')}`,
       correspondence:()=>`<p>Choose a normal subgroup ${m('N')} of ${m('G')}. Subgroups containing ${m('N')} correspond exactly to subgroups of ${m('G/N')}.</p>
         <p>Choose ${m('H')} in any lattice. The shaded region contains its elements. Each shoebox is a coset of ${m('N')}. Put on the lids to read the generators of ${m('H/N')}.</p>
-        <p>Turn on Subgroup conjugacy classes for dashed outlines or Normal subgroups for green outlines. Turn on Element conjugacy classes to compare the two groups below the shoeboxes. Blue boxes contain central elements and red boxes contain noncentral elements. Conjugate subgroups above ${m('N')} correspond to conjugate subgroups in the quotient. Distinct conjugacy classes of elements can have the same image.</p>`,
+        <p>When ${m('H')} is nonnormal, a violet line marks its normalizer and the corresponding normalizer in the quotient. A line under the orange subgroup means it is its own normalizer.</p>
+        <p>Turn on Subgroup conjugacy classes for dashed outlines or Normal subgroups for green outlines. Turn on Element conjugacy classes to compare the two groups below the shoeboxes. Each subdivision is a conjugacy class. Purple marks central elements and orange marks the other classes. Distinct conjugacy classes of elements can have the same image.</p>`,
       fraction:()=>`<p>Choose ${m('N ≤ H ≤ G')} with both subgroups normal in ${m('G')}. The first chop keeps the interval above ${m('N')}. The second keeps the interval above ${m('H/N')}. Choose <strong>Animate chopping</strong> to watch both chops. Select a stage below the lattice to pause there.</p>
         <p>Each element of ${m('G/H')} is a blue shoebox. Its red boxes are cosets of ${m('N')}. The map ${m('gN ↦ gH')} has kernel ${m('H/N')}, so ${m('(G/N)/(H/N) ≅ G/H')}.</p>`,
       diamonds:()=>`<p>Choose ${m('A')} and ${m('B')} using the menus or click two lattice nodes. Every ${m('a ∈ A')} must satisfy ${m('aBa⁻¹ = B')}. A failed test shows a counterexample.</p>
         <p>The map ${m('a ↦ aB')} from ${m('A')} onto ${m('AB/B')} has kernel ${m('A ∩ B')}. Select a pair in the list to see the corresponding intermediate subgroups.</p>
+        <p>Choose <strong>Animate diamond</strong> to isolate the two intervals and follow each blue subgroup ${m('K')} to its green partner ${m('KB')}. Use the slider to retrace the correspondence.</p>
         <p>The order-72 example uses an action of ${m('C₉')} that cycles ${m('i, j, k')}. Use the group type switch to distinguish subgroups by their generators.</p>`
     };
     show(tabs[s.tab]+' theorem',pages[s.tab]());
@@ -376,6 +382,22 @@
     stage.classList.add('animating');
     stage.insertAdjacentHTML('afterbegin','<div class="playback">'+tool('begin','reverse','Return to start')+tool('pause','pause','Pause')+
       '<input type="range" id="progress" min="0" max="1000" value="0" aria-label="Animation progress"><span id="phase"></span>'+tool('finish','x','End animation')+'</div>');
+    const controls=stage.querySelector('.playback');
+    AnimationExport.bind(controls,()=>{
+      const saved=animation,progress=saved.t,resume=!!saved.frame;
+      pause();
+      const movie=stage.classList.contains('movie-mode');
+      const name=ctx.D?'Diamond theorem':s.view==='chop'?'Fraction theorem':!movie?'Animate map':s.view==='tables'?'Overlay tables':'Overlay graphs';
+      return {name:name+' · '+ctx.G.name+(ctx.F?' → '+ctx.H.name:''),duration:saved.duration||5000,
+        frame(t){
+          saved.draw(t);
+          return movie?AnimationExport.snapshot(stage.querySelectorAll('.movie > svg'),stage.querySelectorAll('.movie h3')):
+            AnimationExport.snapshot(stage.querySelectorAll('.triangle > svg,.figure > svg.drawing'),stage.querySelectorAll('.figure h3,.map-fact'));
+        },
+        restore(){if(saved===animation){saved.draw(progress);if(resume&&!saved.frame)play()}}
+      };
+    });
+    controls.append(controls.querySelector('[data-do="finish"]'));
   }
   function movie(){
     playback();
@@ -384,6 +406,7 @@
     stage.classList.add('movie-mode');
     animation={draw,duration,t:0,hint:$('hint').innerHTML};
     $('hint').innerHTML=icon('info',17)+'Choose a stage to pause there, or drag the slider. Press Esc to return to the diagrams.';
+    if(ctx.D)stage.scrollIntoView({block:'nearest'});
     play();
   }
   function animate(){

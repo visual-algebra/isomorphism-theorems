@@ -133,6 +133,9 @@ nav button[aria-pressed=true]:after{content:"";position:absolute;left:0;bottom:-
 .four .pane .drawing{height:clamp(230px,24vw,350px)}
 .grid .pane .tall,.tall .pane .lattice{height:clamp(335px,36vw,520px)}
 .grid.boxes{padding-bottom:28px}
+.grid.boxes h3{margin-bottom:9px}
+.grid.boxes h4{font-style:italic}
+.normalizer{color:#7436ac}
 .shoes{width:94%;max-width:340px;display:grid;margin:auto;border:1.5px solid #57737c;border-radius:8px;overflow:hidden}
 .shoes button{display:grid;align-content:center;justify-items:center;gap:1px;border-radius:0;border:0;font-size:14px;padding:5px 1px;min-height:39px}
 .shoes.lined button{box-shadow:0 0 0 .5px #8ba2ac inset}
@@ -254,6 +257,8 @@ dialog.zoom{width:min(95vw,1200px)}
  .chop .pane:after{display:none}
  #hint{font-size:13px;align-items:flex-start}
  .playback{padding:6px 10px;gap:5px}.playback span{min-width:0}
+ .playback:has([data-clip]){flex-wrap:wrap}
+ .playback:has([data-clip]) #phase{order:5;width:100%;text-align:center}
  .diamond{padding:8px}.diamond .main-graph{height:315px}.diamond.big .main-graph{height:425px}
  #readout{padding:12px 10px}.read,.result{gap:8px 12px;font-size:13px}
  .result>div{gap:6px}
@@ -321,12 +326,19 @@ nav button b{font-weight:inherit}
 .movie-mode>:not(.movie,.playback){display:none}
 .movie{text-align:center;padding:12px 0 16px}
 .movie h3{font:20px var(--serif);min-height:35px}
-.movie .drawing{height:clamp(310px,49vh,590px);overflow:hidden}
+.movie>.drawing{height:clamp(310px,49vh,590px);overflow:hidden}
+.movie .lattice{height:100%}
+.diamond-movie .pair-map{display:inline-block;margin-left:1.2em}
+.diamond-movie>.drawing{height:clamp(340px,56vh,700px)}
+@media(max-width:740px){
+ .diamond-movie h3{font-size:16px;min-height:52px}
+ .diamond-movie .pair-map{margin-left:0}
+}
 .movie .steps{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:10px}
 .steps button{font-size:14px;border-color:var(--line);padding:7px 14px}
 .steps button[aria-pressed=true]{background:var(--mint);color:var(--teal);border-color:#99c8be}
 #phase .math{min-width:0}
-@media(max-width:740px){.steps button{padding:6px 9px}.movie .drawing{height:360px}.actions{justify-content:end}}
+@media(max-width:740px){.steps button{padding:6px 9px}.movie>.drawing{height:360px}.actions{justify-content:end}}
 [hidden]{display:none!important}
 .back-home{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:550;padding:8px}
 #landing{max-width:1180px;margin:24px auto}
@@ -415,15 +427,14 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
 .track:after{content:"";border-radius:50%;background:white;width:13px;height:13px;box-shadow:0 1px 3px #23393b33;transition:.16s}
 [aria-checked=true] .track{background:var(--teal)}
 [aria-checked=true] .track:after{transform:translateX(13px)}
-.partition.classes{align-items:center;gap:10px}
-.partition.classes button{padding:0;gap:0;border-radius:4px;flex-wrap:wrap;max-width:100%;justify-content:center}
-.partition.classes .central{background:#becfff;border-color:#6989ce}
-.partition.classes .noncentral{background:#ffc1be;border-color:#d47270}
-.partition.classes .math{min-width:40px;padding:7px 9px}
-.partition.classes .hot{outline:2px solid var(--ink);outline-offset:2px}
-.partition.classes button:hover{border-color:var(--ink)}
-.class-key .swatch.blue{background:#becfff;border-color:#6989ce}
-.class-key .swatch.red{background:#ffc1be;border-color:#d47270}
+.class-grid{display:grid;grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:repeat(var(--rows),1fr);width:max-content;margin:auto;border:1px solid #273542}
+.class-grid button{display:grid;gap:0;padding:0;justify-items:center;border-radius:0;border:1px solid #273542;color:#131f23;font-weight:400}
+.class-grid.uneven{display:flex;flex-wrap:wrap;width:calc(55px * var(--cols))}
+.class-grid.uneven button{flex:1 0 16%}
+.class-grid .central,.class-key .central{background:#e4b7ff;border-color:#273542}
+.class-grid .noncentral,.class-key .noncentral{background:#ffd4b7;border-color:#273542}
+.class-grid .math{min-width:52px;padding:10px 7px;font-size:19px}
+.class-grid :is(.hot,button:hover,button:focus-visible){box-shadow:inset 0 0 0 3px var(--teal);outline-offset:-4px}
 #bar:has(.switch) .overlays{order:3}
 #bar:has(.switch) .overlays + .actions{order:2;margin-left:auto}
 

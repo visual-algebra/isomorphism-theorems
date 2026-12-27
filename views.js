@@ -1,6 +1,6 @@
 const Views=(()=>{
   const {math:m,genColor,colors,teal,ink,blue,svg,text,graph,table,lattice}=Draw;
-  const {subset,unique,quotient,validMaps,diamond}=Algebra;
+  const {subset,unique,quotient,validMaps}=Algebra;
   const mag='<button class="icon-only mag" data-do="zoom" title="Enlarge diagram" aria-label="Enlarge diagram"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M10 7v6M7 10h6"/></svg></button>';
   const set=xs=>'{'+xs.join(', ')+'}';
   const pane=(title,body,after='')=>'<section class="pane"><h3>'+m(title)+'</h3>'+mag+body+after+'</section>';
@@ -122,20 +122,53 @@ const Views=(()=>{
     }).join('');
     return '<div class="shoes '+(mode?'lined':'')+'" style="grid-template-columns:repeat('+cols+',1fr)">'+cards+'</div>';
   }
+  // Keep Small Groups' tiling, including the ordering within each class.
+  // A quotient uses coset labels in the same cells as its catalogue model.
+  function classBox(X,kind,selection){
+    const ref=Algebra.plan(X),host=document.createElement('div');
+    let tiles,cols,rows;
+    if(ref){
+      host.innerHTML=ref.d.classPartition(ref.settings);
+      const grid=host.querySelector('.boxes');
+      cols=+grid.style.getPropertyValue('--cols');
+      rows=+grid.style.getPropertyValue('--rows');
+      tiles=Array.from(grid.children,box=>({
+        style:box.getAttribute('style'),
+        members:Array.from(box.querySelectorAll('[data-member]'),el=>ref.back[+el.dataset.member])
+      }));
+    }else{
+      // V₄ ⋊ C₉ has three copies of the class sizes 1, 3, 4, 4.
+      cols=4;rows=9;
+      tiles=X.classes.map(members=>({members,style:'grid-column-end:span '+members.length+';grid-template-columns:repeat('+members.length+',1fr)'}));
+    }
+    const cells=tiles.map(({members,style})=>{
+      const i=X.classes.findIndex(c=>c.includes(members[0])),active=selection.includes(i);
+      const colors=members.length===1?'central':'noncentral';
+      return '<button class="'+colors+(active?' hot':'')+'" data-hit="'+kind+':'+i+'" aria-pressed="'+active+'" style="'+style+'">'+
+        members.map(x=>m(X.label(x))).join('')+'</button>';
+    }).join('');
+    const uneven=cols*rows!==X.size;
+    return '<div class="classes"><div class="class-grid'+(uneven?' uneven':'')+'" style="--cols:'+cols+';--rows:'+rows+'">'+cells+'</div></div>';
+  }
   function correspondence({G,N,H,Q,s}){
     const role=S=>S===H?'hot':!subset(N,S)?'dim':S===N?'h':'on';
     const index=G.size/H.size;
-    const summary=read(m(H.name+'/N ≅ '+quotient(G,N,'N',H).name)+'<span>·</span>'+m('[G : H] = [G/N : H/N] = '+index)+'<span>·</span>'+m('H')+' and '+m('H/N')+' are '+(H.normal?'normal':'nonnormal')+' in their ambient groups.');
+    // The projection takes the normalizer of H onto the normalizer of H/N.
+    const P=H.normal?null:Algebra.normalizer(G,H);
+    const equation=(sub,formula)=>'<span class="normalizer"><span class="math"><i>N</i><sub>'+sub+'</sub></span>'+m(formula)+'</span>';
+    const status=H.normal?[m('H ⊴ G'),m('H/N ⊴ G/N')]:[
+      equation('<i>G</i>','(H) = '+P.name),
+      equation('<i>G</i>/<i>N</i>','(H/N) = '+Q.subname(P))];
+    const summary=read([m(H.name+'/N ≅ '+quotient(G,N,'N',H).name),m('[G : H] = [G/N : H/N] = '+index),
+      status.join(' and ')].join('<span>·</span>'));
     let comparison='';
     if(s.elements){
-      const part=(A,kind,selection)=>'<div class="partition classes">'+A.classes.map((C,i)=>
-        chip(kind,i,C.map(x=>m(A.label(x))).join(''),selection.includes(i),C.length===1?'central':'noncentral')).join('')+'</div>';
       const c=s.classId, im=Q.classes[c];
       const source=G.classes.map((C,i)=>im.includes(Q.of[C[0]])?i:-1).filter(i=>i>=0);
       const alternatives=G.normals.filter(S=>S.size===N.size);
       const picks=alternatives.length>1?'<div class="legend">Compare quotients '+alternatives.map(S=>
         '<button class="outline" data-do="normal:'+S.id+'" aria-pressed="'+(N===S)+'">'+m(S.name+' → '+quotient(G,S).name)+'</button>').join('')+'</div>':'';
-      comparison=picks+'<div class="legend class-key"><span><i class="swatch blue"></i>Central</span><span><i class="swatch red"></i>Noncentral</span></div>'+grid('two','<section class="pane"><h3>Element conjugacy classes in '+m('G')+'</h3>'+part(G,'cg',source)+'</section><section class="pane"><h3>Element conjugacy classes in '+m('G/N')+'</h3>'+part(Q,'cq',[c])+'</section>')+
+      comparison=picks+'<div class="legend class-key"><span><i class="swatch central"></i>Central</span><span><i class="swatch noncentral"></i>Noncentral</span></div>'+grid('two','<section class="pane"><h3>Element conjugacy classes in '+m('G')+'</h3>'+classBox(G,'cg',source)+'</section><section class="pane"><h3>Element conjugacy classes in '+m('G/N')+'</h3>'+classBox(Q,'cq',[c])+'</section>')+
         note(source.length+' element conjugacy class'+(source.length===1?' maps':'es map')+' onto '+m(set(im.map(Q.label)))+'.');
     }
     const titles=['Shoes out of the box','Shoeboxes, lids off','Shoeboxes, lids on'];
@@ -147,7 +180,7 @@ const Views=(()=>{
       const sub=i?Q.interval:G.subs;
       const label=names[i];
       const box='<h4>'+titles[i]+'</h4>'+shoes(G,Q,H,i,s.shoe);
-      return pane(title,lattice(G,{role,subs:sub,label,relabel:aligned||i>0,aligned,...overlays(s)}),box+'<p class="subcaption">'+m(labels[i])+'</p>');
+      return pane(title,lattice(G,{role,subs:sub,label,relabel:aligned||i>0,aligned,normalizer:P,...overlays(s)}),box+'<p class="subcaption">'+m(labels[i])+'</p>');
     }).join(''));
     const trace=s.shoe==null?'':note(m(Q.label(s.shoe)+' = '+set(Q.sets[s.shoe].map(G.label))));
     return {body:body+trace+comparison,result:summary,hint:'Choose '+m('N ⊴ G')+', then select a subgroup '+m('H')+' containing '+m('N')+'. Faded subgroups lie outside the correspondence. Select a box to follow its contents across all three diagrams.'};
@@ -227,8 +260,8 @@ const Views=(()=>{
       hint:'Select a vertex or a box. Each blue box contains '+K.size+' red box'+(K.size===1?'':'es')+', each with '+N.size+' element'+(N.size===1?'':'s')+'.'};
   }
 
-  function diamonds({G,A,B,s}){
-    const D=diamond(G,A,B),{meet,join,left,right,pairs,error}=D;
+  function diamonds({G,A,B,D,s}){
+    const {meet,join,left,right,pairs,error}=D;
     const role=S=>{
       if(!error&&pairs[s.match]?.includes(S))return 'hot';
       const al=error?S===A:left.interval.includes(S);
@@ -236,8 +269,8 @@ const Views=(()=>{
       return al&&bl?'both':al?'a':bl?'b':'dim';
     };
     const badge=S=>[A===S?'A':'',B===S?'B':'',S===meet?'A∩B':'',S===join?'AB':''].filter(Boolean).join(' = ');
-    const edge=(S,T)=>error?null:left.interval.includes(S)&&left.interval.includes(T)?'#095aff':
-      right.interval.includes(S)&&right.interval.includes(T)?'#00a347':null;
+    const edge=(S,T)=>error?null:left.interval.includes(S)&&left.interval.includes(T)?Draw.diamondColors.a.edge:
+      right.interval.includes(S)&&right.interval.includes(T)?Draw.diamondColors.b.edge:null;
     const diagram=lattice(G,{...overlays(s),kind:'pick',role,badge,edge,axes:true,mark:role,types:s.types,
       label:S=>s.types?subType(G,S):S===G.whole?G.name:S.name}).replace('drawing lattice','drawing lattice main-graph');
     let details,result;
