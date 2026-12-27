@@ -561,3 +561,10 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
 .scripts{display:inline-grid;vertical-align:baseline;line-height:1}
 .scripts sub,.scripts sup{grid-area:1/1;text-align:left;line-height:1}
 .scripts sup{top:-.59em}
+
+dialog:has(.example-list){width:min(94vw,1080px)}
+.example-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));column-gap:22px}
+dialog .example-list .example{padding:12px 5px;border-radius:0;border-bottom:1px solid var(--line)}
+.image-type{display:block;color:var(--teal);font-size:13px;margin-bottom:3px}
+.image-type .math{font-size:17px}
+dialog .example small .math{font-size:1.12em}
