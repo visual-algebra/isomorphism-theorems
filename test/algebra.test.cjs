@@ -153,3 +153,58 @@ test('each normal quotient uses a product-preserving identification',()=>{
     }
   }
 });
+
+test('paired lattices preserve every cover, but the centers differ',()=>{
+  for(const [count,keys,centers] of [
+    [11,['C8xC2','SA8'],[16,4]], [10,['C9xC3','C9rtC3'],[27,3]],
+    [22,['C8xC4','C8rt5C4'],[32,8]],
+    [29,['C16xC4','C16rt5C4','C16rt9C4'],[64,4,16]],
+    [23,['C9xC9','C9rt4C9'],[81,9]]
+  ]){
+    const covers=G=>G.subs.map(S=>[S.size,...S.up.map(T=>T.id)]);
+    keys.forEach((key,i)=>{
+      const G=group(key);
+      assert.equal(G.subs.length,count,key);
+      assert.deepEqual(covers(G),covers(group(keys[0])),key);
+      const Z=G.find(G.el.filter(x=>G.gens.every(y=>G.mul(x,y)===G.mul(y,x))));
+      assert.equal(Z.size,centers[i],key);
+      assert.deepEqual(Z.members,G.native.A.center.members,key);
+    });
+  }
+});
+
+test('both matrix maps act on the same four lines and fix 5',()=>{
+  const lines=[[0,1],[1,1],[1,-1],[1,0]];
+  for(const [key,to,images] of [['SL23','A5',[32,59]],['GL23','S5',[51,44]]]){
+    const G=group(key),H=group(to),F=hom(G,H,images);
+    assert.equal(F.N.size,2);
+    for(const x of G.el){
+      const [a,b,c,d]=G.native.A.matrix(x).map(Number);
+      const cycles=H.label(F.map[x]).match(/\((\d+)\)/g)||[];
+      assert.ok(!cycles.join('').includes(5));
+      lines.forEach(([u,v],i)=>{
+        const cycle=cycles.find(c=>c.includes(i+1))?.slice(1,-1);
+        const j=cycle?cycle[(cycle.indexOf(i+1)+1)%cycle.length]-1:i;
+        const [r,s]=lines[j];
+        assert.ok(((u*a+v*c)*s-(u*b+v*d)*r)%3===0);
+      });
+    }
+  }
+});
+
+test('the red Chapter 4 boxes are the blue boxes in the second chain',()=>{
+  const G=group('Z6x4');
+  const book=fraction(G,G.gen([3,12]),G.gen([3,6]));
+  const prism=fraction(G,G.gen([3]),G.gen([3,12]));
+  assert.deepEqual(book.Q.sets,prism.R.sets);
+  assert.equal(prism.Q.name,'C₁₂');
+  for(const [key,n,h,via,target,step] of [
+    ['C12xC2',12,8,'C₆ × C₂','C₆',1],['D12',20,12,'D₆','D₃',-1],
+    ['Q32',18,9,'D₈','D₄',-1]
+  ]){
+    const D=group(key),{Q,R}=fraction(D,D.subs[n],D.subs[h]);
+    assert.deepEqual([Q.name,R.name],[via,target]);
+    const [a,b]=D.gens.map(g=>R.of[g]);
+    assert.equal(R.mul(b,a),R.mul(step===1?a:R.inverse[a],b));
+  }
+});

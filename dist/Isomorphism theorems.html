@@ -5497,7 +5497,16 @@ const Algebra = (() => {
   const {Algebra:source,Catalogue,Diagrams,groupGeometry,smallType}=
     typeof module==='undefined'?SmallGroups:require('./layouts');
   const large='Q8rtC9';
+  // Additional split extensions used by the lattice comparisons. The
+  // action is part of the key and type, since the factors alone do not
+  // distinguish the two nontrivial actions of C₄ on C₁₆.
+  const products=[
+    ['C8rt5C4',8,4,5],['C16xC4',16,4,1],['C16rt5C4',16,4,5],
+    ['C16rt9C4',16,4,9],['C9xC9',9,9,1],['C9rt4C9',9,9,4]
+  ].map(([key,n,m,k])=>({key,n,m,k,size:n*m,
+    type:k!==1?'C_'+n+' ⋊_'+k+' C_'+m:n===m?'C_'+n+'^2':'C_'+n+' × C_'+m}));
   const entries=[
+    ...products,
     ...Catalogue.entries,
     ...[3,4,5,6].map(n=>({key:'D'+n,type:'D_'+n,size:2*n})),
     {key:'Q8',type:'Q_8',size:8},{key:'Dic6',type:'Dic_6',size:12},
@@ -5510,13 +5519,15 @@ const Algebra = (() => {
   // These are the initial graph and lattice settings of Small Groups.
   function definition(key){
     const base=({Z2x6:'C6xC2',Z6x4:'C12xC2'})[key]||key;
-    const A=(base==='Q8'?source.dicyclic(4):base==='Dic6'?source.dicyclic(6):
+    const product=products.find(e=>e.key===base);
+    const A=(product?splitProduct(product):base==='Q8'?source.dicyclic(4):base==='Dic6'?source.dicyclic(6):
       /^D[3-6]$/.test(base)?source.dihedral(+base[1]):Catalogue.create(base)).withAction('right');
     const d=Diagrams.forGroup(A);
     const settings={zoom:A.size>=32&&A.subgroups.length>=36||['C2x4','D3xV4'].includes(base),layout:'auto',mode:'elements',notation:A.defaultNotation,atTip:true,headSize:'Medium',
       latticeLayout:groupGeometry.latticeLayouts(base)[0],index:true,order:true,
       types:['S5','A5xC2','2I','A5','GL23','C7rtC6'].includes(base),
       gens:base==='DQ16'?A.alternate:A.graphGens||A.gens};
+    if(product)settings.layout=product.k===1?'layers':'alignB';
     let map=A.elements,label=i=>d.plain(d.word(map[i],settings.notation));
     // Preserve the chapter's element indices in the hand-picked examples.
     if(key==='V4')map=[0,2,1,3];
@@ -5551,7 +5562,7 @@ const Algebra = (() => {
     for(const x of el)if(!classes.some(c=>c.includes(x)))classes.push(sorted(el.map(g=>conj(g,x))));
     return {...props,size,gens,label,el,mul:product,closure,inverse,order,conj,classes};
   }
-  function enumerate(G){
+  function subgroupSets(G){
     const index=new Map([['0',{members:[0],gens:[]}]]);
     for(const S of index.values())for(const x of G.el){
       if(S.members.includes(x))continue;
@@ -5559,7 +5570,10 @@ const Algebra = (() => {
       if(!index.has(members.join()))index.set(members.join(),{members,gens});
     }
     const subs=[...index.values()].sort((A,B)=>B.members.length-A.members.length);
-    const find=xs=>index.get(sorted(xs).join());
+    return {subs,find:xs=>index.get(sorted(xs).join())};
+  }
+  function enumerate(G){
+    const {subs,find}=subgroupSets(G);
     const gen=gs=>find(G.closure(gs));
     const whole=subs[0],one=subs.at(-1);
     whole.gens=G.gens;
@@ -5604,7 +5618,47 @@ const Algebra = (() => {
   function normalizer(G,H){
     return G.find(G.el.filter(g=>H.gens.every(h=>H.members.includes(G.conj(g,h)))));
   }
-  const classify=Q=>smallType(Q.el,i=>Q.order[i],(i,j)=>Q.mul(i,j)===Q.mul(j,i),i=>Q.mul(i,i));
+  // The only new proper sections beyond smallType are of order 27
+  // or 32. In these products they have rank at most two. The exponent
+  // distinguishes the two possible factor sizes at order 32.
+  function classify(Q,xs=Q.el){
+    const order=i=>Q.order[i],commute=(i,j)=>Q.mul(i,j)===Q.mul(j,i);
+    if(xs.length===27||xs.length===32){
+      const exponent=Math.max(...xs.map(order));
+      const abelian=xs.every(i=>xs.every(j=>commute(i,j)));
+      if(exponent===xs.length)return 'C_'+exponent;
+      if(xs.length===27)return abelian?'C_9 × C_3':'C_9 ⋊ C_3';
+      if(exponent===16)return abelian?'C_16 × C_2':'SA_16';
+      return abelian?'C_8 × C_4':'C_8 ⋊_5 C_4';
+    }
+    return smallType(xs,order,commute,i=>Q.mul(i,i));
+  }
+  function splitProduct({key,n,m,k,size,type}){
+    // Encode aⁱbʲ by i + nj. Multiplication uses b a b⁻¹ = aᵏ.
+    const gens=[1,n],powers=range(m).map(j=>k**j%n);
+    const mul=(x,y)=>(x%n+powers[Math.floor(x/n)]*(y%n))%n+
+      n*((Math.floor(x/n)+Math.floor(y/n))%m);
+    const power=(c,i)=>!i?'':i===1?c:c+'^'+i;
+    const word=x=>power('a',x%n)+power('b',Math.floor(x/n))||'1';
+    const G=structure({size,mul,gens,word});
+    // Keep siblings and their conjugates together, in the same order
+    // for every action. The IDs are the breadth-first subgroup indices.
+    const rows={
+      32:[0,1,3,2, 4,7,5,6,8,9,10, 11,16,17,12,14,13,15, 18,19,20,21],
+      64:[0,1,3,2, 4,7,5,6,8,10,9, 11,14,15,12,13,16,17,
+        18,23,24,19,21,20,22, 25,26,27,28],
+      81:[0,1,2,3,4, 5,15,16,6,9,12,17,7,10,13,8,11,14, 18,19,20,21,22]
+    };
+    const {subs}=subgroupSets(G);
+    const levels=rows[size].map(i=>{
+      const {members,gens:gs}=subs[i];
+      if(members.length===size)return ['G',gens,type];
+      const id=!gs.length?'e':'h'+i;
+      return [id,gs,classify(G,members)];
+    });
+    return source.finiteGroup({key,size,n:size/2,type,gens,mul,word,levels,
+      custom:true,geometry:'grid',notation:{ab:'Products'}});
+  }
   const type=Q=>Diagrams.plain(Q.type||classify(Q));
   function quotient(G,N,symbol='N',U=G.whole){
     if(!subset(N,U)||!normalizes(G,U,N))throw Error('The denominator must be normal in the numerator');
@@ -5763,7 +5817,7 @@ const Draw=(()=>{
   const ctx=document.createElement('canvas').getContext('2d');
   const scripts='₀₁₂₃₄₅₆₇₈₉⁰¹²³⁴⁵⁶⁷⁸⁹⁻';
   function parts(str){
-    return String(str).split(/([₀-₉]+|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+|Dic|SA|SL|DQ|2[OI]|Ker|Im|[A-Za-zφιπ])/).filter(Boolean).map(s=>{
+    return String(str).split(/([₀-₉]+|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+|Heis|Dic|SA|SL|GL|DQ|2[OI]|Ker|Im|[A-Za-zφιπ])/).filter(Boolean).map(s=>{
       const i=scripts.indexOf(s[0]);
       if(i>=0)return [Array.from(s,c=>c==='⁻'?'−':scripts.indexOf(c)%10).join(''),i<10?'sub':'sup'];
       return [s,/^[a-zA-Zφιπ]$/.test(s)?'mi':''];
@@ -6169,10 +6223,11 @@ const Draw=(()=>{
   function boxedGraph(G,F,twice,selected,title){
     const {Q,R,double,toR,blocks}=F;
     const gs=G.gens.map((g,i)=>[R.of[g],genColor(G,i)]);
-    const raw=reference(R).pts;
+    const sites=boxLayout(G,F);
+    const raw=sites?.pts||reference(R).pts;
     const count=blocks[0].length,per=Q.sets[0].length;
     const innerCols=per===4?2:Math.min(per,4),innerRows=Math.ceil(per/innerCols);
-    const cols=Math.min(count,Math.ceil(Math.sqrt(count/innerCols)));
+    const cols=sites?.triangle?2:Math.min(count,Math.ceil(Math.sqrt(count/innerCols)));
     const rows=Math.ceil(count/cols);
     const cell=Math.max(32,...G.el.map(x=>width(G.label(x),20)+10));
     const bw=Math.max(cols*(innerCols*cell+10)+10,124);
@@ -6184,8 +6239,9 @@ const Draw=(()=>{
     const distance=Math.min(...raw.flatMap(([x,y],i)=>raw.slice(i+1).map(([u,v])=>Math.hypot(x-u,y-v))));
     const centered=centerTitle(G,R);
     const unit=(centered?Math.max(labelWidth+68,bh+86):Math.hypot(labelWidth,bh+72)+24)/distance;
-    const W=(Math.max(...xs)-Math.min(...xs))*unit+labelWidth+26,H=(Math.max(...ys)-Math.min(...ys))*unit+bh+88;
-    const pts=raw.map(([x,y])=>[(x-Math.min(...xs))*unit+labelWidth/2+13,(y-Math.min(...ys))*unit+bh/2+44]);
+    const margin=sites?.prism?104:44;
+    const W=(Math.max(...xs)-Math.min(...xs))*unit+labelWidth+26,H=(Math.max(...ys)-Math.min(...ys))*unit+bh+2*margin;
+    const pts=raw.map(([x,y])=>[(x-Math.min(...xs))*unit+labelWidth/2+13,(y-Math.min(...ys))*unit+bh/2+margin]);
     let edges='',nodes='';
     const links=[];
     const seen=new Set();
@@ -6197,6 +6253,15 @@ const Draw=(()=>{
         const j=R.mul(z,g);
         if(!directed&&j<z)continue;
         const [x,y]=pts[z],[u,v]=pts[j];
+        // Put return edges outside the prism, including when the lower
+        // cycle runs backwards. Midpoint heads clear the rectangular boxes.
+        if(sites){
+          const dx=u-x,dy=v-y,len=Math.hypot(dx,dy);
+          const bend=sites.triangle?len*.38:sites.prism&&Math.abs(dx)>unit*50?
+            (y<H/2?-1:1)*Math.sign(dx)*(bh+margin+42):0;
+          edges+=boxEdge(x,y,u,v,bend,colors[k],4,directed);
+          continue;
+        }
         const bend=clearance(pts,x,y,u,v,Math.min(bw,bh)/2);
         const angle=Math.atan2(v-y,u-x);
         const pad=Math.min(bw/Math.abs(Math.cos(angle)),bh/Math.abs(Math.sin(angle)))/2;
@@ -6209,10 +6274,10 @@ const Draw=(()=>{
       const label=twice?double.label(toR.indexOf(z)):R.label(z);
       let body=rect(l,t,bw,bh,10,selected===z?'#fff0cb':'#e0f0ff',selected===z?amber:blue,selected===z?3:2,'class="face"');
       const w=(bw-10)/cols,h=(bh-10)/rows;
-      blocks[z].slice().reverse().forEach((c,i)=>{
+      (sites?.triangle?blocks[z]:blocks[z].slice().reverse()).forEach((c,i)=>{
         const a=l+5+(i%cols)*w,b=t+5+Math.floor(i/cols)*h;
         if(twice)body+=rect(a+2,b+2,w-4,h-4,5,'#ffe6e4','#d57470',1.35,'pointer-events="none"');
-        Q.sets[c].forEach((v,j)=>{
+        (sites?.triangle&&G.key==='Z6x4'?[1,3,0,2].map(j=>Q.sets[c][j]):Q.sets[c]).forEach((v,j)=>{
           body+=text(a+(j%innerCols+.5)*w/innerCols,b+h*(Math.floor(j/innerCols)+.5)/innerRows,G.label(v),20,'#243c49');
         });
       });
@@ -6234,7 +6299,8 @@ const Draw=(()=>{
       };
       const outside=y+side*offset,inside=y-side*offset;
       const cy=!centered&&collisions(outside)>collisions(inside)?inside:outside;
-      body+=text(x,cy,label,21,twice?'#9e3131':'#155da0','class="coset-label" style="pointer-events:auto;paint-order:stroke;stroke:white;stroke-width:5px;stroke-linejoin:round"');
+      const cx=sites?.prism&&Math.abs(x-W/2)>1?x+Math.sign(x-W/2)*18:x;
+      body+=text(cx,cy,label,21,twice?'#9e3131':'#155da0','class="coset-label" style="pointer-events:auto;paint-order:stroke;stroke:white;stroke-width:5px;stroke-linejoin:round"');
       nodes+=hit('last:'+z,label,body,selected===z?'hot':'');
     }
     if(centered)nodes+=text(W/2,H/2,title,24,ink,'class="graph-title"');
@@ -6248,9 +6314,67 @@ const Draw=(()=>{
   // At crossings the upper (green) interval stays continuous.
   const edgeLayer=color=>color===green?2:color?1:0;
   const previewColors=['#a6df72','#ffb673','#66b8ff','#d99be9'];
+  // A vertex of G/H contains two N-cosets. Use the quotient product
+  // for every edge: the second row can run in either direction.
+  function boxEdge(x,y,u,v,bend,color,w,directed){
+    const dx=u-x,dy=v-y,len=Math.hypot(dx,dy);
+    const cx=(x+u)/2-bend*dy/len,cy=(y+v)/2+bend*dx/len;
+    const mx=(x+u+2*cx)/4,my=(y+v+2*cy)/4;
+    const head=`<path transform="translate(${mx} ${my}) rotate(${Math.atan2(dy,dx)*180/Math.PI}) scale(${w===4?2.2:1})" fill="${color}" d="M5 0L-4 -4L-2.5 0L-4 4Z"/>`;
+    return path('M'+x+' '+y+' Q'+cx+' '+cy+' '+u+' '+v,color,w)+(directed?head:'');
+  }
+  function boxLayout(G,{Q,R,blocks}){
+    if(G.gens.length!==2||blocks[0].length!==2)return;
+    const [a,b]=G.gens.map(g=>R.of[g]);
+    const count=R.order[a],per=Q.sets[0].length;
+    const triangle=R.size===3&&count===3&&!b&&per===4;
+    const pair=R.size===2*count&&R.order[b]===2&&per===2;
+    const sites=triangle?[[81,78],[50,17],[19,78]]:
+      pair&&count===3?[[13,31],[50,31],[87,31],[13,69],[50,69],[87,69]]:
+      pair&&count===4?[[90,90],[90,10],[10,10],[10,90],[65,65],[65,35],[35,35],[35,65]]:null;
+    if(!sites)return;
+    const pts=[];
+    for(let z=0,i=0;i<count;i++,z=R.mul(z,a)){
+      pts[z]=sites[i];
+      if(pair)pts[R.mul(z,b)]=sites[i+count];
+    }
+    if(pts.filter(Boolean).length!==R.size)return;
+    return {a,b,count,triangle,pts,prism:pair&&count===3};
+  }
+  function boxPreview(G,s){
+    const F=Algebra.fraction(G,G.subs[s.n],G.subs[s.h]);
+    const sites=boxLayout(G,F);
+    if(!sites)return;
+    const {Q,R,blocks}=F,{a,b,triangle,count,pts}=sites;
+    const w=triangle?35:count===3?22:17,h=triangle?26:w;
+    let edges='',nodes='';
+    for(const z of R.el){
+      const [x,y]=pts[z];
+      if(b&&z<R.mul(z,b))edges+=line(x,y,...pts[R.mul(z,b)],colors[genColor(G,1)],2.4);
+      const [u,v]=pts[R.mul(z,a)],color=colors[genColor(G,0)];
+      const dx=u-x,dy=v-y,len=Math.hypot(dx,dy);
+      const bend=triangle?len*.38:count===3&&Math.abs(dx)>50?(y<50?-48:48)*Math.sign(dx):0;
+      edges+=boxEdge(x,y,u,v,bend,color,2.35,true);
+      nodes+=rect(x-w/2,y-h/2,w,h,3,'#d1e6fb',blue,1.8);
+      blocks[z].forEach((c,i)=>{
+        const cx=x+(triangle?(i-.5)*16:0),cy=y+(triangle?0:(i-.5)*h*.425);
+        nodes+=rect(cx-(triangle?7:w*.38),cy-(triangle?10:h*.17),triangle?14:w*.76,triangle?20:h*.34,1.4,'#ffdad6','#c0423d',1);
+        Q.sets[c].forEach((_,j)=>{
+          const px=cx+(j%2-.5)*(triangle?6:w*.31),py=cy+(triangle?((j>>1)-.5)*8:0);
+          nodes+=`<circle cx="${px}" cy="${py}" r="${triangle?2.05:w*.077}" fill="#782e2c"/>`;
+        });
+      });
+    }
+    return `<svg aria-hidden="true" class="preview" viewBox="0 0 100 100">${edges+nodes}</svg>`;
+  }
   function preview(G,s,side=62,nodeFill=null,layout=null){
+    if(s.tab==='fraction'&&(s.view==='nested'||s.view==='compare')){
+      const boxes=boxPreview(G,s);
+      if(boxes)return boxes;
+    }
     if(s.tab==='maps'&&!nodeFill){
       const H=Algebra.group(s.to),F=Algebra.hom(G,H,s.images);
+      if(s.quotientPreview)return preview(F.Q,s,side,i=>cosetColor(i));
       if(chapterMap(G,H,F))return preview(H,s,side,i=>previewColors[F.embed.indexOf(i)]||nodeGray,chapterGraph(H,'t',F,23));
       return preview(G,s,side,i=>cosetColor(F.Q.of[i]));
     }
@@ -7085,6 +7209,10 @@ const Movies=(()=>{
     fraction:[['chop','Subgroup lattices','lattices'],['nested','Nested shoeboxes','fraction'],['compare','Cayley graphs','graphs']]
   };
   // Append presets to keep published #example links stable.
+  const correspondenceExample=(key,n,h,target,description)=>
+    ['correspondence',key,'shoes',names[key]+' ↠ '+names[target],'',description,{n,h,fit:key==='2I'}];
+  const fractionExample=(key,n,h,via,target,description,view='chop')=>
+    ['fraction',key,view,[key,via,target].map(k=>names[k]).join(' ↠ '),'',description,{n,h}];
   const examples=[
     ['maps','Q8','graphs','Q₈ → V₄','','Collapse pairs of opposite quaternions.',{to:'V4',images:[1,2]}],
     ['maps','Q8','lattices','Q₈ → A₄','','Embed the quotient by the kernel into the image.',{to:'A4',images:[1,2]}],
@@ -7092,7 +7220,7 @@ const Movies=(()=>{
     ['correspondence','Dic6','shoes','Dic₆ / ⟨−1⟩','','Quotient by the order-2 subgroup '+m('⟨r³⟩ = ⟨−1⟩')+' to get '+m('D₃')+'.',{n:6,h:1}],
     ['correspondence','C4rtC4','shoes','C₄ ⋊ C₄','','Compare the three quotients by order-2 subgroups.',{n:12,h:5,subClasses:true,elements:true}],
     ['fraction','SA8','chop','SA₈','','Quotient by '+m('N = ⟨r⁴⟩')+', then by '+m('H/N = ⟨r²⟩/N')+'.',{n:7,h:4}],
-    ['fraction','Z6x4','nested','ℤ₆ × ℤ₄','','These subgroups are also ideals, so this example works for rings too.',{n:10,h:4}],
+    ['fraction','Z6x4','nested','ℤ₆ × ℤ₄ ↠ C₆ ↠ C₃','','Chapter 4. Group 24 elements into three blue boxes. Both subgroups are ideals, so this example works for rings too.',{n:10,h:4}],
     ['diamonds','C6xC2','diamond','C₆ × C₂','','Identify two copies of the Klein four-group lattice.',{a:4,b:5}],
     ['diamonds','Q8rtC9','diamond','Q₈ ⋊ C₉','','Explore this order-72 group with A = Q₈ and B ≅ C₆.',{a:13,b:14,types:true}],
     ['diamonds','Dic12','diamond','Dic₁₂','','Find two copies of '+m('Q₈')+', then swap '+m('A')+' and '+m('B')+' to see why normalization matters.',{a:4,b:15}],
@@ -7104,20 +7232,70 @@ const Movies=(()=>{
     ['diamonds','D5xC3','diamond','D₅ × C₃','','See how a reflection and a generator of '+m('C₃')+' combine to generate '+m('C₆')+'.',{a:5,b:8}],
     ['diamonds','C7rtC6','diamond','C₇ ⋊ C₆','','Try each of the seven complements of '+m('C₇')+' to see how they map onto '+m('C₆')+'.',{a:4,b:3}],
     ['diamonds','Dic6xC2','diamond','Dic₆ × C₂','','Match each subgroup of '+m('⟨s, c⟩')+' with its partner above '+m('⟨r²⟩')+'.',{a:4,b:17}],
-    ['diamonds','D10','diamond','D₁₀','','Find '+m('D₅')+' inside '+m('D₁₀')+' and again in the quotient by the half-turn subgroup '+m('⟨r⁵⟩')+'.',{a:2,b:10}]
+    ['diamonds','D10','diamond','D₁₀','','Find '+m('D₅')+' inside '+m('D₁₀')+' and again in the quotient by the half-turn subgroup '+m('⟨r⁵⟩')+'.',{a:2,b:10}],
+    correspondenceExample('D4',4,1,'V4','Where do the three index-2 subgroups go modulo the center?'),
+    correspondenceExample('D6',8,1,'D3','Quotient by '+m('⟨r³⟩')+' to identify opposite vertices of the hexagon.'),
+    correspondenceExample('D6',7,2,'V4','Compare the two triangle subgroups with the rotations modulo '+m('⟨r²⟩')+'.'),
+    correspondenceExample('Q16',9,2,'D4','Follow a copy of '+m('Q₈')+' to a Klein four-subgroup of '+m('D₄')+'.'),
+    correspondenceExample('Q8xC2',15,1,'C2x3','Find the seven subgroups of order two after quotienting by '+m('⟨−1⟩')+'.'),
+    correspondenceExample('DQ8',15,1,'C2x3','Quotient by '+m('⟨−I⟩')+'. Which subgroups map onto the seven planes?'),
+    correspondenceExample('D9',5,2,'D3','See how the three triangle subgroups become the three reflection subgroups.'),
+    correspondenceExample('Dic10',8,1,'D5','Quotient by '+m('⟨r⁵⟩')+'. Where do the five cyclic subgroups of order four go?'),
+    correspondenceExample('2I',74,1,'A5','Follow the five binary tetrahedral subgroups to five copies of '+m('A₄')+'.'),
+    fractionExample('C3rtC8',8,6,'Dic6','D3','Quotient by '+m('⟨b⁴⟩')+', then by the center of '+m('Dic₆')+'.'),
+    fractionExample('Dic12',16,7,'D6','V4','Quotient by the center, then by the subgroup of order three.'),
+    fractionExample('SL23',13,1,'A4','C3','Watch '+m('Q₈')+' become the Klein four-group before the second chop.'),
+    fractionExample('C8dotC4',14,13,'C4rtC4','Q8','Which of the three order-2 subgroups gives the quaternion group?'),
+    fractionExample('Q32',18,9,'D8','D4','Quotient by the center twice, or by '+m('⟨r⁴⟩')+' in one step. Follow the two oppositely oriented squares of the cube.','compare'),
+    fractionExample('2O',33,13,'S4','D3','Pass from the binary octahedral group to cube rotations, then to permutations of the three axes.'),
+    fractionExample('Q8rtC9',18,14,'SL23','A4','Start with '+m('⟨s³⟩')+', then quotient by the remaining central involution.'),
+    correspondenceExample('Q8rtC9',19,14,'V4rtC9','Follow the center of order six to the center of order three. Quotienting by this image gives '+m('A₄')+'.'),
+    ['maps','D8','lattices','D₈ → S₄','D₄',m('r ↦ (1234), f ↦ (24)')+'. Opposite vertices of the octagon become the four corners of a square. The image is a nonnormal subgroup of order eight.',{to:'S4',images:[23,20],y:23,sub:9}]
   ];
-  // Keep the same permalink in local and published galleries.
-  examples[36]=['maps','D8','lattices','D₈ → S₄','D₄',m('r ↦ (1234), f ↦ (24)')+'. Opposite vertices of the octagon become the four corners of a square. The image is a nonnormal subgroup of order eight.',{to:'S4',images:[23,20],y:23,sub:9}];
   examples[37]=['maps','A4xC2','lattices','A₄ × C₂ → D₁₂','C₆',m('a ↦ r⁴, b ↦ r⁶')+'. The two images have orders three and two. Together they generate the even rotations.',{to:'D12',images:[4,6],sub:7,y:4}];
   examples[38]=['maps','V4rtC4','lattices','C₂² ⋊ C₄ → C₄ × C₂²','C₄ × C₂',m('c ↦ a, a ↦ b')+'. The commutator subgroup disappears. The image has index two in the abelian target.',{to:'C4xV4',images:[1,4],sub:17,y:1}];
   examples[39]=['maps','D15','lattices','D₁₅ → A₅','D₅',m('r ↦ (12345), f ↦ (25)(34)')+'. Find the ten symmetries of a pentagon among the sixty even permutations. The kernel consists of three rotations.',{to:'A5',images:[1,50],sub:11,y:1}];
+  examples[40]=correspondenceExample('C9rtC3',5,1,'C3xC3','Collapse '+m('⟨r³⟩')+' and follow the four index-three subgroups to the four lines in '+m('C₃²')+'.');
+  examples[41]=fractionExample('Heis3',11,1,'C3xC3','C3','Quotient by the center '+m('⟨c⟩')+', then by the line generated by the image of '+m('a')+'.');
+  examples[42]=correspondenceExample('D3xC5',7,1,'C10','Collapse the rotations of the triangle. Where does the subgroup of order fifteen go?');
+  examples[43]=fractionExample('D4xC3',14,10,'C6xC2','C6','First collapse the half-turn, then the remaining rotations of the square.');
+  // Select the image of the first generator, and start the lattice at
+  // the kernel. Matrix examples use the stabilizer of 5 in both targets.
+  function mapExample(key,to,images,image,description,quotientPreview=false){
+    return ['maps',key,'graphs',names[key]+' → '+names[to],names[image],description,
+      {to,images,y:images[0],sub:'kernel',quotientPreview,colorCosets:quotientPreview}];
+  }
+  examples[44]=mapExample('SL23','A5',[32,59],'A4','Act on the four lines in '+m('𝔽₃²')+' and fix 5. Opposite matrices give the same even permutation.',true);
+  examples[45]=mapExample('GL23','S5',[51,44],'S4','Allow both determinants. All permutations of the four lines now occur, and 5 stays fixed.',true);
+  examples[46]=mapExample('S4','D6',[2,6],'D3','Permute the three partitions into two pairs. Find the symmetries of the inscribed triangle that preserve the two sets of alternating vertices.');
+  examples[47]=mapExample('C8dotC4','SL23',[1,4],'Q8','Collapse '+m('⟨b⁴, b²a²⟩')+' to obtain the eight quaternion units. Is the image normal in the binary tetrahedral group?');
+  examples[48]=mapExample('Heis3','C9xC3',[3,9],'C3xC3',m('a ↦ a³, b ↦ b')+'. The center disappears. Which elements of the target have cube equal to the identity?');
+  examples[49]=mapExample('D4','A4',[1,2],'V4','Compare with '+m('Q₈ → A₄')+'. Both kernels have order two. Which involutions in the image lift to reflections?');
+  examples[50]=fractionExample('C12xC2',12,8,'C6xC2','C6','Collapse '+m('⟨r⁶⟩')+', then the image of '+m('⟨r³⟩')+'. Both rows of the prism run in the same direction.','compare');
+  examples[51]=fractionExample('D12',20,12,'D6','D3','Use the same powers of '+m('r')+' as in the direct product. Why does the bottom row of the prism reverse direction?','compare');
+  examples[52]=fractionExample('Z6x4',12,10,'C12','C6','Start with '+m('⟨30⟩')+' and then collapse the image of '+m('⟨30,02⟩')+'. How do the same 24 elements fill six blue boxes?','compare');
+  examples[53]=correspondenceExample('C4xC4',12,5,'C4xC2','Compare the three order-two kernels. Does changing the kernel change the isomorphism type of the quotient?');
+  examples[54]=correspondenceExample('C8xC2',7,4,'C4xC2','Follow the two complements of '+m('⟨r⟩')+'. Are they both normal?');
+  examples[55]=correspondenceExample('SA8',7,4,'C4xC2','The action sends '+m('r')+' to '+m('r⁵')+'. What happens to the two conjugate complements after projection?');
+  examples[56]=correspondenceExample('C9xC3',5,1,'C3xC3','Compare the four lines in the quotient with those for the nonabelian group '+m('C₉ ⋊ C₃')+'.');
+  examples[57]=correspondenceExample('Heis3',11,1,'C3xC3','Lift each line in the quotient. Why is none of the four preimages cyclic?');
+  examples[58]=correspondenceExample('Q8',4,1,'V4','Lift the three subgroups of order two. How many of the preimages are cyclic?');
+  examples[59]=correspondenceExample('A4xC2',21,2,'A4','The Klein four-group lifts to '+m('C₂³')+'. Find a complement to the central factor.');
+  examples[60]=correspondenceExample('SL23',13,1,'A4','Lift the normal Klein four-group to '+m('Q₈')+'. Can the central involution have a complement?');
+  for(const [i,key] of ['C8xC4','C8rt5C4','C16xC4','C16rt5C4','C16rt9C4','C9xC9','C9rt4C9'].entries()){
+    const [n,h,target]=i<2?[18,8,'C4xC4']:i<5?[25,18,i===3?'C8rt5C4':'C8xC4']:[18,17,'C9xC3'];
+    const k=[1,5,1,5,9,1,4][i];
+    const action=k===1?'The two factors commute.':m('bab⁻¹ = a'+(k===5?'⁵':k===9?'⁹':'⁴'))+'.';
+    examples[61+i]=correspondenceExample(key,n,h,target,action+' Collapse '+m(i<2?'⟨a⁴⟩':i<5?'⟨a⁸⟩':'⟨a³⟩')+'. Which part of the action survives?');
+  }
   const defaults={maps:0,correspondence:3,fraction:5,diamonds:8};
   const states={};
   let s,ctx,notice='',animation=null;
   const dialog=$('dialog');
   function preset(index){
     const [tab,key,view,,,,data]=examples[index];
-    return {start:index,tab,key,view,types:false,pick:'a',y:1,sub:1,tsub:0,classId:0,block:0,...data,images:data.images?.slice()};
+    const sub=data.sub==='kernel'?hom(group(key),group(data.to),data.images).N.id:data.sub??1;
+    return {start:index,tab,key,view,types:false,pick:'a',y:1,tsub:0,classId:0,block:0,...data,sub,images:data.images?.slice()};
   }
   function initMap(){
     const G=group(s.key),H=group(s.to);
@@ -7395,7 +7573,13 @@ const Movies=(()=>{
     dialog.scrollTop=0;
   }
   function exampleIds(tab){
-    return examples.flatMap(([key],i)=>key===tab?[i]:[]);
+    const ids=examples.flatMap(([key],i)=>key===tab?[i]:[]);
+    // Preserve the two starter slots and interleave shoebox and lattice icons.
+    if(tab==='fraction'){
+      const order=[5,6,28,29,50,30,31,51,33,34,32,41,43,52];
+      return order.concat(ids.filter(i=>!order.includes(i)));
+    }
+    return ids;
   }
   function exampleContent(i){
     const [,key,,name,badgeText,description]=examples[i];
@@ -7716,6 +7900,7 @@ const Movies=(()=>{
     let next;
     if(kind==='example'&&/^\d+$/.test(id)&&examples[+id])next=preset(+id);
     if(kind==='theorem'&&valid)next=states[id]||preset(defaults[id]);
+    if(kind==='examples'&&valid)next=preset(defaults[id]);
     const N=kind==='group'&&Object.hasOwn(names,key)&&/^\d+$/.test(kernel)?group(key).subs[+kernel]:null;
     if(id==='maps'&&N?.normal){
       next={...preset(defaults.maps),key,...Algebra.projection(group(key),N),sub:N.id,direction:'forward'};
@@ -7753,7 +7938,7 @@ const Movies=(()=>{
     $('tools').innerHTML=next?'<a href="#home" class="back-home">'+icon('home')+'Home</a>'+
       button('examples',icon('book')+'Examples','outline')+button('guide',icon('help')+'How to use','quiet'):'';
     s=next;
-    if(s)render(false);
+    if(s){render(false);if(kind==='examples')showExamples()}
     else home();
     window.scrollTo(0,0);
   }

@@ -41,6 +41,10 @@
     fraction:[['chop','Subgroup lattices','lattices'],['nested','Nested shoeboxes','fraction'],['compare','Cayley graphs','graphs']]
   };
   // Append presets to keep published #example links stable.
+  const correspondenceExample=(key,n,h,target,description)=>
+    ['correspondence',key,'shoes',names[key]+' ↠ '+names[target],'',description,{n,h,fit:key==='2I'}];
+  const fractionExample=(key,n,h,via,target,description,view='chop')=>
+    ['fraction',key,view,[key,via,target].map(k=>names[k]).join(' ↠ '),'',description,{n,h}];
   const examples=[
     ['maps','Q8','graphs','Q₈ → V₄','','Collapse pairs of opposite quaternions.',{to:'V4',images:[1,2]}],
     ['maps','Q8','lattices','Q₈ → A₄','','Embed the quotient by the kernel into the image.',{to:'A4',images:[1,2]}],
@@ -48,7 +52,7 @@
     ['correspondence','Dic6','shoes','Dic₆ / ⟨−1⟩','','Quotient by the order-2 subgroup '+m('⟨r³⟩ = ⟨−1⟩')+' to get '+m('D₃')+'.',{n:6,h:1}],
     ['correspondence','C4rtC4','shoes','C₄ ⋊ C₄','','Compare the three quotients by order-2 subgroups.',{n:12,h:5,subClasses:true,elements:true}],
     ['fraction','SA8','chop','SA₈','','Quotient by '+m('N = ⟨r⁴⟩')+', then by '+m('H/N = ⟨r²⟩/N')+'.',{n:7,h:4}],
-    ['fraction','Z6x4','nested','ℤ₆ × ℤ₄','','These subgroups are also ideals, so this example works for rings too.',{n:10,h:4}],
+    ['fraction','Z6x4','nested','ℤ₆ × ℤ₄ ↠ C₆ ↠ C₃','','Chapter 4. Group 24 elements into three blue boxes. Both subgroups are ideals, so this example works for rings too.',{n:10,h:4}],
     ['diamonds','C6xC2','diamond','C₆ × C₂','','Identify two copies of the Klein four-group lattice.',{a:4,b:5}],
     ['diamonds','Q8rtC9','diamond','Q₈ ⋊ C₉','','Explore this order-72 group with A = Q₈ and B ≅ C₆.',{a:13,b:14,types:true}],
     ['diamonds','Dic12','diamond','Dic₁₂','','Find two copies of '+m('Q₈')+', then swap '+m('A')+' and '+m('B')+' to see why normalization matters.',{a:4,b:15}],
@@ -60,20 +64,70 @@
     ['diamonds','D5xC3','diamond','D₅ × C₃','','See how a reflection and a generator of '+m('C₃')+' combine to generate '+m('C₆')+'.',{a:5,b:8}],
     ['diamonds','C7rtC6','diamond','C₇ ⋊ C₆','','Try each of the seven complements of '+m('C₇')+' to see how they map onto '+m('C₆')+'.',{a:4,b:3}],
     ['diamonds','Dic6xC2','diamond','Dic₆ × C₂','','Match each subgroup of '+m('⟨s, c⟩')+' with its partner above '+m('⟨r²⟩')+'.',{a:4,b:17}],
-    ['diamonds','D10','diamond','D₁₀','','Find '+m('D₅')+' inside '+m('D₁₀')+' and again in the quotient by the half-turn subgroup '+m('⟨r⁵⟩')+'.',{a:2,b:10}]
+    ['diamonds','D10','diamond','D₁₀','','Find '+m('D₅')+' inside '+m('D₁₀')+' and again in the quotient by the half-turn subgroup '+m('⟨r⁵⟩')+'.',{a:2,b:10}],
+    correspondenceExample('D4',4,1,'V4','Where do the three index-2 subgroups go modulo the center?'),
+    correspondenceExample('D6',8,1,'D3','Quotient by '+m('⟨r³⟩')+' to identify opposite vertices of the hexagon.'),
+    correspondenceExample('D6',7,2,'V4','Compare the two triangle subgroups with the rotations modulo '+m('⟨r²⟩')+'.'),
+    correspondenceExample('Q16',9,2,'D4','Follow a copy of '+m('Q₈')+' to a Klein four-subgroup of '+m('D₄')+'.'),
+    correspondenceExample('Q8xC2',15,1,'C2x3','Find the seven subgroups of order two after quotienting by '+m('⟨−1⟩')+'.'),
+    correspondenceExample('DQ8',15,1,'C2x3','Quotient by '+m('⟨−I⟩')+'. Which subgroups map onto the seven planes?'),
+    correspondenceExample('D9',5,2,'D3','See how the three triangle subgroups become the three reflection subgroups.'),
+    correspondenceExample('Dic10',8,1,'D5','Quotient by '+m('⟨r⁵⟩')+'. Where do the five cyclic subgroups of order four go?'),
+    correspondenceExample('2I',74,1,'A5','Follow the five binary tetrahedral subgroups to five copies of '+m('A₄')+'.'),
+    fractionExample('C3rtC8',8,6,'Dic6','D3','Quotient by '+m('⟨b⁴⟩')+', then by the center of '+m('Dic₆')+'.'),
+    fractionExample('Dic12',16,7,'D6','V4','Quotient by the center, then by the subgroup of order three.'),
+    fractionExample('SL23',13,1,'A4','C3','Watch '+m('Q₈')+' become the Klein four-group before the second chop.'),
+    fractionExample('C8dotC4',14,13,'C4rtC4','Q8','Which of the three order-2 subgroups gives the quaternion group?'),
+    fractionExample('Q32',18,9,'D8','D4','Quotient by the center twice, or by '+m('⟨r⁴⟩')+' in one step. Follow the two oppositely oriented squares of the cube.','compare'),
+    fractionExample('2O',33,13,'S4','D3','Pass from the binary octahedral group to cube rotations, then to permutations of the three axes.'),
+    fractionExample('Q8rtC9',18,14,'SL23','A4','Start with '+m('⟨s³⟩')+', then quotient by the remaining central involution.'),
+    correspondenceExample('Q8rtC9',19,14,'V4rtC9','Follow the center of order six to the center of order three. Quotienting by this image gives '+m('A₄')+'.'),
+    ['maps','D8','lattices','D₈ → S₄','D₄',m('r ↦ (1234), f ↦ (24)')+'. Opposite vertices of the octagon become the four corners of a square. The image is a nonnormal subgroup of order eight.',{to:'S4',images:[23,20],y:23,sub:9}]
   ];
-  // Keep the same permalink in local and published galleries.
-  examples[36]=['maps','D8','lattices','D₈ → S₄','D₄',m('r ↦ (1234), f ↦ (24)')+'. Opposite vertices of the octagon become the four corners of a square. The image is a nonnormal subgroup of order eight.',{to:'S4',images:[23,20],y:23,sub:9}];
   examples[37]=['maps','A4xC2','lattices','A₄ × C₂ → D₁₂','C₆',m('a ↦ r⁴, b ↦ r⁶')+'. The two images have orders three and two. Together they generate the even rotations.',{to:'D12',images:[4,6],sub:7,y:4}];
   examples[38]=['maps','V4rtC4','lattices','C₂² ⋊ C₄ → C₄ × C₂²','C₄ × C₂',m('c ↦ a, a ↦ b')+'. The commutator subgroup disappears. The image has index two in the abelian target.',{to:'C4xV4',images:[1,4],sub:17,y:1}];
   examples[39]=['maps','D15','lattices','D₁₅ → A₅','D₅',m('r ↦ (12345), f ↦ (25)(34)')+'. Find the ten symmetries of a pentagon among the sixty even permutations. The kernel consists of three rotations.',{to:'A5',images:[1,50],sub:11,y:1}];
+  examples[40]=correspondenceExample('C9rtC3',5,1,'C3xC3','Collapse '+m('⟨r³⟩')+' and follow the four index-three subgroups to the four lines in '+m('C₃²')+'.');
+  examples[41]=fractionExample('Heis3',11,1,'C3xC3','C3','Quotient by the center '+m('⟨c⟩')+', then by the line generated by the image of '+m('a')+'.');
+  examples[42]=correspondenceExample('D3xC5',7,1,'C10','Collapse the rotations of the triangle. Where does the subgroup of order fifteen go?');
+  examples[43]=fractionExample('D4xC3',14,10,'C6xC2','C6','First collapse the half-turn, then the remaining rotations of the square.');
+  // Select the image of the first generator, and start the lattice at
+  // the kernel. Matrix examples use the stabilizer of 5 in both targets.
+  function mapExample(key,to,images,image,description,quotientPreview=false){
+    return ['maps',key,'graphs',names[key]+' → '+names[to],names[image],description,
+      {to,images,y:images[0],sub:'kernel',quotientPreview,colorCosets:quotientPreview}];
+  }
+  examples[44]=mapExample('SL23','A5',[32,59],'A4','Act on the four lines in '+m('𝔽₃²')+' and fix 5. Opposite matrices give the same even permutation.',true);
+  examples[45]=mapExample('GL23','S5',[51,44],'S4','Allow both determinants. All permutations of the four lines now occur, and 5 stays fixed.',true);
+  examples[46]=mapExample('S4','D6',[2,6],'D3','Permute the three partitions into two pairs. Find the symmetries of the inscribed triangle that preserve the two sets of alternating vertices.');
+  examples[47]=mapExample('C8dotC4','SL23',[1,4],'Q8','Collapse '+m('⟨b⁴, b²a²⟩')+' to obtain the eight quaternion units. Is the image normal in the binary tetrahedral group?');
+  examples[48]=mapExample('Heis3','C9xC3',[3,9],'C3xC3',m('a ↦ a³, b ↦ b')+'. The center disappears. Which elements of the target have cube equal to the identity?');
+  examples[49]=mapExample('D4','A4',[1,2],'V4','Compare with '+m('Q₈ → A₄')+'. Both kernels have order two. Which involutions in the image lift to reflections?');
+  examples[50]=fractionExample('C12xC2',12,8,'C6xC2','C6','Collapse '+m('⟨r⁶⟩')+', then the image of '+m('⟨r³⟩')+'. Both rows of the prism run in the same direction.','compare');
+  examples[51]=fractionExample('D12',20,12,'D6','D3','Use the same powers of '+m('r')+' as in the direct product. Why does the bottom row of the prism reverse direction?','compare');
+  examples[52]=fractionExample('Z6x4',12,10,'C12','C6','Start with '+m('⟨30⟩')+' and then collapse the image of '+m('⟨30,02⟩')+'. How do the same 24 elements fill six blue boxes?','compare');
+  examples[53]=correspondenceExample('C4xC4',12,5,'C4xC2','Compare the three order-two kernels. Does changing the kernel change the isomorphism type of the quotient?');
+  examples[54]=correspondenceExample('C8xC2',7,4,'C4xC2','Follow the two complements of '+m('⟨r⟩')+'. Are they both normal?');
+  examples[55]=correspondenceExample('SA8',7,4,'C4xC2','The action sends '+m('r')+' to '+m('r⁵')+'. What happens to the two conjugate complements after projection?');
+  examples[56]=correspondenceExample('C9xC3',5,1,'C3xC3','Compare the four lines in the quotient with those for the nonabelian group '+m('C₉ ⋊ C₃')+'.');
+  examples[57]=correspondenceExample('Heis3',11,1,'C3xC3','Lift each line in the quotient. Why is none of the four preimages cyclic?');
+  examples[58]=correspondenceExample('Q8',4,1,'V4','Lift the three subgroups of order two. How many of the preimages are cyclic?');
+  examples[59]=correspondenceExample('A4xC2',21,2,'A4','The Klein four-group lifts to '+m('C₂³')+'. Find a complement to the central factor.');
+  examples[60]=correspondenceExample('SL23',13,1,'A4','Lift the normal Klein four-group to '+m('Q₈')+'. Can the central involution have a complement?');
+  for(const [i,key] of ['C8xC4','C8rt5C4','C16xC4','C16rt5C4','C16rt9C4','C9xC9','C9rt4C9'].entries()){
+    const [n,h,target]=i<2?[18,8,'C4xC4']:i<5?[25,18,i===3?'C8rt5C4':'C8xC4']:[18,17,'C9xC3'];
+    const k=[1,5,1,5,9,1,4][i];
+    const action=k===1?'The two factors commute.':m('bab⁻¹ = a'+(k===5?'⁵':k===9?'⁹':'⁴'))+'.';
+    examples[61+i]=correspondenceExample(key,n,h,target,action+' Collapse '+m(i<2?'⟨a⁴⟩':i<5?'⟨a⁸⟩':'⟨a³⟩')+'. Which part of the action survives?');
+  }
   const defaults={maps:0,correspondence:3,fraction:5,diamonds:8};
   const states={};
   let s,ctx,notice='',animation=null;
   const dialog=$('dialog');
   function preset(index){
     const [tab,key,view,,,,data]=examples[index];
-    return {start:index,tab,key,view,types:false,pick:'a',y:1,sub:1,tsub:0,classId:0,block:0,...data,images:data.images?.slice()};
+    const sub=data.sub==='kernel'?hom(group(key),group(data.to),data.images).N.id:data.sub??1;
+    return {start:index,tab,key,view,types:false,pick:'a',y:1,tsub:0,classId:0,block:0,...data,sub,images:data.images?.slice()};
   }
   function initMap(){
     const G=group(s.key),H=group(s.to);
@@ -351,7 +405,13 @@
     dialog.scrollTop=0;
   }
   function exampleIds(tab){
-    return examples.flatMap(([key],i)=>key===tab?[i]:[]);
+    const ids=examples.flatMap(([key],i)=>key===tab?[i]:[]);
+    // Preserve the two starter slots and interleave shoebox and lattice icons.
+    if(tab==='fraction'){
+      const order=[5,6,28,29,50,30,31,51,33,34,32,41,43,52];
+      return order.concat(ids.filter(i=>!order.includes(i)));
+    }
+    return ids;
   }
   function exampleContent(i){
     const [,key,,name,badgeText,description]=examples[i];
@@ -672,6 +732,7 @@
     let next;
     if(kind==='example'&&/^\d+$/.test(id)&&examples[+id])next=preset(+id);
     if(kind==='theorem'&&valid)next=states[id]||preset(defaults[id]);
+    if(kind==='examples'&&valid)next=preset(defaults[id]);
     const N=kind==='group'&&Object.hasOwn(names,key)&&/^\d+$/.test(kernel)?group(key).subs[+kernel]:null;
     if(id==='maps'&&N?.normal){
       next={...preset(defaults.maps),key,...Algebra.projection(group(key),N),sub:N.id,direction:'forward'};
@@ -709,7 +770,7 @@
     $('tools').innerHTML=next?'<a href="#home" class="back-home">'+icon('home')+'Home</a>'+
       button('examples',icon('book')+'Examples','outline')+button('guide',icon('help')+'How to use','quiet'):'';
     s=next;
-    if(s)render(false);
+    if(s){render(false);if(kind==='examples')showExamples()}
     else home();
     window.scrollTo(0,0);
   }

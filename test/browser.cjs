@@ -18,7 +18,7 @@ const {resolve}=require('node:path');
       await action('examples');
       assert.equal(await count('details.gallery[open]'),1);
       assert.ok((await page.locator('details.gallery[open] summary').innerText()).startsWith(active));
-      assert.equal(await count('.gallery .example .preview'),22);
+      assert.equal(await count('.gallery .example .preview'),67);
       const section=page.locator('details.gallery:has([data-do="example:'+i+'"])');
       if(!await section.evaluate(d=>d.open))await section.locator('summary').click();
       await action('example:'+i);
@@ -67,6 +67,8 @@ const {resolve}=require('node:path');
       assert.match(await page.locator('.starters em').last().innerText(),/isomorphic subquotients\./);
       assert.equal(await count('.starter[href="#example/5"] .preview rect'),12);
       assert.equal(await count('.starter[href="#example/5"] .preview circle'),16);
+      assert.equal(await count('.starter[href="#example/6"] .preview rect'),9);
+      assert.equal(await count('.starter[href="#example/6"] .preview circle'),24);
       assert.equal(await count('.starter[href="#example/3"] circle[stroke="#bacbd1"]'),2);
       assert.equal(await count('.starter[href="#example/3"] line[stroke="#cdd8dd"]'),3);
       const kernels=await page.locator('.starter[href="#example/4"] circle:not([fill="white"])').evaluateAll(nodes=>
@@ -372,6 +374,8 @@ const {resolve}=require('node:path');
       await select('group','Q8rtC9');assert.equal(await count('.box-graph'),2);
       await action('view:nested');assert.equal(await count('.cayley'),3);
       assert.equal(await count('[data-hit^="raw:"]'),72);
+      assert.equal(await count('[data-hit^="mid:"] circle.face'),24);
+      await select('n',19);
       assert.equal(await count('[data-hit^="mid:"] circle.face'),36);
       await action('view:chop');assert.equal(await count('.lattice'),4);
       await action('movie');await action('seek:0.42');
@@ -479,10 +483,53 @@ const {resolve}=require('node:path');
       await example(8);assert.equal(await count('.lattice .node'),21);
       await action('types');await action('zoom');await hit('pick:14','dialog');
       await action('close');assert.equal(await page.inputValue('#a'),'14');
+      // Check the actual kernels behind the new example titles. For the
+      // second chop H must also be normal in the original group.
+      const chains=[
+        ['D4','V4'],['D6','D3'],['D6','V4'],['Q16','D4'],['Q8xC2','C2x3'],
+        ['DQ8','C2x3'],['D9','D3'],['Dic10','D5'],['2I','A5'],
+        ['C3rtC8','Dic6','D3'],['Dic12','D6','V4'],['SL23','A4','C3'],
+        ['C8dotC4','C4rtC4','Q8'],['Q32','D8','D4'],['2O','S4','D3'],
+        ['Q8rtC9','SL23','A4'],['Q8rtC9','V4rtC9']
+      ];
+      const ids=Array.from({length:19+chains.length},(_,i)=>i).filter(i=>i!==2);
       for(const W of [390,810,1360]){
         await page.setViewportSize({width:W,height:840});
-        for(const i of [0,1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,36]){await example(i);await width(W+' example '+i)}
+        for(const i of ids){
+          await example(i);await width(W+' example '+i);
+          if(W!==1360||i<19)continue;
+          if(i===32){
+            assert.equal(await count('.box-graph .node'),16);
+            await action('view:chop');
+          }
+          assert.ok(await page.evaluate(([key,first,last])=>{
+            const G=Algebra.group(document.querySelector('#group').value);
+            const selected=id=>G.subs[document.querySelector('#'+id).value];
+            const n=selected('n'),h=selected('h'),Q=Algebra.quotient(G,n);
+            const panels=[...document.querySelectorAll('#stage .lattice')];
+            if(G.key!==key||Q.type!==Algebra.group(first).type||!Q.interval.includes(h))return false;
+            if(!last)return panels.length===3&&panels[1].querySelectorAll('.node').length===Q.interval.length;
+            return panels.length===4&&h.normal&&Algebra.fraction(G,n,h).R.type===Algebra.group(last).type;
+          },chains[i-19]),'quotients for example '+i);
+          if(i===27){
+            assert.equal(await count('.boxes .overview-dot:visible'),76+59+59);
+            await action('fit');assert.equal(await count('.lattice-scroll'),3);
+            await action('fit');await action('zoom');assert.ok(await count('dialog .lattice text:visible')>0);
+            await action('close');
+          }
+        }
       }
+      // The Fraction menu works as a deep link and in the offline file.
+      const route=async hash=>{
+        await page.evaluate(h=>{location.hash=h},hash);
+        await page.waitForFunction(h=>location.hash===h,hash);
+      };
+      await route('#examples/fraction');
+      await page.waitForSelector('dialog[open] .gallery[open] [data-do="example:50"]');
+      for(const [i,n] of [[6,24],[32,32],[50,24],[51,24],[52,24]]){
+        assert.equal(await count('[data-do="example:'+i+'"] .preview circle'),n);
+      }
+      await action('close');
       assert.deepEqual(errors,[]);
       console.log(file+' passed interactive checks');
     }

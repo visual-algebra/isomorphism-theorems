@@ -2,9 +2,11 @@
 
 Open [index.html](index.html) in a browser. The [single-file edition](dist/Isomorphism%20theorems.html) can be copied on its own. Both editions work offline.
 
-The main page groups eight examples by theorem. Select a theorem heading to open its first example, or choose a theorem and group in the directory below. **Home** returns to the directory. **Examples** opens the Chapter 4 examples. **How to use** explains the current theorem. The circular arrow restores the starting example for the current tab. A magnifying glass enlarges an individual diagram and keeps its nodes interactive.
+The main page groups eight examples by theorem. Select a theorem heading to open its first example, or choose a theorem and group in the directory below. **Home** returns to the directory. **Examples** opens the examples grouped by theorem. **How to use** explains the current theorem. The circular arrow restores the starting example for the current tab. A magnifying glass enlarges an individual diagram and keeps its nodes interactive.
 
-The directory offers all 124 groups from Small Groups and the two additive presentations ℤ₂ × ℤ₆ and ℤ₆ × ℤ₄. Every group is available for all four theorems. Wide lattices open in a scrollable view. Use **Fit lattice** to see the whole diagram. Hover over a subgroup or focus it with the keyboard to trace its immediate connections.
+The directory offers all 124 groups from Small Groups, six additional split extensions of orders 32, 64 and 81, and the two additive presentations ℤ₂ × ℤ₆ and ℤ₆ × ℤ₄. Every group is available for all four theorems. Wide lattices open in a scrollable view. Use **Fit lattice** to see the whole diagram. Hover over a subgroup or focus it with the keyboard to trace its immediate connections.
+
+The [Fraction menu](index.html#examples/fraction) includes the [Chapter 4 example](index.html#example/6), [a second chain in the same group](index.html#example/52), two triangular prisms for [C₁₂ × C₂](index.html#example/50) and [D₁₂](index.html#example/51), and the [Q₃₂ cube](index.html#example/32).
 
 ## Saving an animation
 
@@ -39,6 +41,8 @@ Choose C₄ ⋊ C₄ in **Examples**. Compare the three normal subgroups of orde
 Use **Subgroup lattices** for the SA₈ chain ⟨r⁴⟩ ≤ ⟨r²⟩ ≤ G. Select any subgroup and follow it across the diagrams. **Animate chopping** severs the edges crossing each interval boundary and drops the discarded subgroups. Pause at G/N to inspect the second chop. **Show group types** relabels the nodes by isomorphism type.
 
 In **Nested shoeboxes**, select a red box or a vertex and follow its blue box. **Cayley graphs** shows the same elements grouped into vertices of two Cayley graphs. The ℤ₆ × ℤ₄ example uses two-digit coordinates, with N = ⟨30,02⟩ and H = ⟨30,01⟩.
+
+Compare the two paths from Q₈ ⋊ C₉ to A₄ in **Examples**. Fraction starts with ⟨s³⟩ and goes through [SL₂(ℤ₃)](index.html#example/34). Correspondence starts with ⟨−1⟩ and shows how the full center maps to the center of [V₄ ⋊ C₉](index.html#example/35).
 
 ### Diamond theorem
 

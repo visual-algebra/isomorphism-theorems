@@ -7,7 +7,16 @@ const Algebra = (() => {
   const {Algebra:source,Catalogue,Diagrams,groupGeometry,smallType}=
     typeof module==='undefined'?SmallGroups:require('./layouts');
   const large='Q8rtC9';
+  // Additional split extensions used by the lattice comparisons. The
+  // action is part of the key and type, since the factors alone do not
+  // distinguish the two nontrivial actions of C₄ on C₁₆.
+  const products=[
+    ['C8rt5C4',8,4,5],['C16xC4',16,4,1],['C16rt5C4',16,4,5],
+    ['C16rt9C4',16,4,9],['C9xC9',9,9,1],['C9rt4C9',9,9,4]
+  ].map(([key,n,m,k])=>({key,n,m,k,size:n*m,
+    type:k!==1?'C_'+n+' ⋊_'+k+' C_'+m:n===m?'C_'+n+'^2':'C_'+n+' × C_'+m}));
   const entries=[
+    ...products,
     ...Catalogue.entries,
     ...[3,4,5,6].map(n=>({key:'D'+n,type:'D_'+n,size:2*n})),
     {key:'Q8',type:'Q_8',size:8},{key:'Dic6',type:'Dic_6',size:12},
@@ -20,13 +29,15 @@ const Algebra = (() => {
   // These are the initial graph and lattice settings of Small Groups.
   function definition(key){
     const base=({Z2x6:'C6xC2',Z6x4:'C12xC2'})[key]||key;
-    const A=(base==='Q8'?source.dicyclic(4):base==='Dic6'?source.dicyclic(6):
+    const product=products.find(e=>e.key===base);
+    const A=(product?splitProduct(product):base==='Q8'?source.dicyclic(4):base==='Dic6'?source.dicyclic(6):
       /^D[3-6]$/.test(base)?source.dihedral(+base[1]):Catalogue.create(base)).withAction('right');
     const d=Diagrams.forGroup(A);
     const settings={zoom:A.size>=32&&A.subgroups.length>=36||['C2x4','D3xV4'].includes(base),layout:'auto',mode:'elements',notation:A.defaultNotation,atTip:true,headSize:'Medium',
       latticeLayout:groupGeometry.latticeLayouts(base)[0],index:true,order:true,
       types:['S5','A5xC2','2I','A5','GL23','C7rtC6'].includes(base),
       gens:base==='DQ16'?A.alternate:A.graphGens||A.gens};
+    if(product)settings.layout=product.k===1?'layers':'alignB';
     let map=A.elements,label=i=>d.plain(d.word(map[i],settings.notation));
     // Preserve the chapter's element indices in the hand-picked examples.
     if(key==='V4')map=[0,2,1,3];
@@ -61,7 +72,7 @@ const Algebra = (() => {
     for(const x of el)if(!classes.some(c=>c.includes(x)))classes.push(sorted(el.map(g=>conj(g,x))));
     return {...props,size,gens,label,el,mul:product,closure,inverse,order,conj,classes};
   }
-  function enumerate(G){
+  function subgroupSets(G){
     const index=new Map([['0',{members:[0],gens:[]}]]);
     for(const S of index.values())for(const x of G.el){
       if(S.members.includes(x))continue;
@@ -69,7 +80,10 @@ const Algebra = (() => {
       if(!index.has(members.join()))index.set(members.join(),{members,gens});
     }
     const subs=[...index.values()].sort((A,B)=>B.members.length-A.members.length);
-    const find=xs=>index.get(sorted(xs).join());
+    return {subs,find:xs=>index.get(sorted(xs).join())};
+  }
+  function enumerate(G){
+    const {subs,find}=subgroupSets(G);
     const gen=gs=>find(G.closure(gs));
     const whole=subs[0],one=subs.at(-1);
     whole.gens=G.gens;
@@ -114,7 +128,47 @@ const Algebra = (() => {
   function normalizer(G,H){
     return G.find(G.el.filter(g=>H.gens.every(h=>H.members.includes(G.conj(g,h)))));
   }
-  const classify=Q=>smallType(Q.el,i=>Q.order[i],(i,j)=>Q.mul(i,j)===Q.mul(j,i),i=>Q.mul(i,i));
+  // The only new proper sections beyond smallType are of order 27
+  // or 32. In these products they have rank at most two. The exponent
+  // distinguishes the two possible factor sizes at order 32.
+  function classify(Q,xs=Q.el){
+    const order=i=>Q.order[i],commute=(i,j)=>Q.mul(i,j)===Q.mul(j,i);
+    if(xs.length===27||xs.length===32){
+      const exponent=Math.max(...xs.map(order));
+      const abelian=xs.every(i=>xs.every(j=>commute(i,j)));
+      if(exponent===xs.length)return 'C_'+exponent;
+      if(xs.length===27)return abelian?'C_9 × C_3':'C_9 ⋊ C_3';
+      if(exponent===16)return abelian?'C_16 × C_2':'SA_16';
+      return abelian?'C_8 × C_4':'C_8 ⋊_5 C_4';
+    }
+    return smallType(xs,order,commute,i=>Q.mul(i,i));
+  }
+  function splitProduct({key,n,m,k,size,type}){
+    // Encode aⁱbʲ by i + nj. Multiplication uses b a b⁻¹ = aᵏ.
+    const gens=[1,n],powers=range(m).map(j=>k**j%n);
+    const mul=(x,y)=>(x%n+powers[Math.floor(x/n)]*(y%n))%n+
+      n*((Math.floor(x/n)+Math.floor(y/n))%m);
+    const power=(c,i)=>!i?'':i===1?c:c+'^'+i;
+    const word=x=>power('a',x%n)+power('b',Math.floor(x/n))||'1';
+    const G=structure({size,mul,gens,word});
+    // Keep siblings and their conjugates together, in the same order
+    // for every action. The IDs are the breadth-first subgroup indices.
+    const rows={
+      32:[0,1,3,2, 4,7,5,6,8,9,10, 11,16,17,12,14,13,15, 18,19,20,21],
+      64:[0,1,3,2, 4,7,5,6,8,10,9, 11,14,15,12,13,16,17,
+        18,23,24,19,21,20,22, 25,26,27,28],
+      81:[0,1,2,3,4, 5,15,16,6,9,12,17,7,10,13,8,11,14, 18,19,20,21,22]
+    };
+    const {subs}=subgroupSets(G);
+    const levels=rows[size].map(i=>{
+      const {members,gens:gs}=subs[i];
+      if(members.length===size)return ['G',gens,type];
+      const id=!gs.length?'e':'h'+i;
+      return [id,gs,classify(G,members)];
+    });
+    return source.finiteGroup({key,size,n:size/2,type,gens,mul,word,levels,
+      custom:true,geometry:'grid',notation:{ab:'Products'}});
+  }
   const type=Q=>Diagrams.plain(Q.type||classify(Q));
   function quotient(G,N,symbol='N',U=G.whole){
     if(!subset(N,U)||!normalizes(G,U,N))throw Error('The denominator must be normal in the numerator');

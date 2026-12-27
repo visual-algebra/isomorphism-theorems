@@ -19,7 +19,7 @@ const Draw=(()=>{
   const ctx=document.createElement('canvas').getContext('2d');
   const scripts='₀₁₂₃₄₅₆₇₈₉⁰¹²³⁴⁵⁶⁷⁸⁹⁻';
   function parts(str){
-    return String(str).split(/([₀-₉]+|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+|Dic|SA|SL|DQ|2[OI]|Ker|Im|[A-Za-zφιπ])/).filter(Boolean).map(s=>{
+    return String(str).split(/([₀-₉]+|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+|Heis|Dic|SA|SL|GL|DQ|2[OI]|Ker|Im|[A-Za-zφιπ])/).filter(Boolean).map(s=>{
       const i=scripts.indexOf(s[0]);
       if(i>=0)return [Array.from(s,c=>c==='⁻'?'−':scripts.indexOf(c)%10).join(''),i<10?'sub':'sup'];
       return [s,/^[a-zA-Zφιπ]$/.test(s)?'mi':''];
@@ -425,10 +425,11 @@ const Draw=(()=>{
   function boxedGraph(G,F,twice,selected,title){
     const {Q,R,double,toR,blocks}=F;
     const gs=G.gens.map((g,i)=>[R.of[g],genColor(G,i)]);
-    const raw=reference(R).pts;
+    const sites=boxLayout(G,F);
+    const raw=sites?.pts||reference(R).pts;
     const count=blocks[0].length,per=Q.sets[0].length;
     const innerCols=per===4?2:Math.min(per,4),innerRows=Math.ceil(per/innerCols);
-    const cols=Math.min(count,Math.ceil(Math.sqrt(count/innerCols)));
+    const cols=sites?.triangle?2:Math.min(count,Math.ceil(Math.sqrt(count/innerCols)));
     const rows=Math.ceil(count/cols);
     const cell=Math.max(32,...G.el.map(x=>width(G.label(x),20)+10));
     const bw=Math.max(cols*(innerCols*cell+10)+10,124);
@@ -440,8 +441,9 @@ const Draw=(()=>{
     const distance=Math.min(...raw.flatMap(([x,y],i)=>raw.slice(i+1).map(([u,v])=>Math.hypot(x-u,y-v))));
     const centered=centerTitle(G,R);
     const unit=(centered?Math.max(labelWidth+68,bh+86):Math.hypot(labelWidth,bh+72)+24)/distance;
-    const W=(Math.max(...xs)-Math.min(...xs))*unit+labelWidth+26,H=(Math.max(...ys)-Math.min(...ys))*unit+bh+88;
-    const pts=raw.map(([x,y])=>[(x-Math.min(...xs))*unit+labelWidth/2+13,(y-Math.min(...ys))*unit+bh/2+44]);
+    const margin=sites?.prism?104:44;
+    const W=(Math.max(...xs)-Math.min(...xs))*unit+labelWidth+26,H=(Math.max(...ys)-Math.min(...ys))*unit+bh+2*margin;
+    const pts=raw.map(([x,y])=>[(x-Math.min(...xs))*unit+labelWidth/2+13,(y-Math.min(...ys))*unit+bh/2+margin]);
     let edges='',nodes='';
     const links=[];
     const seen=new Set();
@@ -453,6 +455,15 @@ const Draw=(()=>{
         const j=R.mul(z,g);
         if(!directed&&j<z)continue;
         const [x,y]=pts[z],[u,v]=pts[j];
+        // Put return edges outside the prism, including when the lower
+        // cycle runs backwards. Midpoint heads clear the rectangular boxes.
+        if(sites){
+          const dx=u-x,dy=v-y,len=Math.hypot(dx,dy);
+          const bend=sites.triangle?len*.38:sites.prism&&Math.abs(dx)>unit*50?
+            (y<H/2?-1:1)*Math.sign(dx)*(bh+margin+42):0;
+          edges+=boxEdge(x,y,u,v,bend,colors[k],4,directed);
+          continue;
+        }
         const bend=clearance(pts,x,y,u,v,Math.min(bw,bh)/2);
         const angle=Math.atan2(v-y,u-x);
         const pad=Math.min(bw/Math.abs(Math.cos(angle)),bh/Math.abs(Math.sin(angle)))/2;
@@ -465,10 +476,10 @@ const Draw=(()=>{
       const label=twice?double.label(toR.indexOf(z)):R.label(z);
       let body=rect(l,t,bw,bh,10,selected===z?'#fff0cb':'#e0f0ff',selected===z?amber:blue,selected===z?3:2,'class="face"');
       const w=(bw-10)/cols,h=(bh-10)/rows;
-      blocks[z].slice().reverse().forEach((c,i)=>{
+      (sites?.triangle?blocks[z]:blocks[z].slice().reverse()).forEach((c,i)=>{
         const a=l+5+(i%cols)*w,b=t+5+Math.floor(i/cols)*h;
         if(twice)body+=rect(a+2,b+2,w-4,h-4,5,'#ffe6e4','#d57470',1.35,'pointer-events="none"');
-        Q.sets[c].forEach((v,j)=>{
+        (sites?.triangle&&G.key==='Z6x4'?[1,3,0,2].map(j=>Q.sets[c][j]):Q.sets[c]).forEach((v,j)=>{
           body+=text(a+(j%innerCols+.5)*w/innerCols,b+h*(Math.floor(j/innerCols)+.5)/innerRows,G.label(v),20,'#243c49');
         });
       });
@@ -490,7 +501,8 @@ const Draw=(()=>{
       };
       const outside=y+side*offset,inside=y-side*offset;
       const cy=!centered&&collisions(outside)>collisions(inside)?inside:outside;
-      body+=text(x,cy,label,21,twice?'#9e3131':'#155da0','class="coset-label" style="pointer-events:auto;paint-order:stroke;stroke:white;stroke-width:5px;stroke-linejoin:round"');
+      const cx=sites?.prism&&Math.abs(x-W/2)>1?x+Math.sign(x-W/2)*18:x;
+      body+=text(cx,cy,label,21,twice?'#9e3131':'#155da0','class="coset-label" style="pointer-events:auto;paint-order:stroke;stroke:white;stroke-width:5px;stroke-linejoin:round"');
       nodes+=hit('last:'+z,label,body,selected===z?'hot':'');
     }
     if(centered)nodes+=text(W/2,H/2,title,24,ink,'class="graph-title"');
@@ -504,9 +516,67 @@ const Draw=(()=>{
   // At crossings the upper (green) interval stays continuous.
   const edgeLayer=color=>color===green?2:color?1:0;
   const previewColors=['#a6df72','#ffb673','#66b8ff','#d99be9'];
+  // A vertex of G/H contains two N-cosets. Use the quotient product
+  // for every edge: the second row can run in either direction.
+  function boxEdge(x,y,u,v,bend,color,w,directed){
+    const dx=u-x,dy=v-y,len=Math.hypot(dx,dy);
+    const cx=(x+u)/2-bend*dy/len,cy=(y+v)/2+bend*dx/len;
+    const mx=(x+u+2*cx)/4,my=(y+v+2*cy)/4;
+    const head=`<path transform="translate(${mx} ${my}) rotate(${Math.atan2(dy,dx)*180/Math.PI}) scale(${w===4?2.2:1})" fill="${color}" d="M5 0L-4 -4L-2.5 0L-4 4Z"/>`;
+    return path('M'+x+' '+y+' Q'+cx+' '+cy+' '+u+' '+v,color,w)+(directed?head:'');
+  }
+  function boxLayout(G,{Q,R,blocks}){
+    if(G.gens.length!==2||blocks[0].length!==2)return;
+    const [a,b]=G.gens.map(g=>R.of[g]);
+    const count=R.order[a],per=Q.sets[0].length;
+    const triangle=R.size===3&&count===3&&!b&&per===4;
+    const pair=R.size===2*count&&R.order[b]===2&&per===2;
+    const sites=triangle?[[81,78],[50,17],[19,78]]:
+      pair&&count===3?[[13,31],[50,31],[87,31],[13,69],[50,69],[87,69]]:
+      pair&&count===4?[[90,90],[90,10],[10,10],[10,90],[65,65],[65,35],[35,35],[35,65]]:null;
+    if(!sites)return;
+    const pts=[];
+    for(let z=0,i=0;i<count;i++,z=R.mul(z,a)){
+      pts[z]=sites[i];
+      if(pair)pts[R.mul(z,b)]=sites[i+count];
+    }
+    if(pts.filter(Boolean).length!==R.size)return;
+    return {a,b,count,triangle,pts,prism:pair&&count===3};
+  }
+  function boxPreview(G,s){
+    const F=Algebra.fraction(G,G.subs[s.n],G.subs[s.h]);
+    const sites=boxLayout(G,F);
+    if(!sites)return;
+    const {Q,R,blocks}=F,{a,b,triangle,count,pts}=sites;
+    const w=triangle?35:count===3?22:17,h=triangle?26:w;
+    let edges='',nodes='';
+    for(const z of R.el){
+      const [x,y]=pts[z];
+      if(b&&z<R.mul(z,b))edges+=line(x,y,...pts[R.mul(z,b)],colors[genColor(G,1)],2.4);
+      const [u,v]=pts[R.mul(z,a)],color=colors[genColor(G,0)];
+      const dx=u-x,dy=v-y,len=Math.hypot(dx,dy);
+      const bend=triangle?len*.38:count===3&&Math.abs(dx)>50?(y<50?-48:48)*Math.sign(dx):0;
+      edges+=boxEdge(x,y,u,v,bend,color,2.35,true);
+      nodes+=rect(x-w/2,y-h/2,w,h,3,'#d1e6fb',blue,1.8);
+      blocks[z].forEach((c,i)=>{
+        const cx=x+(triangle?(i-.5)*16:0),cy=y+(triangle?0:(i-.5)*h*.425);
+        nodes+=rect(cx-(triangle?7:w*.38),cy-(triangle?10:h*.17),triangle?14:w*.76,triangle?20:h*.34,1.4,'#ffdad6','#c0423d',1);
+        Q.sets[c].forEach((_,j)=>{
+          const px=cx+(j%2-.5)*(triangle?6:w*.31),py=cy+(triangle?((j>>1)-.5)*8:0);
+          nodes+=`<circle cx="${px}" cy="${py}" r="${triangle?2.05:w*.077}" fill="#782e2c"/>`;
+        });
+      });
+    }
+    return `<svg aria-hidden="true" class="preview" viewBox="0 0 100 100">${edges+nodes}</svg>`;
+  }
   function preview(G,s,side=62,nodeFill=null,layout=null){
+    if(s.tab==='fraction'&&(s.view==='nested'||s.view==='compare')){
+      const boxes=boxPreview(G,s);
+      if(boxes)return boxes;
+    }
     if(s.tab==='maps'&&!nodeFill){
       const H=Algebra.group(s.to),F=Algebra.hom(G,H,s.images);
+      if(s.quotientPreview)return preview(F.Q,s,side,i=>cosetColor(i));
       if(chapterMap(G,H,F))return preview(H,s,side,i=>previewColors[F.embed.indexOf(i)]||nodeGray,chapterGraph(H,'t',F,23));
       return preview(G,s,side,i=>cosetColor(F.Q.of[i]));
     }
