@@ -92,7 +92,7 @@ nav button[aria-pressed=true]:after{content:"";position:absolute;left:0;bottom:-
 .triangle .figure .drawing{width:100%;height:calc(100% - 3.4cqw)}
 .triangle .figure h3{height:3.4cqw;font-size:1.62cqw}
 .figure h3,.pane h3{font:400 18px/1.3 var(--serif);color:var(--ink);text-align:center}
-.arrows .arrow-name{font:500 14px system-ui,sans-serif;fill:#526977}
+.arrows .arrow-name{font:italic 500 15px system-ui,sans-serif;fill:#526977}
 .triangle .figure .lattice{padding:1.1cqw 0}
 .triangle .via .lattice{padding:.25cqw 0}
 .triangle .figure .cayley-table{padding:.4cqw}
@@ -244,8 +244,9 @@ dialog.zoom{width:min(95vw,1200px)}
  .triangle .target{order:3}.triangle .figure h3{font-size:17px;height:auto}
  .triangle .figure .drawing{width:100%;height:234px}.triangle .figure .cayley-table{height:300px}
  .triangle .via .drawing{height:175px}.triangle .via .mag{bottom:auto;top:0}
- .triangle .via:before,.triangle .target:before{content:"↓  π   Quotient map";font-size:14px;color:var(--teal)}
- .triangle .target:before{content:"↓  ι   Embedding"}
+ .triangle .via:before,.triangle .target:before{content:"↓  π   quotient map";font-size:14px;font-style:italic;color:var(--teal)}
+ .triangle .target:before{content:"↓  ι   embedding"}
+ .triangle.onto .target:before{content:"↓  ι   relabeling map"}
  .grid,.grid.two,.grid.four{grid-template-columns:minmax(0,1fr);gap:24px;padding:17px 11px}
  .grid .pane .drawing,.two .pane .drawing{height:245px}.grid.tall .pane .lattice{height:350px}
  .grid .pane h3{font-size:17px}.grid .pane h4{margin-top:0}
@@ -391,6 +392,7 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
 
 /* Keep the two Klein squares at the same scale as the quaternion vertices. */
 @media(min-width:741px){
+ .triangle.dihedral-via .via{bottom:-2%}
  .triangle.klein-pair .source{left:11.5%}
  .triangle.klein-pair .source :is(h3,.map-fact){right:100%}
  .triangle.klein-pair .target{right:15%;width:21.5%;height:40%;top:8%}

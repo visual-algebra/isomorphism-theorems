@@ -129,6 +129,9 @@ const {resolve}=require('node:path');
       await page.waitForSelector('.source:visible');
       assert.equal(await count('header .va-topic-icon circle'),6);
       assert.equal(await count('.source .hot'),2);
+      const diameter=part=>page.locator(part+' circle.face').first().evaluate(c=>c.getBoundingClientRect().width);
+      const ratio=await diameter('.via')/await diameter('.target');
+      assert.ok(ratio>1&&ratio<1.2,'slightly larger cosets');
       await action('guide');assert.match(await page.innerText('#dialog'),/Every homomorphic image is isomorphic to a quotient/);await action('close');
       assert.deepEqual(await page.locator('#theorems button').allTextContents(),['1. Homomorphism','2. Correspondence','3. Fraction','4. Diamond']);
       await action('movie');await action('seek:0.32');
@@ -211,6 +214,8 @@ const {resolve}=require('node:path');
       })));
       assert.equal(await count('.klein-via .via circle.face'),4);
       assert.equal(await count('.chapter-map .arrows path'),3);
+      const chapterRatio=await diameter('.via')/await diameter('.target');
+      assert.ok(chapterRatio>1&&chapterRatio<1.2);
       await action('movie');
       await page.locator('#progress').fill('800');
       assert.equal(await count('.movie circle'),4);
@@ -240,7 +245,35 @@ const {resolve}=require('node:path');
           assert.equal(await count('.source circle.face'),12);
           assert.equal(await page.inputValue('#to'),'D3');
           assert.equal(await count('.via circle.face'),6);
+          assert.deepEqual(await page.locator('.dihedral-via .arrow-name').allTextContents(),['quotient map','relabeling map']);
           assert.equal(await count('.source .hot'),2);
+          const swatch=()=>page.locator('#readout .swatch').evaluate(el=>getComputedStyle(el).backgroundColor);
+          const standard=await swatch();
+          await action('overlay:colorCosets');
+          for(const key of ['q:2','g:4','t:3']){
+            await hit(key);
+            const color=await swatch();
+            assert.notEqual(color,standard);
+            assert.ok(await page.locator('.cayley .hot circle.face').evaluateAll((nodes,c)=>
+              nodes.length===4&&nodes.every(node=>getComputedStyle(node).fill===c),color));
+          }
+          await action('overlay:colorCosets');
+          assert.equal(await swatch(),standard);
+          await action('view:lattices');
+          // Compare the six sites up to translation and uniform scaling.
+          const shapes=await page.locator('.triangle .lattice').evaluateAll(graphs=>graphs.map(svg=>{
+            const points=[...svg.querySelectorAll('.node:not(.dim) .face')].map(face=>{
+              const {x,y,width,height}=face.getBBox();
+              return [x+width/2,y+height/2];
+            }).sort(([x,y],[u,v])=>Math.abs(y-v)<.01?x-u:y-v);
+            const [x,y]=points[0],span=points.at(-1)[1]-y;
+            return points.map(([a,b])=>[Math.round(1000*(a-x)/span)||0,Math.round(1000*(b-y)/span)||0]);
+          }));
+          assert.equal(shapes.length,3);
+          assert.equal(shapes[0].length,6);
+          assert.deepEqual(shapes[1],shapes[0]);
+          assert.deepEqual(shapes[2],shapes[0]);
+          assert.ok(+await page.locator('.via [data-sub="G"] text').getAttribute('font-size')>=42);
           await action('reset');
           assert.equal(await page.inputValue('#to'),'D3');
         }

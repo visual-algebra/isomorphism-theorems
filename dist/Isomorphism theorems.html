@@ -123,7 +123,7 @@ nav button[aria-pressed=true]:after{content:"";position:absolute;left:0;bottom:-
 .triangle .figure .drawing{width:100%;height:calc(100% - 3.4cqw)}
 .triangle .figure h3{height:3.4cqw;font-size:1.62cqw}
 .figure h3,.pane h3{font:400 18px/1.3 var(--serif);color:var(--ink);text-align:center}
-.arrows .arrow-name{font:500 14px system-ui,sans-serif;fill:#526977}
+.arrows .arrow-name{font:italic 500 15px system-ui,sans-serif;fill:#526977}
 .triangle .figure .lattice{padding:1.1cqw 0}
 .triangle .via .lattice{padding:.25cqw 0}
 .triangle .figure .cayley-table{padding:.4cqw}
@@ -275,8 +275,9 @@ dialog.zoom{width:min(95vw,1200px)}
  .triangle .target{order:3}.triangle .figure h3{font-size:17px;height:auto}
  .triangle .figure .drawing{width:100%;height:234px}.triangle .figure .cayley-table{height:300px}
  .triangle .via .drawing{height:175px}.triangle .via .mag{bottom:auto;top:0}
- .triangle .via:before,.triangle .target:before{content:"↓  π   Quotient map";font-size:14px;color:var(--teal)}
- .triangle .target:before{content:"↓  ι   Embedding"}
+ .triangle .via:before,.triangle .target:before{content:"↓  π   quotient map";font-size:14px;font-style:italic;color:var(--teal)}
+ .triangle .target:before{content:"↓  ι   embedding"}
+ .triangle.onto .target:before{content:"↓  ι   relabeling map"}
  .grid,.grid.two,.grid.four{grid-template-columns:minmax(0,1fr);gap:24px;padding:17px 11px}
  .grid .pane .drawing,.two .pane .drawing{height:245px}.grid.tall .pane .lattice{height:350px}
  .grid .pane h3{font-size:17px}.grid .pane h4{margin-top:0}
@@ -422,6 +423,7 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
 
 /* Keep the two Klein squares at the same scale as the quaternion vertices. */
 @media(min-width:741px){
+ .triangle.dihedral-via .via{bottom:-2%}
  .triangle.klein-pair .source{left:11.5%}
  .triangle.klein-pair .source :is(h3,.map-fact){right:100%}
  .triangle.klein-pair .target{right:15%;width:21.5%;height:40%;top:8%}
@@ -2812,7 +2814,7 @@ function groupGeometry(A,polar){
   function lattice(diagram,overview=false,groups=A.subgroups,layout,zoom=false){
     // Keep the full layout while focusing on an interval. Filtering before
     // assigning coordinates would change row indices and class positions.
-    if((key==='S4xC2'&&diagram||size===120)&&groups!==A.subgroups){
+    if((key==='D3'||key==='S4xC2'&&diagram||size===120)&&groups!==A.subgroups){
       const full=lattice(diagram,overview,A.subgroups,layout,zoom);
       const orders=[...new Set(A.subgroups.map(h=>h.members.length))];
       const visible=new Set(groups.map(h=>h.members.length));
@@ -2887,6 +2889,8 @@ function groupGeometry(A,polar){
         [-6.15,-5,-3.95,-2.88,-1.94,-1,-.06,.88,1.77],[0]],
       A4xC2:[[0],[-.15],[-2.6],[2.6,3.62,4.64,5.66],
         [1,-5,-4,-3,-2,-1,0],[3.6,4.6,5.6,6.6],[-2,-1,0,1,-5,-4,-3],[2.8]],
+      // D₃ occupies the same sites as the subgroups containing ⟨r³⟩ in Dic₆.
+      D3:[[0],[-1.5],[.5,1.75,3],[0]],
       Dic6:[[0],[-1.5],[.5,1.75,3],[-2],[0],[0]],
       Dic10:[[0],[-2.5],[-3],[-.55,.55,1.65,2.75,3.85],[0],[0]],
       AGL15:[[0],[-1.43],[-2.5],[-.55,1,3.12,4.5,5.8],[-.55,1.1,2.35,4.7,5.87],[0]],
@@ -3146,7 +3150,7 @@ function groupGeometry(A,polar){
     }
     const axis=columns[key];
     const compact=['C4xV4','D4xC2','C3x3','Heis3','C6xV4','D3xV4','Q8xC2'].includes(key);
-    const step=cyclicLevels?(size===30?168:size===24?155:136):key==='Q8rtC9'?154:diagram&&['S5','A5xC2'].includes(key)?82:staircase&&size===27?145:({C16xC2:150,SA16:150,C4xC2:144,C8xC2:137,SA8:137,C6xC2:127,C10xC2:142,C14xC2:162,Dic6:112,A4:110,
+    const step=cyclicLevels?(size===30?168:size===24?155:136):key==='Q8rtC9'?154:diagram&&['S5','A5xC2'].includes(key)?82:staircase&&size===27?145:({C16xC2:150,SA16:150,C4xC2:144,C8xC2:137,SA8:137,C6xC2:127,C10xC2:142,C14xC2:162,D3:112,Dic6:112,A4:110,
       C7rtC6:182,C4rtC4:154,C4xC4:130,C3rtC8:120,Q8xC3:153,C12xC2:170})[key]||(
       evenDihedral?(diagram?144:72):
       geometry==='octahedral'?148:hexagon?144:key==='S4'?98:groups.length>=100?157:compact?88:geometry==='truncated'?99:key==='DQ8'?174:108);
@@ -3171,6 +3175,7 @@ function groupGeometry(A,polar){
       key==='Q8rtC9'?[0,2.3,3,3.8,4.5,4.8,5.3,6.3,6.8,7.8,9.3]:
       key==='A5'?
       (diagram?[0,2,2.75,3.5,4,4.6,5.1,5.7,7]:[0,12.5,15.5,17.5,20.25,21.5,25.5,27.5,32]):key==='2O'?[0,1.25,2,2.33,3.5,4.45,4.95,5.95,6.6,8]:geometry==='octahedral'&&rows.size===10?[0,1.1,1.6,3.1,3.6,5.1,5.6,7.1,7.6,8.82]:key==='A4'?[0,2,3,4,6]:
+      key==='D3'?[0,1.5,18/7,4.5]:
       key==='Dic6'?[0,1.5,18/7,3.75,4.5,6]:
       key==='D9'?[0,.85,1.85,3.05,3.45,5.15]:
       key==='C6xC2'?[0,1,1.7,2.55,3.25,4.25]:
@@ -3190,7 +3195,7 @@ function groupGeometry(A,polar){
       key==='C4xC2x3'?(fullOverview?1180:255):
       size===27?(key==='Heis3'?306:key==='C3x3'?315:staircase?184:145):geometry==='circle'&&[2,3].includes(rows.size)?165:
       fan?Math.round(27*fan+26):hexagon?(key==='Dic12'?148:step*1.299):({
-      S5:diagram?109:385,A5xC2:diagram?109:385,'2I':diagram?100:402,GL23:168,C7rtC6:285,Q8rtC9:140,A5:108,'2O':183,C16xC2:142,SA16:142,C4xC2:128,C2x3:164,C3xC3:153,C5xC5:198,A4:140,Dic6:112,C6xC2:130,C6xC3:126,
+      S5:diagram?109:385,A5xC2:diagram?109:385,'2I':diagram?100:402,GL23:168,C7rtC6:285,Q8rtC9:140,A5:108,'2O':183,C16xC2:142,SA16:142,C4xC2:128,C2x3:164,C3xC3:153,C5xC5:198,A4:140,D3:112,Dic6:112,C6xC2:130,C6xC3:126,
       C8dotC4:165,D16:312,SD16:233,Q32:155,DQ16:262,C8xV4:192,C4xC4xC2:328,C8xC4:125,
       D14:239,Dic14:166,C14xC2:176,D15:259,C2x4:overview?620:195,D9:184,D10:175,
       Dic12:104,S4:212,A4xC2:124,C3rtD3:255,AGL15:175,Dic10:175,C10xC2:175,
@@ -4407,7 +4412,7 @@ function diagramsFor(A) {
     // Hand-placed columns follow Chapter 3, with vertical levels by order.
     const overview=A.key==='C2x4'&&!s.zoom&&!s.chart;
     const vertical=overview&&s.portrait;
-    const custom=(geo||A.key==='D5'||A.key==='Dic6'||A.key==='D6')?geometry.lattice(diagram,overview,groups,s.latticeLayout,s.zoom):null;
+    const custom=(geo||A.key==='D3'||A.key==='D5'||A.key==='Dic6'||A.key==='D6')?geometry.lattice(diagram,overview,groups,s.latticeLayout,s.zoom):null;
     const hexagon=custom?.hexagon&&!s.chart;
     const compact=custom?.compact||A.geometry==='truncated';
     if(custom&&complement?.normal)geometry.productSymmetry(custom,normal,complement);
@@ -4445,12 +4450,12 @@ function diagramsFor(A) {
     const largeLabels=scales&&!s.mini&&(diagram&&['D7','D14','C7rtC3','S4xC2','Q32','D4xC2','DQ16'].includes(A.key)||[
       'C8dotC4','V4rtC4','C4xC4','C3rtC8','Q8xC3','D12','Dic6xC2','C3rtD4','S4','A4xC2','C6xV4','D3xV4',
       'D15','C7rtC6','Q8rtC9','2O','C3rtD3','A4','C4rtC4','D8','SD8','D9','DQ8','D3xC3','C6xC3','Dic10','Dic12','Dic14',
-      'C10xC2','D10','D11','D13','D3xC4','C24','C12xC2','D4xC3','C14xC2','D5xC3','D5','Dic6',
+      'C10xC2','D10','D11','D13','D3xC4','C24','C12xC2','D4xC3','C14xC2','D5xC3','D3','D5','Dic6',
       'D3xC5','C30','C16xC2','SA16','C9xC3','C9rtC3','D16','SD16'
     ].includes(A.key));
     const fitRow=largeLabels||scales&&!s.mini&&(A.geometry==='circle'||['S5','A5xC2','2I','GL23','A5','AGL15',
       'C4xC2','C6xC2','C8xC2','SA8','C2x3','C3xC3','C5xC5','Q16','Q32','D7','D14','C7rtC3','SL23'].includes(A.key));
-    const rowLimit=largeLabels?Math.min(60,Math.round(custom.width*.046)):A.geometry==='circle'?(rows.length>=6?42:34):({
+    const rowLimit=largeLabels&&A.key==='D3'?42:largeLabels?Math.min(60,Math.round(custom.width*.046)):A.geometry==='circle'?(rows.length>=6?42:34):({
       S5:diagram?54:64,A5xC2:diagram?54:64,'2I':diagram?43:54,GL23:48,Q8rtC9:46,C7rtC6:46,A5:diagram?41:57,A4:40,S4:41,Dic12:44,Dic14:42,Dic10:37,Dic6:35,AGL15:38,C2x3:34,Q32:38,
       SL23:42,C3rtC8:41,Q8xC3:43,C12xC2:36,C4rtC4:37,C4xC4:36,D7:37,D11:40,D13:40,C7rtC3:37,D8:36,SD8:36
     })[A.key]||33;
@@ -5517,7 +5522,7 @@ const Draw=(()=>{
     const paths=edges.map(({i,j,route})=>inImage(i)&&inImage(j)?route:'<g opacity=".24">'+route+'</g>').join('');
     let nodes='';
     for(const i of A.el){
-      const [x,y]=pts[i],str=A.label(i),sel=active(i),dim=!inImage(i),r=radii[i]||23;
+      const [x,y]=pts[i],str=A.label(i),sel=active(i),dim=!inImage(i),r=opt.radius||radii[i]||23;
       const label=A.key&&!A.add&&labels[i]?`<g transform="translate(${x} ${y})" fill="#101921">${labels[i]}</g>`:
         text(x,y,str,Math.min(r,1.7*r/width(str,1)),'#101921');
       const color=opt.coset?.(i);
@@ -5816,7 +5821,7 @@ const Views=(()=>{
       const middle=side?U:F.pre(V);
       a=lattice(G,{...overlays(s),kind:'gs',role:X=>X===U?'hot':X===N?'h':subset(N,X)?'on':'dim'});
       b=lattice(H,{...overlays(s),kind:'ts',role:X=>X===V?'hot':X===I?'n':subset(X,I)?'on':'dim'});
-      q=lattice(G,{...overlays(s),kind:'qs',quotient:Q,subs:Q.interval,label:Q.subname,role:X=>X===middle?'hot':'on'});
+      q=lattice(G,{...overlays(s),kind:'qs',quotient:Q,aligned:Q.type==='D_3',subs:Q.interval,label:Q.subname,role:X=>X===middle?'hot':'on'});
       info=result([
         titled(side?'Preimage':'Image of subgroup',m(side?'φ⁻¹('+V.name+') = '+U.name:'φ('+U.name+') = '+V.name))]);
       if(side&&!subset(V,I))info+=read(m('Im φ ∩ '+V.name+' = '+F.push(U).name));
@@ -5831,11 +5836,15 @@ const Views=(()=>{
         }:null});
       const order=[...embed,...H.el.filter(x=>!I.members.includes(x))];
       a=draw(G,{kind:'g',active:x=>on(map[x]),order:Q.sets.flat(),block:N.size,shade:x=>Q.of[x]});
-      q=draw(Q,{kind:'q',active:x=>x===c});
+      // At 29% vs 40% panel height, a radius of 34 makes the cosets
+      // slightly larger than the radius-23 image nodes on the same grid.
+      q=draw(Q,{kind:'q',active:x=>x===c,radius:chapter?35:H.key==='V4'&&Q.type==='V_4'?34:undefined});
       b=draw(H,{kind:'t',active:on,inImage:x=>I.members.includes(x),order,shade:x=>order.indexOf(x)});
       const coset=c<0?'∅':(N.size>7?'':Q.label(c)+' = ')+set(Q.sets[c].map(G.label));
+      const tint=!isTable&&s.colorCosets&&c>=0?Draw.cosetColor(c):null;
+      const swatch=c<0?'':'<span class="swatch"'+(tint?' style="background:'+tint+';border-color:#18333866"':'')+'></span>';
       info=result([
-        '<div><span class="swatch"></span>'+m('φ⁻¹('+target+') = '+coset).replace('class="math"','class="math long"')+(c<0?' (outside the image)':'')+'</div>']);
+        '<div>'+swatch+m('φ⁻¹('+target+') = '+coset).replace('class="math"','class="math long"')+(c<0?' (outside the image)':'')+'</div>']);
       hint=isTable?'Select a header or product to highlight its entire fiber. Each entry is the row element times the column element.':
         'Select an element in any graph to trace its coset and image.'+(I!==H.whole?' Faded elements lie outside the image.':'');
     }
@@ -5857,21 +5866,27 @@ const Views=(()=>{
     const kleinPair=!isLat&&H.key==='V4'&&Q.name==='V₄';
     const smallVia=!isLat&&Q.type==='V_4';
     const link=(x,y,u,v,kind)=>Draw.mapArrow(x,y,u-x,v-y,kind,1.45);
+    const dihedralVia=!isLat&&!isTable&&Q.type==='D_3';
+    const secondMap=I===H.whole?'relabeling map':'embedding';
     const arrows=svg(1060,552,kleinPair?
       link(451,154,657,154)+text(554,131,'φ',29)+
       link(281,310,398,413,'onto')+link(662,413,787,278,'hook')+
-      text(302,384,'π',27)+label(277,416,'Quotient map')+
-      text(766,375,'ι',27)+label(791,407,'Relabeling map'):
+      text(320,384,'π',27)+label(277,416,'quotient map')+
+      text(734,375,'ι',27)+label(791,407,secondMap):
 
       link(463,154,597,154)+text(530,131,'φ',29)+
-      (compact?
+      (dihedralVia?
+      link(274,318,385,430,'onto')+link(675,430,786,318,'hook')+
+      text(321,400,'π',27)+label(260,433,'quotient map')+
+      text(739,400,'ι',27)+label(800,433,secondMap):
+      compact?
       link(309,294,397,446,'onto')+link(663,446,751,294,'hook')+
-      text(314,389,'π',26)+label(282,420,'Quotient map')+
-      text(746,389,'ι',26)+label(778,420,I===H.whole?'Relabeling map':'Embedding'):
+      text(330,389,'π',26)+label(282,420,'quotient map')+
+      text(730,389,'ι',26)+label(778,420,secondMap):
       link(294,312,smallVia?404:369,442,'onto')+link(smallVia?656:691,442,766,312,'hook')+
-      text(290,402,'π',27)+label(260,433,'Quotient map')+
-      text(770,402,'ι',27)+label(800,433,I===H.whole?'Relabeling map':'Embedding')),'Homomorphism, quotient and embedding','arrows');
-    return {body:'<div class="triangle '+s.view+(Draw.chapterMap(G,H,F)&&!isTable&&!isLat?' chapter-map':'')+(smallVia?' klein-via':'')+(compact?' compact':kleinPair?' klein-pair':'')+'">'+arrows+fig('source','G = '+G.name,a,kernel)+fig('target','H = '+H.name,b,image)+fig('via','G/N ≅ '+Q.name,q)+'</div>',result:info,hint};
+      text(smallVia?333:313,402,'π',27)+label(260,433,'quotient map')+
+      text(smallVia?727:747,402,'ι',27)+label(800,433,secondMap)),'Homomorphism, quotient and embedding','arrows');
+    return {body:'<div class="triangle '+s.view+(dihedralVia?' dihedral-via':'')+(I===H.whole?' onto':'')+(Draw.chapterMap(G,H,F)&&!isTable&&!isLat?' chapter-map':'')+(smallVia?' klein-via':'')+(compact?' compact':kleinPair?' klein-pair':'')+'">'+arrows+fig('source','G = '+G.name,a,kernel)+fig('target','H = '+H.name,b,image)+fig('via','G/N ≅ '+Q.name,q)+'</div>',result:info,hint};
   }
 
   // Keep each coset at the same location with the shoes out, lids off and lids on.

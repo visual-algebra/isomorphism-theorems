@@ -359,7 +359,7 @@ const Draw=(()=>{
     const paths=edges.map(({i,j,route})=>inImage(i)&&inImage(j)?route:'<g opacity=".24">'+route+'</g>').join('');
     let nodes='';
     for(const i of A.el){
-      const [x,y]=pts[i],str=A.label(i),sel=active(i),dim=!inImage(i),r=radii[i]||23;
+      const [x,y]=pts[i],str=A.label(i),sel=active(i),dim=!inImage(i),r=opt.radius||radii[i]||23;
       const label=A.key&&!A.add&&labels[i]?`<g transform="translate(${x} ${y})" fill="#101921">${labels[i]}</g>`:
         text(x,y,str,Math.min(r,1.7*r/width(str,1)),'#101921');
       const color=opt.coset?.(i);

@@ -41,7 +41,7 @@ const Views=(()=>{
       const middle=side?U:F.pre(V);
       a=lattice(G,{...overlays(s),kind:'gs',role:X=>X===U?'hot':X===N?'h':subset(N,X)?'on':'dim'});
       b=lattice(H,{...overlays(s),kind:'ts',role:X=>X===V?'hot':X===I?'n':subset(X,I)?'on':'dim'});
-      q=lattice(G,{...overlays(s),kind:'qs',quotient:Q,subs:Q.interval,label:Q.subname,role:X=>X===middle?'hot':'on'});
+      q=lattice(G,{...overlays(s),kind:'qs',quotient:Q,aligned:Q.type==='D_3',subs:Q.interval,label:Q.subname,role:X=>X===middle?'hot':'on'});
       info=result([
         titled(side?'Preimage':'Image of subgroup',m(side?'φ⁻¹('+V.name+') = '+U.name:'φ('+U.name+') = '+V.name))]);
       if(side&&!subset(V,I))info+=read(m('Im φ ∩ '+V.name+' = '+F.push(U).name));
@@ -56,11 +56,15 @@ const Views=(()=>{
         }:null});
       const order=[...embed,...H.el.filter(x=>!I.members.includes(x))];
       a=draw(G,{kind:'g',active:x=>on(map[x]),order:Q.sets.flat(),block:N.size,shade:x=>Q.of[x]});
-      q=draw(Q,{kind:'q',active:x=>x===c});
+      // At 29% vs 40% panel height, a radius of 34 makes the cosets
+      // slightly larger than the radius-23 image nodes on the same grid.
+      q=draw(Q,{kind:'q',active:x=>x===c,radius:chapter?35:H.key==='V4'&&Q.type==='V_4'?34:undefined});
       b=draw(H,{kind:'t',active:on,inImage:x=>I.members.includes(x),order,shade:x=>order.indexOf(x)});
       const coset=c<0?'∅':(N.size>7?'':Q.label(c)+' = ')+set(Q.sets[c].map(G.label));
+      const tint=!isTable&&s.colorCosets&&c>=0?Draw.cosetColor(c):null;
+      const swatch=c<0?'':'<span class="swatch"'+(tint?' style="background:'+tint+';border-color:#18333866"':'')+'></span>';
       info=result([
-        '<div><span class="swatch"></span>'+m('φ⁻¹('+target+') = '+coset).replace('class="math"','class="math long"')+(c<0?' (outside the image)':'')+'</div>']);
+        '<div>'+swatch+m('φ⁻¹('+target+') = '+coset).replace('class="math"','class="math long"')+(c<0?' (outside the image)':'')+'</div>']);
       hint=isTable?'Select a header or product to highlight its entire fiber. Each entry is the row element times the column element.':
         'Select an element in any graph to trace its coset and image.'+(I!==H.whole?' Faded elements lie outside the image.':'');
     }
@@ -82,21 +86,27 @@ const Views=(()=>{
     const kleinPair=!isLat&&H.key==='V4'&&Q.name==='V₄';
     const smallVia=!isLat&&Q.type==='V_4';
     const link=(x,y,u,v,kind)=>Draw.mapArrow(x,y,u-x,v-y,kind,1.45);
+    const dihedralVia=!isLat&&!isTable&&Q.type==='D_3';
+    const secondMap=I===H.whole?'relabeling map':'embedding';
     const arrows=svg(1060,552,kleinPair?
       link(451,154,657,154)+text(554,131,'φ',29)+
       link(281,310,398,413,'onto')+link(662,413,787,278,'hook')+
-      text(302,384,'π',27)+label(277,416,'Quotient map')+
-      text(766,375,'ι',27)+label(791,407,'Relabeling map'):
+      text(320,384,'π',27)+label(277,416,'quotient map')+
+      text(734,375,'ι',27)+label(791,407,secondMap):
 
       link(463,154,597,154)+text(530,131,'φ',29)+
-      (compact?
+      (dihedralVia?
+      link(274,318,385,430,'onto')+link(675,430,786,318,'hook')+
+      text(321,400,'π',27)+label(260,433,'quotient map')+
+      text(739,400,'ι',27)+label(800,433,secondMap):
+      compact?
       link(309,294,397,446,'onto')+link(663,446,751,294,'hook')+
-      text(314,389,'π',26)+label(282,420,'Quotient map')+
-      text(746,389,'ι',26)+label(778,420,I===H.whole?'Relabeling map':'Embedding'):
+      text(330,389,'π',26)+label(282,420,'quotient map')+
+      text(730,389,'ι',26)+label(778,420,secondMap):
       link(294,312,smallVia?404:369,442,'onto')+link(smallVia?656:691,442,766,312,'hook')+
-      text(290,402,'π',27)+label(260,433,'Quotient map')+
-      text(770,402,'ι',27)+label(800,433,I===H.whole?'Relabeling map':'Embedding')),'Homomorphism, quotient and embedding','arrows');
-    return {body:'<div class="triangle '+s.view+(Draw.chapterMap(G,H,F)&&!isTable&&!isLat?' chapter-map':'')+(smallVia?' klein-via':'')+(compact?' compact':kleinPair?' klein-pair':'')+'">'+arrows+fig('source','G = '+G.name,a,kernel)+fig('target','H = '+H.name,b,image)+fig('via','G/N ≅ '+Q.name,q)+'</div>',result:info,hint};
+      text(smallVia?333:313,402,'π',27)+label(260,433,'quotient map')+
+      text(smallVia?727:747,402,'ι',27)+label(800,433,secondMap)),'Homomorphism, quotient and embedding','arrows');
+    return {body:'<div class="triangle '+s.view+(dihedralVia?' dihedral-via':'')+(I===H.whole?' onto':'')+(Draw.chapterMap(G,H,F)&&!isTable&&!isLat?' chapter-map':'')+(smallVia?' klein-via':'')+(compact?' compact':kleinPair?' klein-pair':'')+'">'+arrows+fig('source','G = '+G.name,a,kernel)+fig('target','H = '+H.name,b,image)+fig('via','G/N ≅ '+Q.name,q)+'</div>',result:info,hint};
   }
 
   // Keep each coset at the same location with the shoes out, lids off and lids on.
