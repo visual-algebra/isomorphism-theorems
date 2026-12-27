@@ -88,7 +88,7 @@ const Draw=(()=>{
   function lattice(G,opt={}){
     const {subs=G.subs,kind='s',role=()=>'',classes=false,normal=false,axes=false}=opt;
     const Q=opt.quotient,projection=Q&&Algebra.plan(Q);
-    const ref=projection||G.native;
+    const ref=projection||G.native||G.parent.native;
     const types=opt.types??ref.settings.types;
     const {nodes,box,covers,rings,axis}=latticePlan(ref,types,classes,normal);
     const visible=new Map();
@@ -135,7 +135,7 @@ const Draw=(()=>{
       // Use the original (sometimes stacked) text, including its exact font
       // sizes. Fit only new labels that have no equivalent in Small Groups.
       let content;
-      if(!opt.relabel&&(!G.add||types)&&!Q){
+      if(G.native&&!opt.relabel&&(!G.add||types)&&!Q){
         content=`<g transform="translate(${x} ${y})" fill="${txt}">${label}</g>`;
       }else{
         const fit=Math.min(font,(2*rx-3)/width(name,1));
@@ -230,10 +230,10 @@ const Draw=(()=>{
   }
   const path = (d,color,width=3.1) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;
   // Quadratic curves, trimmed at the target circle. Draw the tip in the tangent direction.
-  function edge(a,b,color,bend=0,arrow=false,radius=24,scale=1) {
+  function edge(a,b,color,bend=0,arrow=false,radius=24,scale=1,along=.5) {
     const dx=b[0]-a[0], dy=b[1]-a[1], len=Math.hypot(dx,dy);
     if(!len)return '';
-    const c=[(a[0]+b[0])/2-dy*bend/len,(a[1]+b[1])/2+dx*bend/len];
+    const c=[a[0]+dx*along-dy*bend/len,a[1]+dy*along+dx*bend/len];
     if (!arrow) return path(`M${a} Q${c} ${b}`,color,3.1*scale);
     const at = t => a.map((v,i) => (1-t)**2*v+2*t*(1-t)*c[i]+t*t*b[i]);
     let lo = 0, hi = 1;
@@ -271,6 +271,24 @@ const Draw=(()=>{
     }
     return edge([p.x,p.y],[q.x,q.y],color,bend*Math.min(k,length/d),A.order[g]>2,q.r,q.r/23);
   }
+  // Follow the displayed generator edges, even when the quotient uses a
+  // different generating set. Both animations supply the current endpoints.
+  function movingGraph(A,kind,F,chapter){
+    const layout=chapter?chapterGraph(A,kind,F):reference(A);
+    const links=layout.edges.map(({i,j,route})=>({
+      i,j,g:A.mul(A.inverse[i],j),color:route.match(/#[a-f0-9]{6}/i)[0]
+    }));
+    return points=>{
+      let paths='';
+      for(const {i,j,g,color} of links){
+        const p=points[i],q=points[j];
+        if(Math.hypot(q.x-p.x,q.y-p.y)<=p.r+q.r)continue;
+        paths+=chapter?edge([p.x,p.y],[q.x,q.y],color,0,A.order[g]>2,q.r,q.r/23):
+          movingEdge(A,g,i,p,q,color);
+      }
+      return '<g class="moving-edges">'+paths+'</g>';
+    };
+  }
   const nodeGray='#dfe1e3';
   function vertex(x,y,r,label,selected,fill=nodeGray,interactive=false){
     const font=Math.min(r,1.7*r/width(label,1));
@@ -286,7 +304,7 @@ const Draw=(()=>{
   function chapterGraph(A,kind,F){
     const pts=[],edges=[],labels=[],radii=[];
     const square=(group,x,y,r)=>group.forEach((v,i)=>pts[v]=[x+(i%2?1:-1)*r,y+(i<2?-1:1)*r]);
-    const connect=(i,j,c,directed=false,bend=0)=>edges.push({i,j,route:edge(pts[i],pts[j],colors[c],bend,directed,radii[j]||23)});
+    const connect=(i,j,c,directed=false,bend=0,along=.5)=>edges.push({i,j,route:edge(pts[i],pts[j],colors[c],bend,directed,radii[j]||23,1,along)});
     const result=(w,h)=>({pts,edges,labels,radii,w,h,l:0,t:0});
     const corners=[0,1,4,5];
     if(kind==='g'){
@@ -310,25 +328,27 @@ const Draw=(()=>{
     const a=A.el.find(i=>A.order[i]===3&&A.conj(i,x)===z);
     const coset=g=>image.map(v=>A.mul(g,v));
     const rows=[image,coset(a),coset(A.mul(a,a))];
-    square(rows[0],365,256,72);
-    square(rows[1],107,108,72);
-    square(rows[2],107,404,72);
+    square(rows[0],379,256,72);
+    square(rows[1],121,108,72);
+    square(rows[2],121,404,72);
     // Reuse Small Groups' permutation typesetting, including stacked cycles.
     const native=reference(A);
     for(const i of A.el){
       radii[i]=31;
       labels[i]=`<g transform="scale(${radii[i]/native.radii[i]})">${native.labels[i]}</g>`;
     }
-    const bends=[[20,20,7,5],[25,22,10,8],[10,25,25,10]];
+    const bends=[[20,32,7,5],[29,24,10,8],[10,32,31,10]];
     rows.forEach((row,k)=>row.forEach((i,j)=>{
       const v=A.mul(i,a);
       const length=Math.hypot(pts[i][0]-pts[v][0],pts[i][1]-pts[v][1]);
-      connect(i,v,2,true,length*Math.tan(bends[k][j]*Math.PI/180)/2);
+      // Shift the long diagonal's control point toward its destination
+      // so it clears the corners of both squares.
+      connect(i,v,2,true,length*Math.tan(bends[k][j]*Math.PI/180)/2,k===2&&j===2 ? .75 : .5);
     }));
     for(const [e,h,v,b] of rows){
       connect(e,h,0);connect(v,b,0);connect(e,v,1);connect(h,b,1);
     }
-    return result(476,512);
+    return result(490,512);
   }
   function cosetColor(i){
     return previewColors[i]||palette[i]||`hsl(${i*137%360} 74% 76%)`;
@@ -589,5 +609,5 @@ const Draw=(()=>{
     return frame(mini(G.subs,140,102,.18,.18,paint,S=>!paint(S))+
       interval(D.left.interval,329)+interval(D.right.interval,462)+text(396,102,'≅',23));
   }
-  return {cosetColor,chapterMap,mapArrow,overview,preview,width,vertex,movingEdge,genColor,colors,ink,teal,blue,amber,text,line,rect,arrow,svg,math,lattice,graph,table,hit,boxedGraph,centerTitle};
+  return {cosetColor,chapterMap,mapArrow,overview,preview,width,vertex,movingGraph,genColor,colors,ink,teal,blue,amber,text,line,rect,arrow,svg,math,lattice,graph,table,hit,boxedGraph,centerTitle};
 })();

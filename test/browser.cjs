@@ -120,6 +120,11 @@ const {resolve}=require('node:path');
       assert.deepEqual(await page.locator('#theorems button').allTextContents(),['1. Homomorphism','2. Correspondence','3. Fraction','4. Diamond']);
       await action('movie');await action('seek:0.32');
       assert.equal(await count('.movie circle'),8);
+      assert.ok(await count('.movie .moving-edges path')>=16);
+      for(const tick of [210,410,750,830,320]){
+        await page.locator('#progress').fill(String(tick));
+        assert.ok(await count('.movie .moving-edges path')>=4,'connected overlay at '+tick);
+      }
       await action('overlay:colorCosets');
       assert.equal(await page.inputValue('#progress'),'320');
       const fills=()=>page.locator('.movie circle').evaluateAll(ns=>ns.map(n=>n.getAttribute('fill')).sort());
@@ -156,6 +161,7 @@ const {resolve}=require('node:path');
       await action('animate');await action('pause');
       await page.locator('#progress').fill('100');
       assert.equal(await count('.flight circle'),8);
+      assert.ok(await count('.flight .moving-edges path')>=16);
       await page.locator('#progress').fill('480');
       assert.equal(await count('.flight circle'),4);
       assert.equal(await count('.flight path'),4);
@@ -177,9 +183,28 @@ const {resolve}=require('node:path');
       assert.ok(permutations.includes('(12)(34)')&&permutations.includes('(123)'));
       assert.equal(await count('.chapter-map .target .node:not(.dim)'),4);
       assert.equal(await count('.chapter-map .source text'),8);
-      assert.equal(await count('.chapter-map .target path[stroke="#3cac13"]'),12);
+      const green=page.locator('.chapter-map .target path[stroke="#3cac13"]');
+      assert.equal(await green.count(),12);
+      assert.ok(await green.evaluateAll(paths=>paths.every(path=>{
+        const svg=path.ownerSVGElement,end=path.getTotalLength();
+        const circles=[...svg.querySelectorAll('circle.face')];
+        const distance=(p,c)=>Math.hypot(p.x-c.cx.baseVal.value,p.y-c.cy.baseVal.value);
+        const others=circles.filter(c=>distance(path.getPointAtLength(0),c)>1&&distance(path.getPointAtLength(end),c)>34);
+        for(let t=0;t<=end;t+=2){
+          const p=path.getPointAtLength(t);
+          if(p.x<2||others.some(c=>distance(p,c)<c.r.baseVal.value+5))return false;
+        }
+        return true;
+      })));
       assert.equal(await count('.klein-via .via circle.face'),4);
       assert.equal(await count('.chapter-map .arrows path'),3);
+      await action('movie');
+      await page.locator('#progress').fill('800');
+      assert.equal(await count('.movie circle'),4);
+      assert.equal(await count('.movie .moving-edges path'),4);
+      await page.locator('#progress').fill('900');
+      assert.equal(await count('.movie path[stroke="#3cac13"]'),12);
+      await action('finish');
       await hit('t:4');
       assert.equal(await count('.source .hot'),0);
       assert.match(await page.innerText('#readout'),/∅/);
@@ -198,7 +223,14 @@ const {resolve}=require('node:path');
       for(const tab of ['maps','fraction','diamonds','correspondence']){
         await action('tab:'+tab);
         assert.equal(await page.inputValue('#group'),'Dic6');
-        if(tab==='maps')assert.equal(await count('.source circle.face'),12);
+        if(tab==='maps'){
+          assert.equal(await count('.source circle.face'),12);
+          assert.equal(await page.inputValue('#to'),'D3');
+          assert.equal(await count('.via circle.face'),6);
+          assert.equal(await count('.source .hot'),2);
+          await action('reset');
+          assert.equal(await page.inputValue('#to'),'D3');
+        }
       }
       assert.equal(await page.inputValue('#n'),'6');
       assert.equal(await page.inputValue('#h'),'1');
@@ -219,11 +251,30 @@ const {resolve}=require('node:path');
       assert.equal(await count('.shoes .picked'),3);
       await action('overlay:normal');
       await hit('s:7');assert.match(await page.innerText('#hint'),/does not contain/);
+      await action('tab:maps');await select('image0',0); // r ↦ 1, s ↦ f
+      await action('tab:correspondence');
+      assert.equal(await page.inputValue('#n'),'1'); // kernel is ⟨r⟩
+      await action('reset');assert.equal(await page.inputValue('#n'),'1');
+      await action('tab:maps');assert.equal(await page.inputValue('#to'),'C2');
+      await select('image1',0);
+      await action('tab:correspondence');assert.equal(await page.inputValue('#n'),'0');
+      // Visit each directed pair of theorem tabs.
+      for(const tab of ['maps','fraction','diamonds','maps','correspondence','fraction',
+        'maps','diamonds','correspondence','diamonds','fraction','correspondence']){
+        await action('tab:'+tab);
+        assert.equal(await page.inputValue('#group'),'Dic6');
+      }
       await example(4);await hit('cq:0');assert.equal(await count('[data-hit^="cg:"].hot'),2);
       assert.equal(await count('[data-hit^="cg:"].central'),4);
       assert.equal(await count('[data-hit^="cq:"].central'),2);
       assert.ok(await count('.classes .noncentral')>0);
       await action('normal:13');assert.equal(await page.inputValue('#n'),'13');
+      await action('tab:maps');assert.equal(await page.inputValue('#to'),'Q8');
+      await action('tab:correspondence');await select('n',12);
+      await action('tab:maps');assert.equal(await page.inputValue('#to'),'D4');
+      await action('tab:correspondence');await select('group','Q8rtC9');await select('n',19);
+      await action('tab:maps');assert.equal(await count('.target circle.face'),36);
+      await action('view:lattices');assert.equal(await count('.lattice'),3);
       await example(5);assert.equal(await count('.lattice'),4);
       await checkOverlays();
       await action('movie');
@@ -326,6 +377,9 @@ const {resolve}=require('node:path');
           const Q=Algebra.quotient(G,N);
           check(Draw.lattice(G,{subs:Q.interval,quotient:Q,label:Q.subname}),[k,N.id,'quotient']);
           check(Draw.graph(Q),[k,N.id,'graph']);
+          const points=Q.el.map(i=>({x:40*i,y:0,r:10}));
+          const paths=Draw.movingGraph(Q,'q',null,false)(points);
+          if(Q.size>1&&!paths.includes('<path')||/NaN|undefined/.test(paths))bad.push([k,N.id,'moving edges']);
         }
       }
       // Keep the original exhaustive chapter regression, then exercise

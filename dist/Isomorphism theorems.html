@@ -5014,6 +5014,28 @@ const Algebra = (() => {
     };
     return Q;
   }
+  // Use the same identification as the quotient drawing, including any
+  // reindexing of the target (for example, the two generators of V₄).
+  function projection(G,N){
+    const Q=quotient(G,N),ref=plan(Q);
+    if(ref){
+      const H=N===G.one?G:group(byType.get(Q.type));
+      return {to:H.key,images:G.gens.map(g=>H.native.back[ref.map[Q.of[g]]])};
+    }
+    // V₄ ⋊ C₉ has no standalone catalogue drawing. Its subgroups are
+    // precisely the projections of the subgroups above N in the parent.
+    const key='quotient-'+G.key+'-'+N.id;
+    if(!cache.has(key)){
+      const subs=Q.interval.map((S,id)=>{
+        const members=Q.project(S);
+        return {id,members,size:members.length,name:Q.subname(S),normal:S.normal,
+          ref:{id:S.ref.id,type:quotient(G,N,'N',S).type}};
+      });
+      const find=xs=>subs.find(S=>S.members.length===unique(xs).length&&xs.every(x=>S.members.includes(x)));
+      cache.set(key,{...Q,key,subs,find,whole:find(Q.el),one:find([0])});
+    }
+    return {to:key,images:G.gens.map(g=>Q.of[g])};
+  }
   // Walking generator edges both builds the map and tests every relation.
   // A conflict gives two words representing the same source element.
   function hom(G,H,images){
@@ -5120,7 +5142,7 @@ const Algebra = (() => {
     const pairs=left.interval.map(S=>[S,G.gen([...S.gens,...B.gens])]);
     return {meet,join,left,right,pairs};
   }
-  return {names,sizes,plan,keyForType:t=>byType.get(t),large,group,subset,range,unique,normalizes,cosets,quotient,hom,assignments,validMaps,diamond,fraction,type};
+  return {names,sizes,plan,projection,keyForType:t=>byType.get(t),large,group,subset,range,unique,normalizes,cosets,quotient,hom,assignments,validMaps,diamond,fraction,type};
 })();
 if(typeof module!=='undefined')module.exports=Algebra;
 
@@ -5216,7 +5238,7 @@ const Draw=(()=>{
   function lattice(G,opt={}){
     const {subs=G.subs,kind='s',role=()=>'',classes=false,normal=false,axes=false}=opt;
     const Q=opt.quotient,projection=Q&&Algebra.plan(Q);
-    const ref=projection||G.native;
+    const ref=projection||G.native||G.parent.native;
     const types=opt.types??ref.settings.types;
     const {nodes,box,covers,rings,axis}=latticePlan(ref,types,classes,normal);
     const visible=new Map();
@@ -5263,7 +5285,7 @@ const Draw=(()=>{
       // Use the original (sometimes stacked) text, including its exact font
       // sizes. Fit only new labels that have no equivalent in Small Groups.
       let content;
-      if(!opt.relabel&&(!G.add||types)&&!Q){
+      if(G.native&&!opt.relabel&&(!G.add||types)&&!Q){
         content=`<g transform="translate(${x} ${y})" fill="${txt}">${label}</g>`;
       }else{
         const fit=Math.min(font,(2*rx-3)/width(name,1));
@@ -5358,10 +5380,10 @@ const Draw=(()=>{
   }
   const path = (d,color,width=3.1) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;
   // Quadratic curves, trimmed at the target circle. Draw the tip in the tangent direction.
-  function edge(a,b,color,bend=0,arrow=false,radius=24,scale=1) {
+  function edge(a,b,color,bend=0,arrow=false,radius=24,scale=1,along=.5) {
     const dx=b[0]-a[0], dy=b[1]-a[1], len=Math.hypot(dx,dy);
     if(!len)return '';
-    const c=[(a[0]+b[0])/2-dy*bend/len,(a[1]+b[1])/2+dx*bend/len];
+    const c=[a[0]+dx*along-dy*bend/len,a[1]+dy*along+dx*bend/len];
     if (!arrow) return path(`M${a} Q${c} ${b}`,color,3.1*scale);
     const at = t => a.map((v,i) => (1-t)**2*v+2*t*(1-t)*c[i]+t*t*b[i]);
     let lo = 0, hi = 1;
@@ -5399,6 +5421,24 @@ const Draw=(()=>{
     }
     return edge([p.x,p.y],[q.x,q.y],color,bend*Math.min(k,length/d),A.order[g]>2,q.r,q.r/23);
   }
+  // Follow the displayed generator edges, even when the quotient uses a
+  // different generating set. Both animations supply the current endpoints.
+  function movingGraph(A,kind,F,chapter){
+    const layout=chapter?chapterGraph(A,kind,F):reference(A);
+    const links=layout.edges.map(({i,j,route})=>({
+      i,j,g:A.mul(A.inverse[i],j),color:route.match(/#[a-f0-9]{6}/i)[0]
+    }));
+    return points=>{
+      let paths='';
+      for(const {i,j,g,color} of links){
+        const p=points[i],q=points[j];
+        if(Math.hypot(q.x-p.x,q.y-p.y)<=p.r+q.r)continue;
+        paths+=chapter?edge([p.x,p.y],[q.x,q.y],color,0,A.order[g]>2,q.r,q.r/23):
+          movingEdge(A,g,i,p,q,color);
+      }
+      return '<g class="moving-edges">'+paths+'</g>';
+    };
+  }
   const nodeGray='#dfe1e3';
   function vertex(x,y,r,label,selected,fill=nodeGray,interactive=false){
     const font=Math.min(r,1.7*r/width(label,1));
@@ -5414,7 +5454,7 @@ const Draw=(()=>{
   function chapterGraph(A,kind,F){
     const pts=[],edges=[],labels=[],radii=[];
     const square=(group,x,y,r)=>group.forEach((v,i)=>pts[v]=[x+(i%2?1:-1)*r,y+(i<2?-1:1)*r]);
-    const connect=(i,j,c,directed=false,bend=0)=>edges.push({i,j,route:edge(pts[i],pts[j],colors[c],bend,directed,radii[j]||23)});
+    const connect=(i,j,c,directed=false,bend=0,along=.5)=>edges.push({i,j,route:edge(pts[i],pts[j],colors[c],bend,directed,radii[j]||23,1,along)});
     const result=(w,h)=>({pts,edges,labels,radii,w,h,l:0,t:0});
     const corners=[0,1,4,5];
     if(kind==='g'){
@@ -5438,25 +5478,27 @@ const Draw=(()=>{
     const a=A.el.find(i=>A.order[i]===3&&A.conj(i,x)===z);
     const coset=g=>image.map(v=>A.mul(g,v));
     const rows=[image,coset(a),coset(A.mul(a,a))];
-    square(rows[0],365,256,72);
-    square(rows[1],107,108,72);
-    square(rows[2],107,404,72);
+    square(rows[0],379,256,72);
+    square(rows[1],121,108,72);
+    square(rows[2],121,404,72);
     // Reuse Small Groups' permutation typesetting, including stacked cycles.
     const native=reference(A);
     for(const i of A.el){
       radii[i]=31;
       labels[i]=`<g transform="scale(${radii[i]/native.radii[i]})">${native.labels[i]}</g>`;
     }
-    const bends=[[20,20,7,5],[25,22,10,8],[10,25,25,10]];
+    const bends=[[20,32,7,5],[29,24,10,8],[10,32,31,10]];
     rows.forEach((row,k)=>row.forEach((i,j)=>{
       const v=A.mul(i,a);
       const length=Math.hypot(pts[i][0]-pts[v][0],pts[i][1]-pts[v][1]);
-      connect(i,v,2,true,length*Math.tan(bends[k][j]*Math.PI/180)/2);
+      // Shift the long diagonal's control point toward its destination
+      // so it clears the corners of both squares.
+      connect(i,v,2,true,length*Math.tan(bends[k][j]*Math.PI/180)/2,k===2&&j===2 ? .75 : .5);
     }));
     for(const [e,h,v,b] of rows){
       connect(e,h,0);connect(v,b,0);connect(e,v,1);connect(h,b,1);
     }
-    return result(476,512);
+    return result(490,512);
   }
   function cosetColor(i){
     return previewColors[i]||palette[i]||`hsl(${i*137%360} 74% 76%)`;
@@ -5717,7 +5759,7 @@ const Draw=(()=>{
     return frame(mini(G.subs,140,102,.18,.18,paint,S=>!paint(S))+
       interval(D.left.interval,329)+interval(D.right.interval,462)+text(396,102,'≅',23));
   }
-  return {cosetColor,chapterMap,mapArrow,overview,preview,width,vertex,movingEdge,genColor,colors,ink,teal,blue,amber,text,line,rect,arrow,svg,math,lattice,graph,table,hit,boxedGraph,centerTitle};
+  return {cosetColor,chapterMap,mapArrow,overview,preview,width,vertex,movingGraph,genColor,colors,ink,teal,blue,amber,text,line,rect,arrow,svg,math,lattice,graph,table,hit,boxedGraph,centerTitle};
 })();
 
 </script>
@@ -6130,7 +6172,8 @@ const Movies=(()=>{
   function graphScene(stage,{G,H,F}){
     const {Q,embed}=F,w=550,h=470;
     // Carry the exact labels, fills and strokes from the three diagrams.
-    // The edges fade separately, as in Small Groups' quotient animation.
+    const chapter=Draw.chapterMap(G,H,F);
+    const sourceEdges=Draw.movingGraph(G,'g',F,chapter),viaEdges=Draw.movingGraph(Q,'q',F,chapter);
     function graph(selector){
       const svg=stage.querySelector(selector+' .cayley'),box=svg.viewBox.baseVal;
       const k=Math.min((w-16)/box.width,(h-16)/box.height);
@@ -6178,22 +6221,19 @@ const Movies=(()=>{
     function frame(t){
       const gather=ramp(t,.08,.31),merge=ramp(t,.36,.53),out=ramp(t,.65,.91);
       const reveal=ramp(t,.46,.54),finish=ramp(t,.85,.94);
-      const edges=layer(1-ramp(t,.08,.22),source.edges)+
-        layer(reveal*(1-ramp(t,.65,.78)),via.edges)+layer(ramp(t,.74,.96),target.edges);
-      let nodes='';
-      if(reveal<1)for(const x of G.el){
-        const v=source.points[x],q=via.points[Q.of[x]];
-        const p=between(between(v,clusters[x],gather),q,merge);
-        nodes+=layer(1-reveal,at(v,p));
+      let edges='',nodes='';
+      if(reveal<1){
+        const points=G.el.map(x=>between(between(source.points[x],clusters[x],gather),via.points[Q.of[x]],merge));
+        edges+=layer(1-reveal,gather===0?source.edges:sourceEdges(points));
+        for(const x of G.el)nodes+=layer(1-reveal,at(source.points[x],points[x]));
       }
-      if(reveal>0&&finish<1)for(const i of Q.el){
-        const v=via.points[i],p=between(v,target.points[embed[i]],out);
-        nodes+=layer(reveal*(1-finish),at(v,p));
+      if(reveal>0&&finish<1){
+        const points=Q.el.map(i=>between(via.points[i],target.points[embed[i]],out));
+        edges+=layer(reveal*(1-finish),out===0?via.edges:viaEdges(points));
+        for(const i of Q.el)nodes+=layer(reveal*(1-finish),at(via.points[i],points[i]));
       }
-      if(out>0)for(const v of H.el){
-        const p=target.points[v];
-        nodes+=layer(F.I.members.includes(v)?finish:ramp(t,.68,.85),at(p,p));
-      }
+      edges+=layer(finish,target.edges);
+      if(finish>0)nodes+=layer(finish,target.points.map(p=>at(p,p)).join(''));
       return {body:edges+nodes,
         title:t<.36?'Cosets of the kernel in '+G.name:t<.65?'One vertex per coset':'Embed the quotient in '+H.name,
         phase:t<.36?'Group cosets':t<.65?'Form quotient':'Embed image'};
@@ -6323,7 +6363,11 @@ const Movies=(()=>{
       <select id="${id}" aria-label="${title}">${options.map(([k,text,more])=>'<option value="'+k+'" '+(value===k?'selected':'')+'>'+text+(more?'  ·  '+more:'')+'</option>').join('')}</select></label>`;
   }
   const badge=(good,str)=>'<div class="badge '+(good?'':'warn')+'">'+icon(good?'check':'info',16)+str+'</div>';
-  const groups=(id,title,val)=>select(id,title,Object.entries(names).map(([k,name])=>[k,name,'order '+sizes[k]]),val);
+  function groups(id,title,val){
+    const options=Object.entries(names).map(([k,name])=>[k,name,'order '+sizes[k]]);
+    if(!Object.hasOwn(names,val))options.push([val,group(val).name,'order '+group(val).size]);
+    return select(id,title,options,val);
+  }
   const subgroup=(id,opts)=>'<div class="pair">'+m(id.toUpperCase()+' = ')+select(id,'Subgroup '+id.toUpperCase(),opts.map(S=>[S.id,S.name,'order '+S.size+(S.normal?', normal':'')]),s[id])+'</div>';
   function controls({G,H,F,A,B,N}){
     const left=groups('group',s.tab==='maps'?'Domain G':'Group G',s.key);
@@ -6579,7 +6623,7 @@ const Movies=(()=>{
     const box=tri.getBoundingClientRect();
     function location(id){
       const node=tri.querySelector('[data-hit="'+id+'"]');
-      const r=node.querySelector('circle').getBoundingClientRect();
+      const r=node.querySelector('circle.face').getBoundingClientRect();
       return {x:r.x-box.x+r.width/2,y:r.y-box.y+r.height/2,r:r.width/2,node};
     }
     const {G,H,F}=ctx;
@@ -6602,6 +6646,8 @@ const Movies=(()=>{
       const dest=paths[F.Q.rep[c]][1];
       return {x:gx+dest.x-qx,y:gy+dest.y-qy,r:dest.r};
     });
+    const chapter=Draw.chapterMap(G,H,F);
+    const sourceEdges=Draw.movingGraph(G,'g',F,chapter),viaEdges=Draw.movingGraph(F.Q,'q',F,chapter);
     function draw(progress){
       stage.classList.toggle('done',progress===1);
       const phase=progress<.27?0:progress<.61?1:2;
@@ -6610,25 +6656,12 @@ const Movies=(()=>{
       const vertices=paths.map((path,x)=>{
         const c=F.Q.of[x],via=middle[c];
         const p=[path[0],via,path[1]][phase],q=[via,path[1],path[2]][phase];
-        const label=phase===0&&t<.8?G.label(x):phase===2&&t>.7?H.label(F.map[x]):F.Q.label(c);
+        const label=phase===0&&t<1?G.label(x):phase===2&&t>.7?H.label(F.map[x]):F.Q.label(c);
         return {x:mix(p.x,q.x),y:mix(p.y,q.y),r:mix(p.r,q.r),label};
       });
-      let edges='',nodes='';
-      const merged=phase>0||t>=.8;
-      const A=merged?F.Q:G,seen=new Set();
-      const at=z=>vertices[merged?F.Q.rep[z]:z];
-      for(const [i,g] of G.gens.entries()){
-        const gen=merged?A.of[g]:g;
-        if(!gen||seen.has(gen))continue;
-        seen.add(gen);seen.add(A.inverse[gen]);
-        for(const z of A.el){
-          const next=A.mul(z,gen),p=at(z),q=at(next);
-          if(A.order[gen]===2&&next<z||Math.hypot(q.x-p.x,q.y-p.y)<p.r+q.r)continue;
-          const ink=colors[Draw.chapterMap(G,H,F)&&s.view==='graphs'?i:Draw.genColor(G,i)];
-          edges+=phase===2&&t===1?Draw.movingEdge(H,F.map[g],F.embed[z],p,q,ink):
-            Draw.movingEdge(A,gen,z,p,q,ink);
-        }
-      }
+      const merged=phase>0||t===1;
+      const edges=merged?viaEdges(F.Q.rep.map(x=>vertices[x])):sourceEdges(vertices);
+      let nodes='';
       vertices.forEach(({x,y,r,label},i)=>{
         if(merged&&i!==F.Q.rep[F.Q.of[i]])return;
         const active=F.map[i]===s.y;
@@ -6672,7 +6705,13 @@ const Movies=(()=>{
       case 'close':dialog.close();return;
       case 'zoom':stop();enlarge(el);return;
       case 'example':dialog.close();navigate('example/'+value);return;
-      case 'tab':if(value!==s.tab)navigate('group/'+value+'/'+s.key,{resume:true});return;
+      case 'tab':{
+        if(value===s.tab)return;
+        const kernel=s.tab==='correspondence'&&value==='maps'?s.n:
+          s.tab==='maps'&&value==='correspondence'?ctx.F.N?.id:undefined;
+        navigate('group/'+value+'/'+s.key+(kernel==null?'':'/'+kernel),{resume:true});
+        return;
+      }
       case 'overlay':{
         s[value]=!s[value];
         if(value==='colorCosets'&&animation){
@@ -6777,12 +6816,17 @@ const Movies=(()=>{
     dialog.close();
     if(document.fullscreenElement)document.exitFullscreen();
     if(s)states[s.tab]=s;
-    const [kind,id,key]=location.hash.slice(1).split('/');
+    const [kind,id,key,kernel]=location.hash.slice(1).split('/');
     const valid=Object.hasOwn(tabs,id);
     let next;
     if(kind==='example'&&/^\d+$/.test(id)&&examples[+id])next=preset(+id);
     if(kind==='theorem'&&valid)next=states[id]||preset(defaults[id]);
-    if(kind==='group'&&valid&&resume&&states[id]?.key===key)next=states[id];
+    const N=kind==='group'&&Object.hasOwn(names,key)&&/^\d+$/.test(kernel)?group(key).subs[+kernel]:null;
+    if(id==='maps'&&N?.normal){
+      next={...preset(defaults.maps),key,...Algebra.projection(group(key),N),sub:N.id,direction:'forward'};
+      next.y=group(next.to).size>1?1:0;
+    }
+    if(!next&&kind==='group'&&valid&&resume&&states[id]?.key===key)next=states[id];
     if(!next&&kind==='group'&&valid&&Object.hasOwn(names,key)){
       next=preset(defaults[id]);
       next.key=key;
@@ -6798,6 +6842,11 @@ const Movies=(()=>{
       }
       s=next;
       initGroup();
+    }
+    if(id==='correspondence'&&N?.normal&&next.n!==N.id){
+      s=next;
+      s.n=N.id;
+      initChain(true);
     }
     const ex=next&&kind==='example'&&examples[+id];
     showExample(ex&&m(ex[3]),ex?.[5]);

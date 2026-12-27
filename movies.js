@@ -152,7 +152,8 @@ const Movies=(()=>{
   function graphScene(stage,{G,H,F}){
     const {Q,embed}=F,w=550,h=470;
     // Carry the exact labels, fills and strokes from the three diagrams.
-    // The edges fade separately, as in Small Groups' quotient animation.
+    const chapter=Draw.chapterMap(G,H,F);
+    const sourceEdges=Draw.movingGraph(G,'g',F,chapter),viaEdges=Draw.movingGraph(Q,'q',F,chapter);
     function graph(selector){
       const svg=stage.querySelector(selector+' .cayley'),box=svg.viewBox.baseVal;
       const k=Math.min((w-16)/box.width,(h-16)/box.height);
@@ -200,22 +201,19 @@ const Movies=(()=>{
     function frame(t){
       const gather=ramp(t,.08,.31),merge=ramp(t,.36,.53),out=ramp(t,.65,.91);
       const reveal=ramp(t,.46,.54),finish=ramp(t,.85,.94);
-      const edges=layer(1-ramp(t,.08,.22),source.edges)+
-        layer(reveal*(1-ramp(t,.65,.78)),via.edges)+layer(ramp(t,.74,.96),target.edges);
-      let nodes='';
-      if(reveal<1)for(const x of G.el){
-        const v=source.points[x],q=via.points[Q.of[x]];
-        const p=between(between(v,clusters[x],gather),q,merge);
-        nodes+=layer(1-reveal,at(v,p));
+      let edges='',nodes='';
+      if(reveal<1){
+        const points=G.el.map(x=>between(between(source.points[x],clusters[x],gather),via.points[Q.of[x]],merge));
+        edges+=layer(1-reveal,gather===0?source.edges:sourceEdges(points));
+        for(const x of G.el)nodes+=layer(1-reveal,at(source.points[x],points[x]));
       }
-      if(reveal>0&&finish<1)for(const i of Q.el){
-        const v=via.points[i],p=between(v,target.points[embed[i]],out);
-        nodes+=layer(reveal*(1-finish),at(v,p));
+      if(reveal>0&&finish<1){
+        const points=Q.el.map(i=>between(via.points[i],target.points[embed[i]],out));
+        edges+=layer(reveal*(1-finish),out===0?via.edges:viaEdges(points));
+        for(const i of Q.el)nodes+=layer(reveal*(1-finish),at(via.points[i],points[i]));
       }
-      if(out>0)for(const v of H.el){
-        const p=target.points[v];
-        nodes+=layer(F.I.members.includes(v)?finish:ramp(t,.68,.85),at(p,p));
-      }
+      edges+=layer(finish,target.edges);
+      if(finish>0)nodes+=layer(finish,target.points.map(p=>at(p,p)).join(''));
       return {body:edges+nodes,
         title:t<.36?'Cosets of the kernel in '+G.name:t<.65?'One vertex per coset':'Embed the quotient in '+H.name,
         phase:t<.36?'Group cosets':t<.65?'Form quotient':'Embed image'};

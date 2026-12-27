@@ -134,12 +134,15 @@ test('Chapter 4 examples',()=>{
 });
 
 test('each normal quotient uses a product-preserving identification',()=>{
-  const {plan,validMaps}=require('../algebra');
+  const {plan,validMaps,projection}=require('../algebra');
   for(const G of groups){
     const choice=validMaps(G,G,1)[0];
     assert.equal(choice.result.I.size,G.size,G.key);
     for(const N of G.normals){
       const Q=quotient(G,N),ref=plan(Q);
+      const {to,images}=projection(G,N),H=group(to),F=hom(G,H,images);
+      assert.equal(F.N?.id,N.id,G.key);
+      assert.equal(F.I?.size,H.size,G.key);
       if(!ref){assert.equal(Q.name,'V₄ ⋊ C₉');continue}
       const {map,A}=ref;
       assert.equal(new Set(map).size,Q.size);

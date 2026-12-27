@@ -116,7 +116,11 @@
       <select id="${id}" aria-label="${title}">${options.map(([k,text,more])=>'<option value="'+k+'" '+(value===k?'selected':'')+'>'+text+(more?'  ·  '+more:'')+'</option>').join('')}</select></label>`;
   }
   const badge=(good,str)=>'<div class="badge '+(good?'':'warn')+'">'+icon(good?'check':'info',16)+str+'</div>';
-  const groups=(id,title,val)=>select(id,title,Object.entries(names).map(([k,name])=>[k,name,'order '+sizes[k]]),val);
+  function groups(id,title,val){
+    const options=Object.entries(names).map(([k,name])=>[k,name,'order '+sizes[k]]);
+    if(!Object.hasOwn(names,val))options.push([val,group(val).name,'order '+group(val).size]);
+    return select(id,title,options,val);
+  }
   const subgroup=(id,opts)=>'<div class="pair">'+m(id.toUpperCase()+' = ')+select(id,'Subgroup '+id.toUpperCase(),opts.map(S=>[S.id,S.name,'order '+S.size+(S.normal?', normal':'')]),s[id])+'</div>';
   function controls({G,H,F,A,B,N}){
     const left=groups('group',s.tab==='maps'?'Domain G':'Group G',s.key);
@@ -372,7 +376,7 @@
     const box=tri.getBoundingClientRect();
     function location(id){
       const node=tri.querySelector('[data-hit="'+id+'"]');
-      const r=node.querySelector('circle').getBoundingClientRect();
+      const r=node.querySelector('circle.face').getBoundingClientRect();
       return {x:r.x-box.x+r.width/2,y:r.y-box.y+r.height/2,r:r.width/2,node};
     }
     const {G,H,F}=ctx;
@@ -395,6 +399,8 @@
       const dest=paths[F.Q.rep[c]][1];
       return {x:gx+dest.x-qx,y:gy+dest.y-qy,r:dest.r};
     });
+    const chapter=Draw.chapterMap(G,H,F);
+    const sourceEdges=Draw.movingGraph(G,'g',F,chapter),viaEdges=Draw.movingGraph(F.Q,'q',F,chapter);
     function draw(progress){
       stage.classList.toggle('done',progress===1);
       const phase=progress<.27?0:progress<.61?1:2;
@@ -403,25 +409,12 @@
       const vertices=paths.map((path,x)=>{
         const c=F.Q.of[x],via=middle[c];
         const p=[path[0],via,path[1]][phase],q=[via,path[1],path[2]][phase];
-        const label=phase===0&&t<.8?G.label(x):phase===2&&t>.7?H.label(F.map[x]):F.Q.label(c);
+        const label=phase===0&&t<1?G.label(x):phase===2&&t>.7?H.label(F.map[x]):F.Q.label(c);
         return {x:mix(p.x,q.x),y:mix(p.y,q.y),r:mix(p.r,q.r),label};
       });
-      let edges='',nodes='';
-      const merged=phase>0||t>=.8;
-      const A=merged?F.Q:G,seen=new Set();
-      const at=z=>vertices[merged?F.Q.rep[z]:z];
-      for(const [i,g] of G.gens.entries()){
-        const gen=merged?A.of[g]:g;
-        if(!gen||seen.has(gen))continue;
-        seen.add(gen);seen.add(A.inverse[gen]);
-        for(const z of A.el){
-          const next=A.mul(z,gen),p=at(z),q=at(next);
-          if(A.order[gen]===2&&next<z||Math.hypot(q.x-p.x,q.y-p.y)<p.r+q.r)continue;
-          const ink=colors[Draw.chapterMap(G,H,F)&&s.view==='graphs'?i:Draw.genColor(G,i)];
-          edges+=phase===2&&t===1?Draw.movingEdge(H,F.map[g],F.embed[z],p,q,ink):
-            Draw.movingEdge(A,gen,z,p,q,ink);
-        }
-      }
+      const merged=phase>0||t===1;
+      const edges=merged?viaEdges(F.Q.rep.map(x=>vertices[x])):sourceEdges(vertices);
+      let nodes='';
       vertices.forEach(({x,y,r,label},i)=>{
         if(merged&&i!==F.Q.rep[F.Q.of[i]])return;
         const active=F.map[i]===s.y;
@@ -465,7 +458,13 @@
       case 'close':dialog.close();return;
       case 'zoom':stop();enlarge(el);return;
       case 'example':dialog.close();navigate('example/'+value);return;
-      case 'tab':if(value!==s.tab)navigate('group/'+value+'/'+s.key,{resume:true});return;
+      case 'tab':{
+        if(value===s.tab)return;
+        const kernel=s.tab==='correspondence'&&value==='maps'?s.n:
+          s.tab==='maps'&&value==='correspondence'?ctx.F.N?.id:undefined;
+        navigate('group/'+value+'/'+s.key+(kernel==null?'':'/'+kernel),{resume:true});
+        return;
+      }
       case 'overlay':{
         s[value]=!s[value];
         if(value==='colorCosets'&&animation){
@@ -570,12 +569,17 @@
     dialog.close();
     if(document.fullscreenElement)document.exitFullscreen();
     if(s)states[s.tab]=s;
-    const [kind,id,key]=location.hash.slice(1).split('/');
+    const [kind,id,key,kernel]=location.hash.slice(1).split('/');
     const valid=Object.hasOwn(tabs,id);
     let next;
     if(kind==='example'&&/^\d+$/.test(id)&&examples[+id])next=preset(+id);
     if(kind==='theorem'&&valid)next=states[id]||preset(defaults[id]);
-    if(kind==='group'&&valid&&resume&&states[id]?.key===key)next=states[id];
+    const N=kind==='group'&&Object.hasOwn(names,key)&&/^\d+$/.test(kernel)?group(key).subs[+kernel]:null;
+    if(id==='maps'&&N?.normal){
+      next={...preset(defaults.maps),key,...Algebra.projection(group(key),N),sub:N.id,direction:'forward'};
+      next.y=group(next.to).size>1?1:0;
+    }
+    if(!next&&kind==='group'&&valid&&resume&&states[id]?.key===key)next=states[id];
     if(!next&&kind==='group'&&valid&&Object.hasOwn(names,key)){
       next=preset(defaults[id]);
       next.key=key;
@@ -591,6 +595,11 @@
       }
       s=next;
       initGroup();
+    }
+    if(id==='correspondence'&&N?.normal&&next.n!==N.id){
+      s=next;
+      s.n=N.id;
+      initChain(true);
     }
     const ex=next&&kind==='example'&&examples[+id];
     showExample(ex&&m(ex[3]),ex?.[5]);

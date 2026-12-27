@@ -133,6 +133,28 @@ const Algebra = (() => {
     };
     return Q;
   }
+  // Use the same identification as the quotient drawing, including any
+  // reindexing of the target (for example, the two generators of V₄).
+  function projection(G,N){
+    const Q=quotient(G,N),ref=plan(Q);
+    if(ref){
+      const H=N===G.one?G:group(byType.get(Q.type));
+      return {to:H.key,images:G.gens.map(g=>H.native.back[ref.map[Q.of[g]]])};
+    }
+    // V₄ ⋊ C₉ has no standalone catalogue drawing. Its subgroups are
+    // precisely the projections of the subgroups above N in the parent.
+    const key='quotient-'+G.key+'-'+N.id;
+    if(!cache.has(key)){
+      const subs=Q.interval.map((S,id)=>{
+        const members=Q.project(S);
+        return {id,members,size:members.length,name:Q.subname(S),normal:S.normal,
+          ref:{id:S.ref.id,type:quotient(G,N,'N',S).type}};
+      });
+      const find=xs=>subs.find(S=>S.members.length===unique(xs).length&&xs.every(x=>S.members.includes(x)));
+      cache.set(key,{...Q,key,subs,find,whole:find(Q.el),one:find([0])});
+    }
+    return {to:key,images:G.gens.map(g=>Q.of[g])};
+  }
   // Walking generator edges both builds the map and tests every relation.
   // A conflict gives two words representing the same source element.
   function hom(G,H,images){
@@ -239,6 +261,6 @@ const Algebra = (() => {
     const pairs=left.interval.map(S=>[S,G.gen([...S.gens,...B.gens])]);
     return {meet,join,left,right,pairs};
   }
-  return {names,sizes,plan,keyForType:t=>byType.get(t),large,group,subset,range,unique,normalizes,cosets,quotient,hom,assignments,validMaps,diamond,fraction,type};
+  return {names,sizes,plan,projection,keyForType:t=>byType.get(t),large,group,subset,range,unique,normalizes,cosets,quotient,hom,assignments,validMaps,diamond,fraction,type};
 })();
 if(typeof module!=='undefined')module.exports=Algebra;
