@@ -40,11 +40,12 @@
     maps:[['graphs','Cayley graphs'],['lattices','Subgroup lattices'],['tables','Cayley tables']],
     fraction:[['chop','Subgroup lattices','lattices'],['nested','Nested shoeboxes','fraction'],['compare','Cayley graphs','graphs']]
   };
+  // Append presets to keep published #example links stable.
   const examples=[
     ['maps','Q8','graphs','Q₈ → V₄','','Collapse pairs of opposite quaternions.',{to:'V4',images:[1,2]}],
     ['maps','Q8','lattices','Q₈ → A₄','','Embed the quotient by the kernel into the image.',{to:'A4',images:[1,2]}],
     , // Retired example 2. Keep existing links to later examples stable.
-    ['correspondence','Dic6','shoes','Dic₆ / ⟨r³⟩','','Quotient by an order-2 subgroup to get the dihedral group '+m('D₃')+'.',{n:6,h:1}],
+    ['correspondence','Dic6','shoes','Dic₆ / ⟨−1⟩','','Quotient by the order-2 subgroup '+m('⟨r³⟩ = ⟨−1⟩')+' to get '+m('D₃')+'.',{n:6,h:1}],
     ['correspondence','C4rtC4','shoes','C₄ ⋊ C₄','','Compare the three quotients by order-2 subgroups.',{n:12,h:5,subClasses:true,elements:true}],
     ['fraction','SA8','chop','SA₈','','Quotient by '+m('N = ⟨r⁴⟩')+', then by '+m('H/N = ⟨r²⟩/N')+'.',{n:7,h:4}],
     ['fraction','Z6x4','nested','ℤ₆ × ℤ₄','','These subgroups are also ideals, so this example works for rings too.',{n:10,h:4}],
@@ -61,6 +62,8 @@
     ['diamonds','Dic6xC2','diamond','Dic₆ × C₂','','Match each subgroup of '+m('⟨s, c⟩')+' with its partner above '+m('⟨r²⟩')+'.',{a:4,b:17}],
     ['diamonds','D10','diamond','D₁₀','','Find '+m('D₅')+' inside '+m('D₁₀')+' and again in the quotient by the half-turn subgroup '+m('⟨r⁵⟩')+'.',{a:2,b:10}]
   ];
+  // Keep the same permalink in local and published galleries.
+  examples[36]=['maps','D8','lattices','D₈ → S₄','','Identifying opposite vertices in the Cayley graph of '+m('D₈')+' gives the quotient '+m('D₄')+', which embeds in '+m('S₄')+'.',{to:'S4',images:[17,1],y:17}];
   const defaults={maps:0,correspondence:3,fraction:5,diamonds:8};
   const states={};
   let s,ctx,notice='',animation=null;
@@ -90,7 +93,10 @@
     }
     const N=G.subs[s.n],allowed=eligible.filter(T=>subset(N,T));
     if(changeN||!examples.some(ex=>ex?.[0]===s.tab&&ex[1]===s.key)){
-      s.h=(allowed.find(T=>T!==N&&T!==G.whole)||G.whole).id;
+      // The smallest proper normal overgroup gives the largest final quotient.
+      const choices=allowed.filter(T=>T!==N&&T!==G.whole);
+      if(fraction)choices.sort((a,b)=>a.size-b.size);
+      s.h=(choices[0]||G.whole).id;
     }
     s.block=0;s.inner=null;s.trace=null;s.shoe=null;s.classId=0;
   }
@@ -230,13 +236,57 @@
     }
   }
   for(const name of ['pointerover','pointerout','focusin','focusout'])$('stage').addEventListener(name,traceCovers);
+  // Align the centers of the top subgroups, even when the surviving
+  // intervals have different aspect ratios or headings wrap differently.
+  const originalFrames=new WeakMap();
+  function alignLattices(){
+    const rows=new Map();
+    for(const svg of $('stage').querySelectorAll('.boxes .lattice,.chop .lattice,.triangle :is(.source,.target) .lattice')){
+      const pane=svg.closest('section'),row=Math.round(pane.getBoundingClientRect().top);
+      const rect=svg.getBoundingClientRect();
+      if(!rect.width||!rect.height)continue;
+      if(!originalFrames.has(svg))originalFrames.set(svg,svg.getAttribute('viewBox'));
+      const frame=originalFrames.get(svg);
+      const [x,y,w,h]=frame.split(' ').map(Number);
+      const css=getComputedStyle(svg);
+      const width=rect.width-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
+      const height=rect.height-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);
+      const top=rect.top+parseFloat(css.paddingTop)+(svg.closest('.lattice-scroll')?.scrollTop||0);
+      const offset=Math.min(...Array.from(svg.querySelectorAll('.node .face'),face=>
+        face.y.baseVal.value+face.height.baseVal.value/2))-y;
+      if(!rows.has(row))rows.set(row,[]);
+      rows.get(row).push({svg,frame,x,y,w,h,width,height,top,offset});
+    }
+    for(const row of rows.values()){
+      const target=Math.max(...row.map(p=>p.top+p.offset*Math.min(p.width/p.w,p.height/p.h)));
+      for(const {svg,frame,x,y,w,h,width,height,top,offset} of row){
+        const gap=target-top;
+        if(row.length===1||gap>=height){
+          svg.setAttribute('viewBox',frame);
+          svg.removeAttribute('preserveAspectRatio');
+          continue;
+        }
+        // Add headroom in SVG units, respecting both width and height limits.
+        const scale=Math.min(width/w,(height-gap)/(h-offset));
+        const extra=Math.max(0,gap/scale-offset);
+        svg.setAttribute('preserveAspectRatio','xMidYMin meet');
+        svg.setAttribute('viewBox',[x,y-extra,w,h+extra].join(' '));
+      }
+    }
+  }
+  const latticeResize=new ResizeObserver(alignLattices);
   function redraw(){
+    latticeResize.disconnect();
     const previous=Array.from($('stage').querySelectorAll('.lattice-scroll'),pane=>
       ({layout:pane.dataset.layout,left:pane.scrollLeft,top:pane.scrollTop}));
 
     const {body,result,hint}=Views[s.tab](ctx);
     $('stage').innerHTML=body;
     latticeDetail(previous);
+    if($('stage').querySelectorAll('.lattice').length>1){
+      alignLattices();
+      latticeResize.observe($('stage'));
+    }
     $('readout').innerHTML=result;
     $('hint').innerHTML=icon('info',17)+'<span>'+(notice||hint)+'</span>';
     notice='';
@@ -358,6 +408,10 @@
     const svg=section.querySelector('.drawing');
     show(section.querySelector('h3').innerHTML,svg.outerHTML,true);
     const clone=dialog.querySelector('.drawing');
+    if(originalFrames.has(svg)){
+      clone.setAttribute('viewBox',originalFrames.get(svg));
+      clone.removeAttribute('preserveAspectRatio');
+    }
     const box=clone.viewBox.baseVal;
     const scale=detailScale(clone);
     clone.style.minWidth=box.width*scale+'px';

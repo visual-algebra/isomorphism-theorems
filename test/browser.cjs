@@ -18,7 +18,7 @@ const {resolve}=require('node:path');
       await action('examples');
       assert.equal(await count('details.gallery[open]'),1);
       assert.ok((await page.locator('details.gallery[open] summary').innerText()).startsWith(active));
-      assert.equal(await count('.gallery .example .preview'),18);
+      assert.equal(await count('.gallery .example .preview'),19);
       const section=page.locator('details.gallery:has([data-do="example:'+i+'"])');
       if(!await section.evaluate(d=>d.open))await section.locator('summary').click();
       await action('example:'+i);
@@ -245,7 +245,7 @@ const {resolve}=require('node:path');
           assert.equal(await count('.source circle.face'),12);
           assert.equal(await page.inputValue('#to'),'D3');
           assert.equal(await count('.via circle.face'),6);
-          assert.deepEqual(await page.locator('.dihedral-via .arrow-name').allTextContents(),['quotient map','relabeling map']);
+          assert.deepEqual(await page.locator('.dihedral-via .arrows text').allTextContents(),['φ','π','ι']);
           assert.equal(await count('.source .hot'),2);
           const swatch=()=>page.locator('#readout .swatch').evaluate(el=>getComputedStyle(el).backgroundColor);
           const standard=await swatch();
@@ -481,7 +481,7 @@ const {resolve}=require('node:path');
       await action('close');assert.equal(await page.inputValue('#a'),'14');
       for(const W of [390,810,1360]){
         await page.setViewportSize({width:W,height:840});
-        for(const i of [0,1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18]){await example(i);await width(W+' example '+i)}
+        for(const i of [0,1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,36]){await example(i);await width(W+' example '+i)}
       }
       assert.deepEqual(errors,[]);
       console.log(file+' passed interactive checks');

@@ -33,7 +33,9 @@ const Views=(()=>{
     const target=H.label(y), c=embed.indexOf(y), on=x=>x===y;
     const result=parts=>'<div class="result">'+parts.join('')+'</div>';
     const kernel='N = Ker φ = '+(N===G.whole?'G':N.size<=2&&!G.add?set(N.members.map(G.label)):N.name);
-    const image='Im φ = '+(I===H.whole?H.name:H.key==='A4'&&I.ref.type==='V_4'?'V₄':I.name);
+    const subgroup=S=>H.key==='S4'&&S!==H.whole&&S!==H.one?
+      '⟨'+S.gens.map(H.label).join(', ')+'⟩':S.name;
+    const image='Im φ = '+(I===H.whole?H.name:H.key==='A4'&&I.ref.type==='V_4'?'V₄':subgroup(I));
     let a,b,q,info,hint;
     if(isLat){
       const S=G.subs[s.sub],T=H.subs[s.tsub];
@@ -43,8 +45,8 @@ const Views=(()=>{
       b=lattice(H,{...overlays(s),kind:'ts',role:X=>X===V?'hot':X===I?'n':subset(X,I)?'on':'dim'});
       q=lattice(G,{...overlays(s),kind:'qs',quotient:Q,aligned:Q.type==='D_3',subs:Q.interval,label:Q.subname,role:X=>X===middle?'hot':'on'});
       info=result([
-        titled(side?'Preimage':'Image of subgroup',m(side?'φ⁻¹('+V.name+') = '+U.name:'φ('+U.name+') = '+V.name))]);
-      if(side&&!subset(V,I))info+=read(m('Im φ ∩ '+V.name+' = '+F.push(U).name));
+        titled(side?'Preimage':'Image of subgroup',m(side?'φ⁻¹('+subgroup(V)+') = '+U.name:'φ('+U.name+') = '+subgroup(V)))]);
+      if(side&&!subset(V,I))info+=read(m('Im φ ∩ '+subgroup(V)+' = '+F.push(U).name));
       if(!side&&!subset(N,U))info+=read('The full preimage is '+m(middle.name)+'.');
       hint='Select a subgroup to trace its image or preimage. The interval above the kernel corresponds to the interval below the image.';
     }else{
@@ -82,30 +84,28 @@ const Views=(()=>{
       const size=cls==='via'?fitLabel(title,2.06,isTable?16:20):fitLabel(title,2.27);
       return `<section class="figure ${cls}"><h3 style="--name-size:${size}cqw">${m(title)}</h3>${annotation(fact)}${isTable||isLat||G.size>=12||H.size>=12?mag:''}${drawing}</section>`;
     }
-    const label=(x,y,name)=>`<text x="${x}" y="${y}" text-anchor="middle" class="arrow-name">${name}</text>`;
     const kleinPair=!isLat&&H.key==='V4'&&Q.name==='V₄';
     const smallVia=!isLat&&Q.type==='V_4';
     const link=(x,y,u,v,kind)=>Draw.mapArrow(x,y,u-x,v-y,kind,1.45);
     const dihedralVia=!isLat&&!isTable&&Q.type==='D_3';
-    const secondMap=I===H.whole?'relabeling map':'embedding';
     const arrows=svg(1060,552,kleinPair?
       link(451,154,657,154)+text(554,131,'φ',29)+
       link(281,310,398,413,'onto')+link(662,413,787,278,'hook')+
-      text(320,384,'π',27)+label(277,416,'quotient map')+
-      text(734,375,'ι',27)+label(791,407,secondMap):
+      text(320,384,'π',27)+
+      text(734,375,'ι',27):
 
       link(463,154,597,154)+text(530,131,'φ',29)+
       (dihedralVia?
       link(274,318,385,430,'onto')+link(675,430,786,318,'hook')+
-      text(321,400,'π',27)+label(260,433,'quotient map')+
-      text(739,400,'ι',27)+label(800,433,secondMap):
+      text(321,400,'π',27)+
+      text(739,400,'ι',27):
       compact?
       link(309,294,397,446,'onto')+link(663,446,751,294,'hook')+
-      text(330,389,'π',26)+label(282,420,'quotient map')+
-      text(730,389,'ι',26)+label(778,420,secondMap):
+      text(330,389,'π',26)+
+      text(730,389,'ι',26):
       link(294,312,smallVia?404:369,442,'onto')+link(smallVia?656:691,442,766,312,'hook')+
-      text(smallVia?333:313,402,'π',27)+label(260,433,'quotient map')+
-      text(smallVia?727:747,402,'ι',27)+label(800,433,secondMap)),'Homomorphism, quotient and embedding','arrows');
+      text(smallVia?333:313,402,'π',27)+
+      text(smallVia?727:747,402,'ι',27)),'Homomorphism, quotient and embedding','arrows');
     return {body:'<div class="triangle '+s.view+(dihedralVia?' dihedral-via':'')+(I===H.whole?' onto':'')+(Draw.chapterMap(G,H,F)&&!isTable&&!isLat?' chapter-map':'')+(smallVia?' klein-via':'')+(compact?' compact':kleinPair?' klein-pair':'')+'">'+arrows+fig('source','G = '+G.name,a,kernel)+fig('target','H = '+H.name,b,image)+fig('via','G/N ≅ '+Q.name,q)+'</div>',result:info,hint};
   }
 
@@ -113,7 +113,8 @@ const Views=(()=>{
   function shoes(G,Q,H,mode,selected){
     const dic=G.key==='Dic6'&&Q.size===6;
     const order=dic?[2,5,1,4,0,3]:Q.el;
-    const cols=dic?2:Math.min(Q.size,Math.max(1,Math.min(Math.ceil(Math.sqrt(Q.size)),Math.floor(6/Math.min(4,Q.sets[0].length)))));
+    // Eight two-element cosets tile a 4 × 4 square in pairs.
+    const cols=dic||Q.size===8&&Q.sets[0].length===2?2:Math.min(Q.size,Math.max(1,Math.min(Math.ceil(Math.sqrt(Q.size)),Math.floor(6/Math.min(4,Q.sets[0].length)))));
     const each=Math.min(Q.sets[0].length,Math.floor(6/cols));
     const cards=order.map(x=>{
       const marked=H.members.includes(Q.rep[x]);
@@ -161,7 +162,11 @@ const Views=(()=>{
       const alternatives=G.normals.filter(S=>S.size===N.size);
       const picks=alternatives.length>1?'<div class="legend">Compare quotients '+alternatives.map(S=>
         '<button class="outline" data-do="normal:'+S.id+'" aria-pressed="'+(N===S)+'">'+m(S.name+' → '+quotient(G,S).name)+'</button>').join('')+'</div>':'';
-      comparison=picks+'<div class="legend class-key"><span><i class="swatch central"></i>Central</span><span><i class="swatch noncentral"></i>Noncentral</span></div>'+grid('two','<section class="pane"><h3>Element conjugacy classes in '+m('G')+'</h3>'+classBox(G,'cg',source)+'</section><section class="pane"><h3>Element conjugacy classes in '+m('G/N')+'</h3>'+classBox(Q,'cq',[c])+'</section>')+
+      const legend='<div class="legend class-key"><span><i class="swatch central"></i>Central</span><span><i class="swatch noncentral"></i>Noncentral</span></div>';
+      comparison=picks+grid('class-comparison',
+        '<section class="pane"><h3>Element conjugacy classes in '+m('G')+'</h3>'+classBox(G,'cg',source)+'</section>'+
+        legend+
+        '<section class="pane"><h3>Element conjugacy classes in '+m('G/N')+'</h3>'+classBox(Q,'cq',[c])+'</section>')+
         note(source.length+' element conjugacy class'+(source.length===1?' maps':'es map')+' onto '+m(set(im.map(Q.label)))+'.');
     }
     const titles=['Shoes out of the box','Shoeboxes, lids off','Shoeboxes, lids on'];
@@ -169,11 +174,14 @@ const Views=(()=>{
     const titlesG=['N ≤ H ≤ G','N/N ≤ H/N ≤ G/N','G/N ≅ '+Q.name];
     const names=[S=>S.name,S=>quotientName(G,S,N),Q.subname];
     const aligned=G.key==='Dic6'&&N.size===2;
+    // For 2I the full lattice contains 76 subgroups. Keep the labels for
+    // zoom and the accessible names while showing all three shapes at once.
+    const dots=G.key==='2I'&&s.fit;
     const body=grid('boxes '+(aligned?'aligned ':'')+tall(G),titlesG.map((title,i)=>{
       const sub=i?Q.interval:G.subs;
       const label=names[i];
       const box='<h4>'+titles[i]+'</h4>'+shoes(G,Q,H,i,s.shoe);
-      return pane(title,lattice(G,{role,subs:sub,label,relabel:aligned||i>0,aligned,normalizer:P,...overlays(s)}),box+'<p class="subcaption">'+m(labels[i])+'</p>');
+      return pane(title,lattice(G,{role,subs:sub,label,dots,relabel:aligned||i>0,aligned,normalizer:P,...overlays(s)}),box+'<p class="subcaption">'+m(labels[i])+'</p>');
     }).join(''));
     const trace=s.shoe==null?'':note(m(Q.label(s.shoe)+' = '+set(Q.sets[s.shoe].map(G.label))));
     return {body:body+trace+comparison,result:summary,hint:'Choose '+m('N ⊴ G')+', then select a subgroup '+m('H')+' containing '+m('N')+'. Faded subgroups lie outside the correspondence. Select a box to follow its contents across all three diagrams.'};

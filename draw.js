@@ -19,14 +19,14 @@ const Draw=(()=>{
   const ctx=document.createElement('canvas').getContext('2d');
   const scripts='₀₁₂₃₄₅₆₇₈₉⁰¹²³⁴⁵⁶⁷⁸⁹⁻';
   function parts(str){
-    return String(str).split(/([₀-₉]+|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+|Dic|SA|SL|Ker|Im|[A-Za-zφιπ])/).filter(Boolean).map(s=>{
+    return String(str).split(/([₀-₉]+|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+|Dic|SA|SL|DQ|2[OI]|Ker|Im|[A-Za-zφιπ])/).filter(Boolean).map(s=>{
       const i=scripts.indexOf(s[0]);
       if(i>=0)return [Array.from(s,c=>c==='⁻'?'−':scripts.indexOf(c)%10).join(''),i<10?'sub':'sup'];
       return [s,/^[a-zA-Zφιπ]$/.test(s)?'mi':''];
     });
   }
   function math(str){
-    return '<span class="math">'+parts(str).map(([s,t])=>t==='mi'?'<i>'+s+'</i>':t?'<'+t+'>'+s+'</'+t+'>':s).join('')+'</span>';
+    return '<span class="math">'+parts(str).map(([s,t])=>t==='mi'?'<i>'+s+'</i>':t?'<'+t+'>'+s+'</'+t+'>':s).join('').replaceAll('↠','<span class="onto-sign">↠</span>')+'</span>';
   }
   function width(str,size){
     return parts(str).reduce((total,[s,t])=>{
@@ -46,7 +46,7 @@ const Draw=(()=>{
   const mapArrow=(x,y,dx,dy,kind,scale=1)=>{
     const length=Math.hypot(dx,dy)/scale,angle=Math.atan2(dy,dx)*180/Math.PI;
     const tail=kind==='hook'?'M5 -9a4.5 4.5 0 0 0 0 9':'M0 0';
-    const heads='m-7 -5 7 5-7 5'+(kind==='onto'?'m-6 -10 7 5-7 5':'');
+    const heads='m-7 -5 7 5-7 5'+(kind==='onto'?'m-4.5 -10 7 5-7 5':'');
     return `<path transform="translate(${x} ${y}) rotate(${angle}) scale(${scale})" d="${tail}H${length}${heads}" fill="none" stroke="${ink}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>`;
   };
   function arrow(x,y,u,v,c,w,bend=0,directed=true,pad=0){
@@ -100,6 +100,26 @@ const Draw=(()=>{
       const h=projection?ref.A.find(Q.project(S).map(x=>ref.map[x])):S.ref;
       visible.set(h.id,S);
     }
+    // A quotient label can be much wider than the original generator.
+    // Share each row between neighbors, stopping at unrelated covers.
+    const relabeled=Q||opt.relabel||G.add&&!types;
+    const radii=new Map();
+    function labelRoom(id,{x,y,rx,ry},wanted){
+      let room=Math.min(wanted,x-box[0]-5,box[0]+box[2]-x-5);
+      for(const other of visible.keys()){
+        const p=nodes.get(other);
+        if(other!==id&&Math.abs(p.y-y)<p.ry+ry)
+          room=Math.min(room,(Math.abs(p.x-x)-6)/2);
+      }
+      for(const [,,low,high] of covers){
+        if(low===id||high===id||!visible.has(low)||!visible.has(high))continue;
+        const a=nodes.get(low),b=nodes.get(high);
+        if(y+ry<Math.min(a.y,b.y)||y-ry>Math.max(a.y,b.y)||a.y===b.y)continue;
+        const slope=(b.x-a.x)/(b.y-a.y);
+        room=Math.min(room,Math.abs(a.x+(y-a.y)*slope-x)-ry*Math.abs(slope)-4);
+      }
+      return Math.max(rx,room);
+    }
     const inks={on:'#101921',dim:'#9baab1',hot:'#a35705',n:'#bd3533',h:blue,a:diamondColors.a.ink,b:diamondColors.b.ink,both:'#693998'};
     const fills={a:diamondColors.a.fill,b:diamondColors.b.fill,hot:gold,n:'#fbdedc',h:'#d1e6fb',both:'#e7d9fa'};
     let body='';
@@ -131,9 +151,16 @@ const Draw=(()=>{
         rx=Math.min(S.normal?108:60,width(name,font)/2+6);
         ry=34;
       }
+      const expanded=relabeled&&!opt.aligned;
+      if(expanded){
+        const size=opt.den?ry*.78:font;
+        const wanted=Math.max(width(name,size),opt.den?width(opt.den,size):0)/2+5;
+        if(wanted>rx)rx=labelRoom(id,nodes.get(id),wanted);
+        radii.set(id,rx);
+      }
       const txt=inks[mark||state]||inks.on;
       const outline=S.normal&&(normal||classes),outlineClass=outline?(normal?' normal':' singleton'):'';
-      const tint=fills[mark]||(normal&&S.normal?(state==='dim'?'#f2faf7':'#dff5eb'):opt.aligned?'white':'transparent');
+      const tint=fills[mark]||(normal&&S.normal?(state==='dim'?'#f2faf7':'#dff5eb'):opt.aligned||expanded&&rx>nodes.get(id).rx?'white':'transparent');
       const badge=opt.badge?.(S);
       const tag=badge?text(x,y-ry-font*.42,badge,font*.68,txt,'class="tag"'):'';
       // Use the original (sometimes stacked) text, including its exact font
@@ -157,12 +184,12 @@ const Draw=(()=>{
         line(x-rx*.8,y+ry+3,x+rx*.8,y+ry+3,'currentColor',Math.max(3,font*.095),'class="normalizer" stroke-linecap="round"'):
         state==='hot'?line(x-rx*.8,y+ry,x+rx*.8,y+ry,'#e6a532',2.7):'';
       body+=hit(kind+':'+S.id,(badge?badge+' = ':'')+name+' · order '+(Q?S.size/Q.kernel.size:S.size)+(S===opt.normalizer?' · normalizer':''),
-        face+underline+content+tag,state).replace('<g ',`<g data-sub="${id}" `);
+        face+underline+content+tag+(opt.dots?`<circle class="overview-dot" cx="${x}" cy="${y}" r="34"/>`:''),state).replace('<g ',`<g data-sub="${id}" `);
     }
     const bounds=opt.aligned?nodes.keys():visible.keys();
     for(const id of bounds){
       const {x,y,rx,ry}=nodes.get(id);
-      const pad=opt.aligned?80:rx+10;
+      const pad=opt.aligned?80:(radii.get(id)??rx)+10;
       l=Math.min(l,x-pad);r=Math.max(r,x+pad);
       t=Math.min(t,y-ry-10);b=Math.max(b,y+ry+10);
     }
@@ -474,7 +501,7 @@ const Draw=(()=>{
     if(s.tab==='maps'&&!nodeFill){
       const H=Algebra.group(s.to),F=Algebra.hom(G,H,s.images);
       if(chapterMap(G,H,F))return preview(H,s,side,i=>previewColors[F.embed.indexOf(i)]||nodeGray,chapterGraph(H,'t',F,23));
-      return preview(G,s,side,i=>previewColors[F.Q.of[i]]);
+      return preview(G,s,side,i=>cosetColor(F.Q.of[i]));
     }
     const frame=(box,body)=>`<svg aria-hidden="true" class="preview" viewBox="${box}">${body}</svg>`;
     if(s.view==='chop'&&G.key==='SA8'){
@@ -504,7 +531,11 @@ const Draw=(()=>{
       const {pts,edges:links,l,t,w,h}=layout||reference(G);
       const k=Math.max(w,h)/side;
       const edges=links.map(({route,i,j})=>{
-        const head=G.key==='Q8'&&route.includes('#ff0000') ? .56 : .29;
+        // Catalogue arrowheads have unit length. Chapter paths use a
+        // 16-unit arrowhead, so keep their separate scale.
+        const unitHead=route.includes('translate(-1,0)');
+        const inner=G.key==='D8'&&Math.hypot(pts[i][0]-w/2,pts[i][1]-h/2)<w*.3;
+        const head=unitHead?(inner?4:G.key==='Q8'?7:6):.29;
         const path=route.replace(/stroke-width="[^"]+"/g,`stroke-width="${1.4*k}"`)
           .replace(/rotate\(([^)]+)\)( scale\([^)]+\))?/g,`rotate($1) scale(${k*head})`);
         return layout&&(nodeFill(i)===nodeGray||nodeFill(j)===nodeGray)?`<g opacity=".42">${path}</g>`:path;
@@ -520,7 +551,10 @@ const Draw=(()=>{
     const xs=G.subs.map(S=>position(S)[0]),ys=G.subs.map(S=>position(S)[1]);
     const w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys),k=Math.max(w,h)/53;
     const diamond=s.tab==='diamonds'?Algebra.diamond(G,G.subs[s.a],G.subs[s.b]):null;
-    const faded=S=>G.key==='Dic6'&&s.tab==='correspondence'&&!Algebra.subset(G.subs[s.n],S);
+    // Show the entire lattice, with the interval above N in the foreground.
+    // The three-kernel comparison highlights alternatives instead.
+    const shade=!diamond&&G.key!=='C4rtC4';
+    const faded=S=>shade&&!Algebra.subset(G.subs[s.n],S);
     // Distinguish the three possible order-two kernels, left to right.
     const kernels=G.key==='C4rtC4'?new Map([[G.gen([8]),blue],[G.gen([10]),'#df3030'],[G.gen([2]),'#009746']]):null;
     const color=S=>kernels?kernels.get(S):diamond?diamondColor(diamond,S):
@@ -528,18 +562,24 @@ const Draw=(()=>{
     const edges=['','',''],dense=diamond&&G.subs.length>=20;
     // The seven reflection edges of D₇ would otherwise run together.
     const weight=diamond?.left.type==='D_7'?1:1.8;
-    let nodes='',background='';
+    const crowded=shade&&G.subs.length>14;
+    const edgeWidth=G.subs.length>40 ? .55 : 1;
+    const dotSize=G.subs.length>40?1.05:G.subs.length>16?1.8:2.35;
+    let nodes='',background='',muted='';
     for(const S of G.subs){
       const [x,y]=position(S),c=color(S);
       for(const T of S.up){
         const active=c&&c===color(T);
-        const ink=active?c:faded(S)||faded(T)?'#cdd8dd':'#91a4ac';
-        edges[edgeLayer(active&&c)]+=line(x,y,...position(T),ink,k*(active?weight:1));
+        if(faded(S))muted+=line(x,y,...position(T),'#cdd8dd',k*.85);
+        else edges[edgeLayer(active&&c)]+=line(x,y,...position(T),active?c:crowded?'#647f8c':'#91a4ac',k*(active?weight:edgeWidth));
       }
-      const dot=`<circle cx="${x}" cy="${y}" r="${k*(G.size>24?1.65:diamond?(c?2.2:1.65):c?3.4:2.35)}" fill="${c||'white'}" stroke="${faded(S)?'#bacbd1':c||'#183338'}" stroke-width="${k}"/>`;
-      if(diamond&&!c)background+=dot;
+      const radius=shade?(c?3.4:dotSize):
+        G.size>24?1.65:diamond?(c?2.2:1.65):c?3.4:2.35;
+      const dot=`<circle cx="${x}" cy="${y}" r="${k*radius}" fill="${c||'white'}" stroke="${faded(S)?'#bacbd1':c||'#183338'}" stroke-width="${k}"/>`;
+      if((diamond||shade)&&!c)background+=dot;
       else nodes+=dot;
     }
+    if(shade)edges[0]=`<g opacity="${crowded ? .55 : 1}">${muted}</g>`+edges[0]+background;
     if(diamond)edges[0]=`<g opacity="${dense ? .45 : .7}">${edges[0]}${background}</g>`;
     return frame([Math.min(...xs)-4*k,Math.min(...ys)-4*k,w+8*k,h+8*k].join(' '),edges.join('')+nodes);
   }
@@ -586,12 +626,12 @@ const Draw=(()=>{
       }
       return edges.join('')+nodes;
     }
-    const projection=(x,y,length)=>`<path d="M${x} ${y}h${length}m-6 -6 6 6-6 6m-6 -12 6 6-6 6" fill="none" stroke="${ink}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const projection=(x,y,length)=>`<path d="M${x} ${y}h${length}m-6 -6 6 6-6 6m-4.5 -12 6 6-6 6" fill="none" stroke="${ink}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>`;
     if(s.tab==='correspondence'){
       const Q=Algebra.quotient(G,N),color=S=>S===N?royal:S===H?correspondenceOrange:null;
       return frame([137,383].map((x,i)=>
         mini(i?Q.interval:G.subs,x,102,...dicScale,color,S=>!Q.interval.includes(S),G.subs,sites,true)
-      ).join('')+projection(235,90,62));
+      ).join('')+projection(231,90,70));
     }
     if(s.tab==='fraction'){
       const {Q,R}=Algebra.fraction(G,N,H);
@@ -599,7 +639,7 @@ const Draw=(()=>{
       return frame([G.subs,Q.interval,R.interval].map((subs,i)=>
         mini(subs,centers[i],102,[.218,.28,.316][i],[.273,.346,.432][i],S=>S===N?red:S===H?royal:null,
           S=>i===0?!Q.interval.includes(S):i===1&&!R.interval.includes(S))
-      ).join('')+projection(154,102,38)+projection(340,102,38));
+      ).join('')+projection(151,102,44)+projection(337,102,44));
     }
     const A=G.subs[s.a],B=G.subs[s.b],D=Algebra.diamond(G,A,B);
     const paint=S=>diamondColor(D,S);
