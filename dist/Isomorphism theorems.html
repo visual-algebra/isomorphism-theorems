@@ -8083,7 +8083,16 @@ const Comparisons=(()=>{
   }
   function exampleIds(tab){
     const ids=examples.flatMap(([key],i)=>key===tab?[i]:[]);
-    // Keep the menu order independent of starters and interleave shoebox and lattice icons.
+    // Keep related quotients together as the lattices get more involved.
+    if(tab==='correspondence'){
+      const order=[...starters[tab],
+        58,19,54,55,53,           // Klein four and C4 × C2
+        21,20,25,26,22,42,        // rotations, reflections and cyclic quotients
+        56,40,57,23,24,           // elementary abelian quotients
+        60,59,66,63,64,35,27];    // larger lattices and central extensions
+      return order.concat(ids.filter(i=>!order.includes(i)));
+    }
+    // Interleave shoebox and lattice icons.
     if(tab==='fraction'){
       const order=[5,6,28,29,50,30,31,51,33,34,32,41,43,52];
       return order.concat(ids.filter(i=>!order.includes(i)));
