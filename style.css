@@ -49,6 +49,7 @@ nav button[aria-pressed=true]:after{content:"";position:absolute;left:0;bottom:-
 .pair>.math{font-size:21px;color:var(--ink)}
 .field{display:inline-flex;position:relative;gap:14px;padding:5px 11px;height:42px;border-radius:9px;min-width:76px;cursor:pointer;color:var(--ink);box-shadow:0 1px 2px #183e4410}
 .field .math{font-size:21px}
+.group-db{white-space:nowrap;font-size:13px;font-weight:600;color:var(--teal);padding:6px 0}
 .field select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px}
 .field .icon{color:#59717e}
 .field.small{min-width:61px;height:38px;gap:10px;padding:4px 10px}

@@ -269,11 +269,16 @@
       <select id="${id}" aria-label="${title}">${options.map(([k,text,more])=>'<option value="'+k+'" '+(value===k?'selected':'')+'>'+text+(more?'  ·  '+more:'')+'</option>').join('')}</select></label>`;
   }
   const badge=(good,str)=>'<div class="badge '+(good?'':'warn')+'">'+icon(good?'check':'info',16)+str+'</div>';
+  const exploreName=k=>k.startsWith('Z')?names[k].replaceAll('ℤ','C'):names[k];
   function groups(id,title,val){
-    const options=Object.entries(names).map(([k,name])=>[k,k.startsWith('Z')?name.replaceAll('ℤ','C'):name,'order '+sizes[k]]);
+    const options=Object.keys(names).filter(k=>k!=='Z2x6'||val===k).map(k=>[k,exploreName(k),'order '+sizes[k]]);
     if(!Object.hasOwn(names,val))options.push([val,group(val).name,'order '+group(val).size]);
-    options.find(([k])=>k===val)[1]=(id==='to'?ctx.H:ctx.G).name;
-    return select(id,title,options,val);
+    const G=id==='to'?ctx.H:ctx.G;
+    options.find(([k])=>k===val)[1]=G.name;
+    const db=G.size+'.'+G.native.A.gap;
+    return select(id,title,options,val)+
+      `<a class="group-db" href="https://www.lmfdb.org/Groups/Abstract/${db}" target="_blank" rel="noopener noreferrer" title="Open ${G.name} in LMFDB (${db})" aria-label="Open ${title}, ${G.name}, in LMFDB in a new tab">LMFDB ↗</a>`;
+
   }
   const subgroup=(id,opts)=>'<div class="pair">'+m(id.toUpperCase()+' = ')+select(id,'Subgroup '+id.toUpperCase(),opts.map(S=>[S.id,S.name,'order '+S.size+(S.normal?', normal':'')]),s[id])+'</div>';
   function controls({G,H,F,D,N}){
@@ -849,8 +854,8 @@
     const orders=[...new Set(Object.values(sizes))];
     const filters=Object.entries(tabs).map(([key,name])=>button('browse:'+key,name,'','',browse===key)).join('');
     const rows=orders.map(n=>{
-      const links=Object.keys(names).filter(k=>sizes[k]===n).map(k=>
-        '<a href="#group/'+browse+'/'+k+'">'+m(names[k])+'</a>').join('');
+      const links=Object.keys(names).filter(k=>sizes[k]===n&&k!=='Z2x6').map(k=>
+        '<a href="#group/'+browse+'/'+k+'">'+m(exploreName(k))+'</a>').join('');
       return links?'<div><small>Order '+n+'</small>'+links+'</div>':'';
     }).join('');
     const heading=host.id==='directory'?'<h2>Explore on your own</h2>':'';
