@@ -662,7 +662,7 @@ const Draw=(()=>{
         // 16-unit arrowhead, so keep their separate scale.
         const unitHead=route.includes('translate(-1,0)');
         const inner=G.key==='D8'&&Math.hypot(pts[i][0]-w/2,pts[i][1]-h/2)<w*.3;
-        const head=unitHead?(inner?4:G.key==='Q8'?7:6):.29;
+        const head=unitHead?(inner?4:G.key==='Q8'?7:6):(G.key==='Q8'?.39:.29);
         const path=route.replace(/stroke-width="[^"]+"/g,`stroke-width="${1.4*k}"`)
           .replace(/rotate\(([^)]+)\)( scale\([^)]+\))?/g,`rotate($1) scale(${k*head})`);
         const faint=layout&&(nodeFill(i)===nodeGray||nodeFill(j)===nodeGray);

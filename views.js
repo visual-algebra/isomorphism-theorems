@@ -286,7 +286,7 @@ const Views=(()=>{
       const list=pairs.map(([S,T],i)=>chip('match',i,m(name(S))+' ↔ '+m(name(T)),i===s.match)).join('');
       details='<h2>Matching subquotients</h2><div class="equation">'+m('A/(A∩B) ≅ AB/B ≅ '+left.name)+'</div>'+
         '<p>'+m('a(A∩B) ↦ aB')+'</p><div class="bicolored">'+m('[A∩B, A]')+m('[B, AB]')+'</div>'+
-        '<div class="partition">'+list+'</div><p>Select a pair to trace '+m('K ↦ KB')+'.</p>';
+        '<div class="partition">'+list+'</div><p>Select a pair to trace '+m('H ↔ HB')+'.</p>';
       result=read(m('A ∩ B = '+name(meet))+'<span>·</span>'+m('AB = '+name(join))+'<span>·</span>'+m('[A : A∩B] = [AB : B] = '+right.size));
     }
     return {body:'<div class="diamond '+(G.size>=72||G.subs.length>=40?'big':'')+'"><section class="pane"><h3 hidden>'+G.name+'</h3>'+mag+diagram+'</section><aside class="details">'+details+'</aside></div>',result,

@@ -577,7 +577,7 @@
         <p>Each element of ${m('G/H')} is a blue shoebox. Its red boxes are cosets of ${m('N')}. The map ${m('gN ↦ gH')} has kernel ${m('H/N')}, so ${m('(G/N)/(H/N) ≅ G/H')}.</p>`,
       diamonds:()=>`<p>Choose ${m('A')} and ${m('B')} using the menus or click two lattice nodes. Every ${m('a ∈ A')} must satisfy ${m('aBa⁻¹ = B')}. A failed test shows a counterexample.</p>
         <p>The map ${m('a ↦ aB')} from ${m('A')} onto ${m('AB/B')} has kernel ${m('A ∩ B')}. Select a pair in the list to see the corresponding intermediate subgroups.</p>
-        <p>Choose <strong>Animate diamond</strong> to isolate the two intervals and follow each blue subgroup ${m('K')} to its green partner ${m('KB')}. Use the slider to retrace the correspondence.</p>
+        <p>Choose <strong>Animate diamond</strong> to slide a copy of the blue interval onto the green interval. Each subgroup ${m('H')} meets its partner ${m('HB')}. Use the slider to retrace the correspondence.</p>
         <p>The order-72 example uses an action of ${m('C₉')} that cycles ${m('i, j, k')}. Use the group type switch to distinguish subgroups by their generators.</p>`
     };
     show(tabs[s.tab]+' theorem',pages[s.tab]());
