@@ -8288,12 +8288,22 @@ const Comparisons=(()=>{
   }
   const direction=()=>Algebra.side==='right'?'Left-to-right':'Right-to-left';
   function convention(){
-    const choice=(side,label,step,first,result)=>button('side:'+side,
-      '<span><strong>'+label+'</strong><br>Follow a Cayley arrow from '+m('x')+' to '+m(step)+
-      '. Apply '+m(first)+' first in '+m('(123)(23) = '+result)+'.</span>','outline','',Algebra.side===side);
+    const choice=(side,label,description,step,cosets,first,result)=>{
+      const hand=side==='right'?'Right':'Left';
+      return button('side:'+side,
+        '<span><strong>'+label+'</strong><br>'+description+
+        '<br>'+hand+' Cayley graph '+m(step)+
+        '<br>'+hand+' action on cosets '+m(cosets)+
+        '<br>Apply '+m(first)+' first, so '+m('(123)(23) = '+result)+'.</span>',
+        'outline','',Algebra.side===side);
+    };
     show('How to read products','<div class="reading">'+
-      choice('right','Left-to-right','xg','(123)','(13)')+
-      choice('left','Right-to-left','gx','(23)','(12)')+'</div>');
+      choice('right','Left-to-right (default)',
+        'This is the convention in <em>Visual Algebra</em>. Apply the leftmost factor first.',
+        'x ↦ xg','Hx ↦ Hxg','(123)','(13)')+
+      choice('left','Right-to-left',
+        'This follows the usual convention for function composition. Apply the rightmost factor first.',
+        'x ↦ gx','xH ↦ gxH','(23)','(12)')+'</div>');
   }
   function guide(){
     if(!s)return show('How to use',`<h3>Start with a theorem</h3>
