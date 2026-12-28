@@ -7,6 +7,18 @@ const Comparisons=(()=>{
       'In the Chapter 4 example, select a red box. The same four elements fill a blue box in the second example.'],
     ['prisms','Two triangular prisms','boxes',[50,51],
       'Both chains use '+m('⟨r⁶⟩ ≤ ⟨r³⟩')+'. Compare the directions of the two triangular cycles in each prism. Why does a reflection reverse the direction while a commuting involution preserves it?'],
+    ['klein-quotients','Two roads to the Klein four-group','fibers',[80,0],
+      'Select a vertex to match the two pairs of lifts. Which involutions lift to reflections in '+m('D₄')+'? What are their lifts in '+m('Q₈')+'?'],
+    ['triangle','Two roads to the triangle','fibers',[81,95],
+      'Select a reflection of the hexagon. How do the orders in its fiber compare with those in the matching fiber of '+m('Dic₆')+'.'],
+    ['order27','Two nonabelian groups of order 27','fibers',[89,96],
+      'Both centers have order three. Select a coset on the right with elements of order nine. What orders occur in the matching coset on the left?'],
+    ['codomains','Same kernel, different codomains','codomains',[83,46,93],
+      'The same four permutations in '+m('S₄')+' form the kernel each time. Select an image vertex to trace a common fiber. Faded vertices have no preimage.'],
+    ['cube-covers','Two double covers of the cube','fibers',[86,87],
+      'Both groups cover '+m('S₄')+'. Compare the lifts of a transposition. Can you find an involution whose lifts have order four in both groups?'],
+    ['binary','The three binary polyhedral groups','binary',[85,86,88],
+      'Select a rotation in each target to see both lifts. Why does every half-turn lift to two elements of order four?'],
     ['lines','Permuting four lines','lines',[44,45],
       'Act on the four lines through the origin in '+m('ℤ₃²')+' and fix 5. Select a permutation to find its two matrix lifts. What happens when you select an odd permutation?'],
     ['klein','The same Klein four-group in '+m('A₄'),'fibers',[1,49],
@@ -78,11 +90,16 @@ const Comparisons=(()=>{
   function render(host,id,examples,preset){
     const entry=collection.find(c=>c[0]===id);
     if(!entry){
-      host.innerHTML='<section><h2>Compare examples</h2><p>Choose a question to explore the diagrams side by side. Each diagram links to its full theorem example.</p><div class="pair-index">'+
+      host.innerHTML='<section><h2>Compare Examples</h2><p>Choose a question to explore the diagrams side by side. Each diagram links to its full theorem example.</p><div class="pair-index">'+
         collection.map(([key,title,kind,ids])=>{
           const entries=ids.map(preset);
           const pictures=(kind==='same'?entries.slice(0,1):entries).map(s=>{
             const G=Algebra.withNotation(s.key,s.additive);
+            if(kind==='binary')return Draw.preview(group(s.to),{tab:'maps'},62,()=> '#dfe1e3');
+            if(kind==='codomains'){
+              const H=group(s.to),F=hom(G,H,s.images);
+              return Draw.preview(H,{tab:'maps'},62,x=>F.I.members.includes(x)?'#60c7aa':'#dfe1e3');
+            }
             if(kind==='same')return Draw.preview(G,{shared:true,sites:matchedSites(G.size,false)});
             if(key==='square'&&G.key==='Q8')return Draw.preview(G,{...s,sites:quaternionSites});
             return Draw.preview(G,kind==='images'?{...s,quotientPreview:true}:s);
@@ -104,9 +121,11 @@ const Comparisons=(()=>{
     const lattice=['same','lattice','lift','paths'].includes(kind);
     const flags={centers:false,normal:false,types:kind==='lift',labels:true,dividers:true};
     const picks=panels.map(()=>null);
-    let representative=0,permutation='(243)',fiber=1;
-    const orderColors=['white','#a9d4fc','#acdfd4','#cfbced'];
-    const legend=kind==='lines'?'<div class="order-legend"><span>Element order</span>'+[1,2,3,4].map((n,i)=>'<span><i style="background:'+orderColors[i]+'"></i>'+n+'</span>').join('')+'<span><i style="background:#ffdf92"></i>Selected</span></div>':'';
+    let representative=0,permutation='(243)',fiber=key==='cube-covers'?13:key==='triangle'?3:1;
+    // Match fibers by the source permutation, independently of the target labels.
+    let source=13,outside=-1;
+    const orderColors=['white','#a9d4fc','#acdfd4','#cfbced','#e4c0f4'];
+    const legend=kind==='lines'||kind==='binary'?'<div class="order-legend"><span>Element order</span>'+(kind==='binary'?[1,2,3,4,5]:[1,2,3,4]).map((n,i)=>'<span><i style="background:'+orderColors[i]+'"></i>'+n+'</span>').join('')+'<span><i style="background:#ffdf92"></i>Selected</span></div>':'';
     const numbering=kind==='lines'?'<div class="line-key">Number the lines by their spanning row vectors '+m('1 ↔ (0,1)')+', '+m('2 ↔ (1,1)')+', '+m('3 ↔ (1,−1)')+', '+m('4 ↔ (1,0)')+'.</div>':'';
     const choices=lattice?[['labels','Labels'],['types','Group types'],['normal','Normal subgroups'],['centers','Centers']]:
       kind==='boxes'?[['dividers','Red boxes']]:[];
@@ -130,6 +149,18 @@ const Comparisons=(()=>{
         drawing=Draw.graph(image,{active,coset:x=>active(x)?null:orderColors[image.order[x]-1]});
         caption=m('Im φ ≅ '+image.name)+' · '+(j?'Truncated cube':'Truncated tetrahedron');
         detail=c<0?'No preimage of '+m(permutation)+' in '+m(G.name):m('φ⁻¹('+permutation+') = {'+F.Q.sets[c].map(G.label).join(', ')+'}')+matrixPair(G,F.Q.sets[c]);
+      }else if(kind==='codomains'){
+        const y=outside===j?picks[j]:F.map[source];
+        drawing=Draw.graph(target,{active:x=>(outside<0||outside===j)&&x===y,inImage:x=>F.I.members.includes(x),
+          coset:x=>F.I.members.includes(x)?Draw.cosetColor(F.embed.indexOf(x)):null});
+        caption=m('Im φ ≅ D₃')+' · '+(F.I===target.whole?'surjective':F.I.normal?'proper normal image':'nonnormal image');
+        detail=outside===j?m('φ⁻¹('+target.label(y)+') = ∅'):outside>=0?'':m(G.label(source)+' ↦ '+target.label(y));
+      }else if(kind==='binary'){
+        const y=picks[j]??target.el.find(x=>target.order[x]===2);
+        const xs=F.Q.sets[F.embed.indexOf(y)];
+        drawing=Draw.graph(target,{active:x=>x===y,coset:x=>x===y?null:orderColors[target.order[x]-1]});
+        caption=m(target.label(y))+' · order '+target.order[y];
+        detail='Lifts in '+m(G.name)+'<br>'+xs.map(x=>m(G.label(x))+' (order '+G.order[x]+')').join('<br>');
       }else if(kind==='fibers'){
         drawing=Draw.graph(G,{active:x=>F.map[x]===fiber,coset:x=>Draw.cosetColor(F.map[x])});
         caption=m('Ker φ = '+F.N.name);
@@ -159,6 +190,13 @@ const Comparisons=(()=>{
     }
     function update(){
       grid.classList.toggle('hide-labels',!flags.labels);
+      if(kind==='codomains'){
+        const {G,F}=panels[0];
+        const xs=F.Q.sets[F.Q.of[source]];
+        host.querySelector('.pair-options').innerHTML=outside<0?
+          'Common fiber in '+m('S₄')+' '+m('{'+xs.map(G.label).join(', ')+'}'):
+          'Outside the image. Select a colored vertex to match the three maps.';
+      }
       grid.innerHTML=panels.map(panel).join('');
     }
     host.querySelector('.pair-options').onchange=e=>{
@@ -174,6 +212,13 @@ const Comparisons=(()=>{
       const restore=node.matches(':focus-visible'),hit=node.dataset.hit;
       if(kind==='boxes')representative=Number(e.target.dataset.rep??F.R.rep[x]);
       else if(kind==='lines')permutation=image.label(x);
+      else if(kind==='codomains'){
+        const index=F.embed.indexOf(x);
+        outside=index<0?j:-1;
+        if(index>=0)source=F.Q.rep[index];
+        picks[j]=x;
+      }
+      else if(kind==='binary')picks[j]=x;
       else if(kind==='fibers')fiber=F.map[x];
       else if(kind==='same')picks.fill(picks[j]===x?null:x);
       else picks[j]=picks[j]===x?null:x;

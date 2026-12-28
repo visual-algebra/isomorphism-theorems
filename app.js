@@ -152,6 +152,30 @@
   examples[73]=diamondExample('AGL18',13,17,'A plane and a line span the translations. Why does '+m('A')+' normalize '+m('B')+' even though '+m('B')+' is not normal in '+m('G')+'?',false);
   examples[74]=diamondExample('C9rt4C9',2,5,'Both subgroups have elements of order nine. Find their common subgroup of order three, then swap the two sides.',false);
   examples[75]=diamondExample('Q8rtC27',7,21,'Inside the subgroup of order 72, a cyclic group of order 36 meets one of order four in '+m('⟨−1⟩')+'. Where is the matching interval for '+m('C₁₈')+'?');
+  // Homomorphism examples. Images follow the domain's displayed generator order.
+  examples[76]=mapExample('C6','C6',[2],'C3','Square every element. Which two inputs land on each vertex of the triangle?');
+  examples[77]=mapExample('C8','C4',[1],'C4','Fold the octagon onto a square by identifying opposite vertices.');
+  examples[78]=mapExample('D3','C2',[0,1],'C2','The sign homomorphism. The three rotations of the triangle are exactly the even permutations.');
+  examples[79]=mapExample('D4','C2',[0,1],'C2','Sign of a square symmetry. Rotations go to '+m('+1')+' and reflections to '+m('−1')+'.');
+  for(const i of [78,79])Object.assign(examples[i][6],{sign:true,y:1,colorCosets:true});
+  examples[80]=mapExample('D4','V4',[1,2],'V4','Collapse the half-turn. Which involution in the quotient lifts to a pair of quarter-turns?');
+  examples[81]=mapExample('D6','D3',[1,3],'D3','A hexagon has three pairs of opposite vertices. Watch its symmetries permute the pairs.');
+  examples[82]=mapExample('A4','C3',[1,0],'C3','Collapse the Klein four-group. The eight 3-cycles split into the other two cosets.');
+  examples[83]=mapExample('S4','D3',[1,3],'D3','Permute the three ways to partition four points into pairs. Which permutations fix all three partitions?');
+  examples[84]=mapExample('Q16','D4',[1,4],'D4','Collapse the unique involution. All four reflections of the square lift to elements of order four.');
+  examples[85]=mapExample('SL23','A4',[4,1],'A4','The binary tetrahedral double cover. Pair opposite matrices to recover the rotations of a tetrahedron.',true);
+  examples[86]=mapExample('2O','S4',[14,4],'S4','The binary octahedral double cover. Lift a half-turn of the cube and square it.',true);
+  examples[87]=mapExample('GL23','S4',[14,4],'S4','Act on the four lines through the origin in '+m('ℤ₃²')+'. Exactly two matrices induce each permutation.',true);
+  examples[88]=mapExample('2I','A5',[1,15],'A5','The binary icosahedral double cover. Which lift of a fifth-turn has order ten?',true);
+  examples[89]=mapExample('Heis3','C3xC3',[1,3],'C3xC3','Forget the central coordinate. The two generators now commute.');
+  examples[90]=mapExample('AGL18','C7',[0,1],'C7','Keep the multiplier in '+m('x ↦ ax + b')+'. All eight translations lie in the kernel.');
+  examples[91]=mapExample('C8','D4',[1],'C4','Send a generator to a quarter-turn. Every rotation has two preimages. No reflection has one.');
+  examples[92]=mapExample('D6','S4',[6,13],'D3','Permute the three pairs of opposite vertices and fix a fourth point. Is the image normal?');
+  examples[93]=mapExample('S4','S4',[6,13],'D3','Retract onto the stabilizer of 4. Apply the map twice and see why nothing changes.');
+  examples[94]=mapExample('C12','C18',[3],'C6','Send a generator to the third power of a generator. Why does the image hit every third vertex twice?');
+  examples[95]=mapExample('Dic6','D3',[1,3],'D3','Identify each element with its negative. Both lifts of a triangle reflection have order four.');
+  examples[96]=mapExample('C9rtC3','C3xC3',[1,3],'C3xC3','Kill the central subgroup '+m('⟨r³⟩')+'. Which elements of order three lift to elements of order nine?');
+  for(const i of [91,92,93,94])examples[i][6].imagePreview='graph';
   const starters={maps:[0,1],correspondence:[3,4],fraction:[5,28],diamonds:[8,9]};
   const defaults={maps:0,correspondence:3,fraction:5,diamonds:8};
   const states={};
@@ -209,7 +233,10 @@
   function context(){
     const G=Algebra.withNotation(s.key,!!s.additive);
     if(s.tab==='maps'){
-      const H=Algebra.withNotation(s.to,!!s.additive),F=hom(G,H,s.images);
+      const target=Algebra.withNotation(s.to,!!s.additive);
+      const H=s.sign&&s.to==='C2'&&!s.additive?
+        {...target,customLabels:true,label:x=>x?'−1':'+1'}:target;
+      const F=hom(G,H,s.images);
       return {G,H,F,s};
     }
     if(s.tab==='diamonds'){
@@ -394,7 +421,7 @@
   function change(id,value){
     if(id==='group'||id==='to'){
       s[id==='group'?'key':'to']=value;
-      s.additive=false;
+      s.additive=false;s.sign=false;
       initGroup();
     }else if(id.startsWith('image')){
       s.images[+id.at(-1)]=+value;s.direction='forward';
@@ -450,7 +477,7 @@
     // Within each size, keep related examples together and introduce
     // smaller targets and simpler lattices first.
     const sequence={
-      maps:[49,38,36,46,37,44,48,39,47,45],
+      maps:[76,78,77,79,80,49,91,81,95,82,94,92,84,38,36,83,46,93,37,85,44,89,96,48,39,47,86,87,45,90,88],
       correspondence:[58,19,21,20,54,55,53,22,23,24,25,26,60,59,56,40,57,42,63,64,35,66,27],
       fraction:[6,52,50,51,43,29,30,41,61,62,31,32,33,65,34,67],
       diamonds:[7,10,18,12,11,17,68,14,13,15,69,70,16,71,72,73,74,75]
@@ -853,6 +880,7 @@
     if(document.fullscreenElement)document.exitFullscreen();
     if(s)states[s.tab]=s;
     const [kind,id,key,kernel]=location.hash.slice(1).split('/');
+    document.title=kind==='compare'?'Compare Examples · Isomorphism theorems':'Isomorphism theorems · Visual Algebra';
     const valid=Object.hasOwn(tabs,id);
     let next;
     if(kind==='example'&&/^\d+$/.test(id)&&examples[+id])next=preset(+id);
@@ -895,7 +923,7 @@
     $('tools').innerHTML=homeButton()+
       button('explore',icon('explore')+'Explore','outline')+
       button('examples',icon('book')+'Examples','outline')+
-      '<a class="compare-home outline" href="#compare">'+icon('swap')+'Compare Examples</a>'+
+      '<a class="compare-home outline" href="#compare">'+icon('swap')+'Compare</a>'+
       '<div class="guide-tools">'+button('convention',direction()+icon('down',15),'outline')+
       button('guide',icon('help')+'How to use','quiet')+'</div>';
     s=next;

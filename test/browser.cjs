@@ -18,7 +18,7 @@ const {resolve}=require('node:path');
       await action('examples');
       assert.equal(await count('details.gallery[open]'),1);
       assert.ok((await page.locator('details.gallery[open] summary').innerText()).startsWith(active));
-      assert.equal(await count('.gallery .example .preview'),75);
+      assert.equal(await count('.gallery .example .preview'),96);
       const section=page.locator('details.gallery:has([data-do="example:'+i+'"])');
       if(!await section.evaluate(d=>d.open))await section.locator('summary').click();
       await action('example:'+i);
@@ -97,7 +97,7 @@ const {resolve}=require('node:path');
       }
       assert.equal(await count('.starter[href="#example/48"] circle[fill="#60c7aa"]'),9);
       assert.equal(await count('.starter[href="#example/47"] circle'),15);
-      assert.equal(await count('.starters section:first-child .starter .onto-sign'),1);
+      assert.equal(await count('.starters section:first-child .starter .onto-sign'),17);
       assert.match(await page.innerText('.starter[href="#example/45"]'),/GL2\(ℤ3\)/);
       assert.equal(await count('.starter[href="#example/6"] .preview rect'),9);
       assert.equal(await count('.starter[href="#example/6"] .preview circle'),24);
@@ -575,7 +575,7 @@ const {resolve}=require('node:path');
       await page.locator('dialog .pair-link').click();
       await page.waitForSelector('.pair-index');
       const pairRoutes=await page.locator('.pair-index a').evaluateAll(as=>as.map(a=>a.hash));
-      assert.equal(pairRoutes.length,16);
+      assert.equal(pairRoutes.length,22);
       for(const id of ['semiabelian','nine','order32','order64','order81']){
         assert.equal(await count('.pair-index a[href="#compare/'+id+'"] .preview'),1);
       }
