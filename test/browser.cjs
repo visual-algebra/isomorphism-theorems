@@ -585,6 +585,15 @@ const {resolve}=require('node:path');
           await hit('g:13','[data-panel="1"]');
           assert.equal(await count('.pair-panels .lift-matrix'),2);
           assert.match(await page.innerText('[data-panel="0"] .pair-detail'),/No preimage/);
+        }else if(hash==='#compare/order32'){
+          const toggle=page.locator('[data-flag="halfTurn"]');
+          const sites=()=>page.locator('.pair-panels [data-hit="s:1"] .face').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('x')));
+          const mirror=await sites();
+          assert.equal(mirror.length,2);
+          await toggle.check();
+          (await sites()).forEach((x,i)=>assert.notEqual(x,mirror[i]));
+          await toggle.uncheck();
+          assert.deepEqual(await sites(),mirror);
         }else if(hash==='#compare/order64'){
           await page.locator('[data-flag="centers"]').click();
           const details=await page.locator('.pair-detail').allTextContents();
