@@ -194,6 +194,16 @@
   examples[111]=fractionExample('Q8rtC9',19,14,'V4rtC9','A4','Identify opposite quaternions, then collapse the central subgroup of order three. What if you reverse these steps?');
   examples[112]=fractionExample('V4rtC27',15,10,'V4rtC9','A4','The action cycles the three involutions. Reduce the order of '+m('s')+' from 27 to nine to three without changing that cycle.');
   examples[113]=fractionExample('Q8rtC27',24,18,'Q8rtC9','SL23','Collapse '+m('⟨s⁹⟩')+', then the image of '+m('s³')+'. All eight quaternions survive both steps.');
+  examples[114]=mapExample('Eplus','C2x4',[1,2,4,8],'C2x4','Identify each signed product with its negative. Which of the 15 nonzero vectors lift to involutions?');
+  examples[115]=mapExample('Eminus','C2x4',[1,2,4,8],'C2x4','Replace the second dihedral factor by quaternions. Which lifts now have order four?');
+  examples[116]=mapExample('W4','D4',[1,4],'D4','Kill the diagonal '+m('⟨ac⟩')+'. Why does swapping the two coordinates now invert the rotation?');
+  examples[117]=mapExample('WV','C2x3',[1,2,4],'C2x3','Identify corresponding flips in the two copies of '+m('V₄')+'. The swap now commutes with both flips.');
+  examples[118]=diamondExample('Eplus',16,31,'Two commuting copies of '+m('D₄')+' meet in their common center. Collapse it to see the three involutions of '+m('V₄')+'.');
+  examples[119]=diamondExample('Eminus',16,35,'The two factors are '+m('D₄')+' and '+m('Q₈')+'. Swap them and compare their quotients by the common center.');
+  examples[120]=correspondenceExample('W4',17,1,'D4','Follow the base subgroup of order 16. Its image is the rotation subgroup of the square.');
+  examples[121]=correspondenceExample('WV',70,7,'C2x3','The base subgroup is a four-dimensional vector space. Quotient by the diagonal to obtain a plane in the cube.');
+  examples[122]=fractionExample('Eplus',99,31,'C2x4','V4','The two dihedral factors share a central involution. First collapse it, then collapse the plane coming from the second factor.');
+  examples[123]=fractionExample('Eminus',71,35,'C2x4','V4','The quaternion factor becomes a plane after the common center disappears. Which four cosets remain after the second step?');
   const defaults={maps:0,correspondence:3,fraction:5,diamonds:8};
   const states={};
   let s,ctx,notice='',animation=null;
@@ -499,10 +509,10 @@
     // Within each size, keep related examples together and introduce
     // smaller targets and simpler lattices first.
     const sequence={
-      maps:[76,77,91,79,49,80,97,81,95,82,94,92,98,99,84,100,101,102,103,38,36,83,46,93,37,85,44,89,96,48,39,47,86,87,45,90,88],
-      correspondence:[58,19,21,20,54,55,53,22,23,24,25,26,60,59,56,40,57,42,63,64,35,66,27],
-      fraction:[104,6,52,50,51,43,29,30,41,61,62,31,32,106,109,110,105,33,108,65,34,111,107,67,112,113],
-      diamonds:[7,10,18,12,11,17,68,14,13,15,69,70,16,71,72,73,74,75]
+      maps:[76,77,91,79,49,80,97,81,95,82,94,92,98,99,84,100,101,102,103,38,36,83,46,93,37,85,44,89,96,48,39,47,116,117,114,115,86,87,45,90,88],
+      correspondence:[58,19,21,20,54,55,53,22,23,24,25,26,60,59,56,40,57,42,120,121,63,64,35,66,27],
+      fraction:[104,6,52,50,51,43,29,30,41,61,62,31,32,106,122,123,109,110,105,33,108,65,34,111,107,67,112,113],
+      diamonds:[7,10,18,12,11,17,68,14,13,15,69,70,118,119,16,71,72,73,74,75]
     };
     const order=[...starters[tab],...sequence[tab]];
     return order.concat(ids.filter(i=>!order.includes(i)));

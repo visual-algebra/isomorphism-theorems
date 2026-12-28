@@ -325,7 +325,12 @@ function finiteGroup(data){
   function extend(targets){
     const i=targets.length;
     if(i<gens.length){
-      for(const x of elements)if(order(x)===order(gens[i])&&!targets.includes(x))extend([...targets,x]);
+      for(const x of elements)if(order(x)===order(gens[i])&&!targets.includes(x)){
+        // Partial images already have to preserve commuting pairs.
+        if(data.geometry==='extraspecial'&&targets.some((y,j)=>
+          (mul(x,y)===mul(y,x))!==(mul(gens[i],gens[j])===mul(gens[j],gens[i]))))continue;
+        extend([...targets,x]);
+      }
       return;
     }
     const images=generatorImages(targets);
@@ -459,6 +464,10 @@ const Catalogue=(()=>{
     ['C9xC9',9,9,1,2],['C9rt4C9',9,9,4,4]
   ];
   const entries=[
+    ['Eplus','D_4 ∘ D_4',32,49,'Extraspecial group','Other named groups'],
+    ['Eminus','D_4 ∘ Q_8',32,50,'Extraspecial group','Other named groups'],
+    ['W4','C_4 ≀ C_2',32,11,'Wreath product','Other semidirect products'],
+    ['WV','V_4 ≀ C_2',32,27,'Wreath product','Other semidirect products'],
     ...Array.from({length:32},(_,i)=>{
       const n=i+1;
       const gap=n===30?4:[6,10,12,14,18,20,21,22,24,26,28].includes(n)?2:1;
@@ -1292,11 +1301,53 @@ const Catalogue=(()=>{
         `The subscript ${k} means that conjugating a by b gives a to the power ${k}. Compare the center and the normal subgroups with those of the direct product.`};
     return reverseProducts(model,'ab',model.gens,[n,m]);
   }
+  // Two copies of a four-element group, with t interchanging the coordinates.
+  function wreath32(klein){
+    const add=(x,y)=>klein?x^y:(x+y)%4;
+    const mul=(x,y)=>add(x&3,(y>>(x&16?2:0))&3)+4*add((x>>2)&3,(y>>(x&16?0:2))&3)+((x^y)&16);
+    const part=(x,a,b)=>klein?((x&1?a:'')+(x&2?b:'')):pow(a,x);
+    const word=x=>part(x&3,'a','b')+part((x>>2)&3,'c','d')+(x&16?'t':'')||'1';
+    const matrix=x=>{
+      const m=klein?2:1,n=2*m;
+      return Array.from({length:n*n},(_,i)=>{
+        const r=i/n|0,c=i%n;
+        if(c!==(r^(x&16?m:0)))return '0';
+        return klein?(x>>r&1?'−1':'1'):['1','i','−1','−i'][(x>>(2*r))&3];
+      });
+    };
+    return {geometry:'wreath',word,mul,matrix,gens:klein?[1,2,16]:[1,16],alternate:klein?[1,2,4,8,16]:[1,4,16],
+      matrixNames:klein?['A','B','T']:['A','T'],notation:{base:'Base and swap'},
+      alias:klein?'(V_4 × V_4) ⋊ C_2':'(C_4 × C_4) ⋊ C_2',
+      presentation:klein?'⟨a,b,c,d,t | a²=b²=c²=d²=t²=1, [x,y]=1 (x,y ∈ {a,b,c,d}), tat=c, tbt=d⟩':
+        '⟨a,c,t | a^4=c^4=t^2=1, ac=ca, tat=c⟩',
+      tip:'Remove t to see eight squares. Crossing a t-edge switches which coordinate the other generators change.'};
+  }
+  // Two commuting factors with their central involutions identified.
+  // Bits 0..3 encode a,b,c,d and bit 4 records the common sign.
+  function extra32(minus){
+    const mul=(x,y)=>{
+      const crossings=((x>>1)&y&5)^(minus?x&y&12:0);
+      return x^y^(((crossings^(crossings>>2)^(crossings>>3))&1)<<4);
+    };
+    const word=x=>(x&16?'−':'')+([...('abcd')].filter((_,i)=>x>>i&1).join('')||'1');
+    // Tensor products of X,Z and, for Q8, iX,iZ.
+    const matrix=x=>Array.from({length:16},(_,i)=>{
+      const c=i%4;
+      if((i>>2)!==(c^(x&1)^((x&4)>>1)))return '0';
+      const sign=(x>>4)^((x>>1)&c&1)^((x>>3)&(c>>1)&1);
+      return ['1','i','−1','−i'][(2*sign+(minus?((x>>2)&1)+(x>>3&1):0))%4];
+    });
+    return {geometry:'extraspecial',word,mul,matrix,gens:[1,2,4,8],alternate:[1,2,5,10],
+      matrixNames:['A','B','C','D'],notation:{sign:'Signed products'},
+      alias:minus?'D_4 ∘ Q_8 · Extraspecial group of minus type':'D_4 ∘ D_4 · Extraspecial group of plus type',
+      presentation:'⟨a,b,c,d,z | a²=b²=z²=1, c²=d²='+(minus?'z':'1')+', (ab)²=z, [c,d]=z, [a,c]=[a,d]=[b,c]=[b,d]=1⟩',
+      tip:'The two factors commute and meet in {⟨−1⟩}. Quotient by this common center to see {C_2^4}.'};
+  }
   function create(key){
     const entry=entries.find(e=>e.key===key);
     if(!entry)throw Error('Unknown example '+key);
     const pair=products.find(([id])=>id===key);
-    const model=pair?cyclicPair(pair):key==='C8dotC4'?nonsplit32():key==='DQ16'?diquaternion():entry.size===32&&entry.family==='Abelian'&&key!=='C16xC2'?twoPowerProduct(entry):key==='V4'?klein():key==='C6xV4'?sixByKlein():key==='C3rtD4'?threeBySquare():
+    const model=['W4','WV'].includes(key)?wreath32(key==='WV'):['Eplus','Eminus'].includes(key)?extra32(key==='Eminus'):pair?cyclicPair(pair):key==='C8dotC4'?nonsplit32():key==='DQ16'?diquaternion():entry.size===32&&entry.family==='Abelian'&&key!=='C16xC2'?twoPowerProduct(entry):key==='V4'?klein():key==='C6xV4'?sixByKlein():key==='C3rtD4'?threeBySquare():
       ['C7rtC3','C9rtC3','C3rtC8','C3rtC16','C3rtC32','C5rtC8','C5rtC16','C7rtC9'].includes(key)?metacyclic(key):
       ['Dic6xC2','D4xC3','Q8xC3','D3xC4','D3xV4','D3xC5','D5xC3'].includes(key)?directProduct(key):
       ['C3x3','Heis3'].includes(key)?triples(key==='Heis3'):
@@ -1504,6 +1555,25 @@ function groupGeometry(A,polar){
   }
   const rowGap=(width,height)=>height===2?Math.min(370,Math.max(130,width*34)):116;
   function cayley(s){
+    if(geometry==='wreath'){
+      // Four small diamonds and four concentric squares. One swap
+      // edge joins each diamond to each square.
+      const site=i=>key==='WV'?[0,1,3,2][i]:i;
+      return {pts:elements.map(x=>{
+        const i=site(x&3),j=site(x>>2&3);
+        const r=[95,180,475,390][i];
+        const [u,v]=x&16?[r,r]:[[205,285],[285,205],[365,285],[285,365]][i];
+        return [270+(j===0||j===3?u:-u),196+(j<2?-v:v)];
+      })};
+    }
+    if(geometry==='extraspecial'){
+      // Four cosets of the first D4. Alternating a and b traces each octagon.
+      const ring=[0,1,3,18,16,17,19,2];
+      return {pts:elements.map(x=>{
+        const [u,v]=polar(ring.indexOf(x&19)+.5,8,151);
+        return [u+(x&4?218:-218),v+(x&8?218:-218)];
+      })};
+    }
     if(key==='A5'){
       const sites=a5Sites[s.layout];
       if(sites){
@@ -1859,6 +1929,44 @@ function groupGeometry(A,polar){
       return ring(0,g);
     });
     const pts=[];
+    if(geometry==='wreath'){
+      pts[0]=[270,196];
+      const singles=paths.filter(p=>p.length===2);
+      const four=paths.filter(p=>p.length===4);
+      if(key==='WV'){
+        singles.forEach((p,i)=>pts[p[1]]=polar(i+.5,singles.length,248));
+        [5,10,15].forEach((z,i)=>{
+          pts[z]=polar(i,3,474);
+          four.filter(p=>p[2]===z).forEach((p,j)=>{
+            const a=i*12;
+            pts[p[1]]=polar(a-1-2*j,36,352);
+            pts[p[3]]=polar(a+1+2*j,36,352);
+          });
+        });
+      }else{
+        pts[10]=[270,-260];pts[5]=[25,-32];pts[15]=[515,-32];
+        for(const [j,p] of paths.filter(p=>p.length===8).entries()){
+          for(const i of [1,3,5,7]){
+            const u=pts[p[i-1]],v=pts[p[(i+1)%8]];
+            const d=(j?1:-1)*.18;
+            pts[p[i]]=[(u[0]+v[0])/2+d*(v[1]-u[1]),(u[1]+v[1])/2-d*(v[0]-u[0])];
+          }
+        }
+        four.filter(p=>p[2]===10).forEach((p,j)=>{
+          pts[p[1]]=[220-75*j,-32];pts[p[3]]=[320+75*j,-32];
+        });
+        for(const z of [2,8]){
+          const sign=z===2?-1:1;
+          pts[z]=[270+sign*335,408];
+          four.filter(p=>p[2]===z).forEach((p,j)=>{
+            pts[p[1]]=[270+sign*(140+100*j),400-35*j];
+            pts[p[3]]=[270+sign*(300+65*j),260-55*j];
+          });
+        }
+        singles.forEach((p,i)=>pts[p[1]]=[270+(i-1.5)*94,546]);
+      }
+      return {pts,paths};
+    }
     if(geometry==='cyclicPair'&&size===81){
       // Four order-three lines meet at 1. Each lifts to three 9-cycles
       // that share two vertices. Route their three arcs in parallel.
@@ -2811,9 +2919,19 @@ function groupGeometry(A,polar){
         columns[key]=[...top,middle,...top.slice().reverse().map(row=>row.map(x=>-x).reverse())];
       }
     }
+    // Keep conjugate complements together. Both extraspecial groups
+    // use the same ordering on subspaces containing the common center.
+    if(geometry==='extraspecial'||geometry==='wreath'){
+      for(const row of rows.values()){
+        const code=h=>h.members.reduce((m,x)=>m|(1<<(x&15)),0);
+        row.sort((a,b)=>geometry==='extraspecial'?
+          Number(b.members.includes(16))-Number(a.members.includes(16))||code(a)-code(b):
+          A.subgroups.indexOf(A.byId[a.rep])-A.subgroups.indexOf(A.byId[b.rep]));
+      }
+    }
     const axis=columns[key==='C4xC4'?'C4rtC4':key];
     const compact=['C4xV4','D4xC2','C3x3','Heis3','C6xV4','D3xV4','Q8xC2'].includes(key);
-    const step=pairedProduct?169:['Q8rtC27','V4rtC27'].includes(key)?166:geometry==='metacyclic'&&size>=40?151:key==='AGL18'?142:cyclicLevels?(size===30?168:size===24?155:136):['Q8rtC9','V4rtC9'].includes(key)?154:diagram&&['S5','A5xC2'].includes(key)?82:staircase&&size===27?145:({C16xC2:150,SA16:150,C4xC2:144,C8xC2:137,SA8:137,C6xC2:127,C10xC2:142,C14xC2:162,D3:112,Dic6:112,A4:110,
+    const step=geometry==='wreath'||geometry==='extraspecial'?162:pairedProduct?169:['Q8rtC27','V4rtC27'].includes(key)?166:geometry==='metacyclic'&&size>=40?151:key==='AGL18'?142:cyclicLevels?(size===30?168:size===24?155:136):['Q8rtC9','V4rtC9'].includes(key)?154:diagram&&['S5','A5xC2'].includes(key)?82:staircase&&size===27?145:({C16xC2:150,SA16:150,C4xC2:144,C8xC2:137,SA8:137,C6xC2:127,C10xC2:142,C14xC2:162,D3:112,Dic6:112,A4:110,
       Heis3:104,C7rtC6:182,C4rtC4:154,C4xC4:154,Q16:125,C3rtC8:120,Q8xC3:153,C12xC2:170})[key]||(
       evenDihedral?(diagram?144:72):
       geometry==='octahedral'?148:hexagon?144:key==='S4'?98:groups.length>=100?157:compact?88:geometry==='truncated'?99:key==='DQ8'?174:108);
@@ -2824,7 +2942,7 @@ function groupGeometry(A,polar){
       xs[h.id]=col;min=Math.min(min,col);max=Math.max(max,col);
     }));
     const fullOverview=!zoom&&groups===A.subgroups;
-    const margin=key==='C5rtC8'||key==='C5rtC16'?258:pairedProduct?205:['C3rtC32','C3rtC16','Q8rtC27','V4rtC27','AGL18','C7rtC9'].includes(key)?224:key==='C8dotC4'?144:key==='Dic6xC2'?232:key==='C4xC2x3'&&fullOverview?460:key==='C2x5'&&fullOverview?1750:key==='S4xC2'&&fullOverview&&!diagram?585:key==='C7rtC6'?320:
+    const margin=geometry==='wreath'||geometry==='extraspecial'?225:key==='C5rtC8'||key==='C5rtC16'?258:pairedProduct?205:['C3rtC32','C3rtC16','Q8rtC27','V4rtC27','AGL18','C7rtC9'].includes(key)?224:key==='C8dotC4'?144:key==='Dic6xC2'?232:key==='C4xC2x3'&&fullOverview?460:key==='C2x5'&&fullOverview?1750:key==='S4xC2'&&fullOverview&&!diagram?585:key==='C7rtC6'?320:
       (paired||['S4','C3rtD3','2O','D15'].includes(key))?194:
       ['D5','D7','D9','Dic14','Q8rtC9','V4rtC9','D11','D13','D16','SD16','C4rtC4','C4xC4','V4rtC4','C14xC2','A4xC2'].includes(key)?164:['A5','2I'].includes(key)&&!diagram?205:['DQ8','D3xC4','D4xC3','D3xC3'].includes(key)?155:key==='Dic12'?148:key==='A4'?196:compact?126:geometry==='truncated'?100:overview?205:key==='SL23'?140:124;
     // Keep the default unit steps for all p-groups. Only mixed orders need staggered ranks.
@@ -2877,7 +2995,7 @@ function groupGeometry(A,polar){
       (paired||['S4','C7rtC6','C3rtD3','2O','D15','D13','D11','A4xC2','V4rtC4','C4rtC4','C4xC4','C14xC2'].includes(key))?118:key==='A5'&&!diagram?158:overview?160:groups.length>300?110:77;
     // Wide diagrams have room to separate the levels without moving
     // any class horizontally or changing the relative order heights.
-    const stepY=diagram&&A.center.id!=='G'&&levels.at(-1)?
+    const stepY=(geometry==="extraspecial"||geometry==="wreath")?zoom?190:Math.max(205,(max-min)*step/9):diagram&&A.center.id!=='G'&&levels.at(-1)?
       Math.max(gap,((max-min)*step/1.4-top)/levels.at(-1)):gap;
     const height=top+Math.max(overview?84:55,top*.45)+levels.at(-1)*stepY;
     // Tall lattices can use the empty space on either side for the scales.
@@ -3310,6 +3428,7 @@ function diagramsFor(A) {
     if(A.gens.length===5)colors[A.gens[4]]=orange;
     if(A.key==='Q8rtC9'||A.key==='V4rtC9'||A.key==='V4rtC27'||A.key==='Q8rtC27'||A.key==='AGL18'||A.geometry==='metacyclic'&&size>=40)Object.assign(colors,{[A.gens[1]]:red,1:blue});
     if(A.key==='C7rtC6')colors[A.graphGens[1]]=blue;
+    if(A.key==='WV')Object.assign(colors,{2:green,16:blue});
     if(A.key==='DQ16')Object.assign(colors,{23:red,16:blue,24:green,8:purple});
     if(A.key==='DQ8')Object.assign(colors,{11:red,8:blue,12:'#3cac13',1:'#b74283',4:'#008e99'});
     A.elementClasses.forEach((c,i)=>c.forEach(x=>symColors[x]=!x?'#acb1b5':A.center.members.includes(x)&&A.center.id!=='G'&&A.center.members.length===2?'#e4b7ff':
@@ -3697,7 +3816,7 @@ function diagramsFor(A) {
       // vertices and shares their arrowheads. Only neighbors use the rim.
       const single=s.layout==='circle'||(A.geometry==='circle'&&(!s.layout||s.layout==='auto'));
       const jump=single&&Math.acos(Math.cos(angle(a)-angle(b)))>2*Math.PI/size+.001;
-      const circle=!polyhedral&&geo&&A.key!=='A5'&&!(A.key==='GL23'&&octagons&&g===2)&&!grid&&!jump&&!quarters&&!dicRings&&!['binary','grid','tetra','double','hypercube','swap','affine','truncated','plane','action20'].includes(A.geometry)&&arrow&&Math.abs(Math.hypot(a[0]-270,a[1]-196)-Math.hypot(b[0]-270,b[1]-196))<.1&&
+      const circle=!polyhedral&&geo&&A.key!=='A5'&&!(A.key==='GL23'&&octagons&&g===2)&&!grid&&!jump&&!quarters&&!dicRings&&!['extraspecial','wreath','binary','grid','tetra','double','hypercube','swap','affine','truncated','plane','action20'].includes(A.geometry)&&arrow&&Math.abs(Math.hypot(a[0]-270,a[1]-196)-Math.hypot(b[0]-270,b[1]-196))<.1&&
         (A.key==='C3'&&single||Math.acos(Math.cos(angle(a)-angle(b)))<=Math.PI/2+.01) && (A.geometry!=='rings'||g===1||g===n-1);
       if(!polyhedral&&(geo||s.factors)&&!split&&!spokes&&!depth&&s.layout!=='prism'&&s.layout!=='product'){
         if(jump&&!reverse&&Math.acos(Math.cos(angle(a)-angle(b)))<1.2){
@@ -4149,7 +4268,7 @@ function diagramsFor(A) {
     // Set a target size relative to the rendered width. The widest
     // rows still have to fit between their neighbors and the scales.
     const pairedProduct=A.geometry==='cyclicPair'||A.key==='C8xC4';
-    const largeLabels=scales&&!s.mini&&(pairedProduct||diagram&&['D7','D14','C7rtC3','S4xC2','Q32','D4xC2','DQ16'].includes(A.key)||[
+    const largeLabels=scales&&!s.mini&&(A.geometry==="wreath"||A.geometry==="extraspecial"||pairedProduct||diagram&&['D7','D14','C7rtC3','S4xC2','Q32','D4xC2','DQ16'].includes(A.key)||[
       'C3rtC16','C3rtC32','C5rtC8','C5rtC16','V4rtC27','Q8rtC27','AGL18','C7rtC9','C8dotC4','V4rtC4','C4xC4','C3rtC8','Q8xC3','D12','Dic6xC2','C3rtD4','S4','A4xC2','C6xV4','D3xV4',
       'D15','C7rtC6','Q8rtC9','V4rtC9','2O','C3rtD3','A4','C4rtC4','D8','SD8','D9','DQ8','D3xC3','C6xC3','Dic10','Dic12','Dic14',
       'C10xC2','D10','D11','D13','D3xC4','C24','C12xC2','D4xC3','C14xC2','D5xC3','D3','D5','Dic6',

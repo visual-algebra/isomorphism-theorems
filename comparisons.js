@@ -13,6 +13,10 @@ const Comparisons=(()=>{
       'Select a reflection, then move one step along a rotation cycle. Which group alternates between lifts of order two and lifts of order four?'],
     ['abelian-quotients','Three '+m('C₄ × C₂')+' quotients of groups of order 16','fibers',[100,101,102],
       'Select a lift of '+m('r')+', then a lift of '+m('s')+'. Which generator doubles in order in each column? Why do the first two groups have the same quotient even though only one is abelian?'],
+    ['extraspecial','Two extraspecial groups over '+m('C₂⁴'),'fibers',[114,115],
+      'Select c in either graph. Its two lifts are involutions on the left and elements of order four on the right. Try other pairs of opposite elements.'],
+    ['wreath','Two wreath products of order 32','lattice',[120,121],
+      'Both centers have order four. Highlight them and compare the intervals above them. One quotient is dihedral and the other is elementary abelian.'],
     ['triangle','Two roads to the triangle','fibers',[81,95],
       'Select a reflection of the hexagon. How do the orders in its fiber compare with those in the matching fiber of '+m('Dic₆')+'.'],
     ['order27','Two nonabelian groups of order 27','fibers',[89,96],
@@ -29,6 +33,8 @@ const Comparisons=(()=>{
       'Both kernels have order two. Select a vertex to highlight both fibers over its image. Which involutions in the image lift to elements of order four?'],
     ['eight','Two images of order eight','images',[47,36],
       'Both quotients have order eight. Which image is normal in its target? Select a vertex to see where its coset lands.'],
+    ['central-paths','The same 67 subgroups above the center','paths',[122,123],
+      'The full lattices have 110 and 78 subgroups. Choose First quotient to see the same 67 subgroups in both columns. Which plane comes from the second factor?'],
     ['square-pairs','Two paths to '+m('D₃'),'paths',[109,110],
       'Start with '+m('S₄ × C₂')+'. Collapse the extra factor first or the Klein four-group first. Which subgroups survive both routes?'],
     ['cube-paths','Two double covers of the cube','paths',[105,33],
@@ -97,6 +103,31 @@ const Comparisons=(()=>{
   }
   // Give the upper diamond of Q8 equal horizontal and vertical diagonals.
   const quaternionSites=[[0,0],[-99,99],[0,99],[99,99],[0,198],[0,297]];
+  // In the central products each coset modulo the common sign is
+  // represented by the same four bits. Order both intervals by those bits.
+  const vectorCode=S=>S.members.reduce((mask,x)=>mask|(1<<(x&15)),0);
+  function centralDots(G,subs,base,next,marked,selected,normal){
+    const levels=[...new Set(subs.map(S=>S.size))].sort((a,b)=>b-a);
+    const points=new Map();
+    levels.forEach((n,i)=>{
+      const row=subs.filter(S=>S.size===n).sort((a,b)=>vectorCode(a)-vectorCode(b));
+      row.forEach((S,j)=>points.set(S,[320+(j-(row.length-1)/2)*Math.min(37,606/row.length),22+i*92]));
+    });
+    let edges='',nodes='';
+    const dim=S=>next&&!Algebra.subset(next,S);
+    for(const S of subs){
+      const [x,y]=points.get(S),active=S===selected;
+      for(const T of S.up)if(points.has(T)){
+        const hit=active||T===selected;
+        edges+=Draw.line(x,y,...points.get(T),hit?'#b97703':dim(S)?'#e5e9ed':'#95abb7',hit?2.7:1);
+      }
+      const color=({hot:'#ffcf69',h:'#65adff',n:'#ff9292'})[marked(S)]||
+        (normal&&S.normal?'#71dfb1':dim(S)?'#edf2f4':'white');
+      nodes+=Draw.hit('s:'+S.id,S.name+' · order '+S.size/base.size,
+        `<circle class="face" data-sub="${S.id}" cx="${x}" cy="${y}" r="${active?8:6}" fill="${color}"/>`);
+    }
+    return Draw.svg(640,44+92*(levels.length-1),edges+nodes,'Subgroup lattice','lattice');
+  }
   function render(host,id,examples,preset){
     const entry=collection.find(c=>c[0]===id);
     if(!entry){
@@ -129,9 +160,9 @@ const Comparisons=(()=>{
       return {i,G,Z,N,H,target,F,image};
     });
     const lattice=['same','lattice','lift','paths'].includes(kind);
-    const flags={centers:false,normal:false,types:kind==='lift',labels:true,dividers:true};
+    const flags={centers:false,normal:false,types:kind==='lift',labels:key!=='central-paths',dividers:true};
     const picks=panels.map(()=>null);
-    let representative=0,permutation='(243)',fiber=key==='cube-covers'?13:key==='triangle'?3:key==='square-quotients'?4:key==='klein-quotients'?2:1;
+    let representative=0,permutation='(243)',fiber=key==='extraspecial'?4:key==='cube-covers'?13:key==='triangle'?3:key==='square-quotients'?4:key==='klein-quotients'?2:1;
     // Match fibers by the source permutation, independently of the target labels.
     let source=13,outside=-1;
     const orderColors=['white','#a9d4fc','#acdfd4','#cfbced','#e4c0f4'];
@@ -185,9 +216,11 @@ const Comparisons=(()=>{
         const subs=Q?Q.interval:G.subs;
         heading=stage?Q.name:G.name;
         caption=m(examples[i][3]);
-        drawing=Draw.lattice(G,{subs,quotient:Q,types:flags.types,normal:flags.normal,
+        const mark=S=>S===selected?'hot':flags.centers&&S===center?'h':S===next?'n':S===H&&!stage?'h':null;
+        drawing=key==='central-paths'&&!flags.labels?centralDots(G,subs,base,next,mark,selected,flags.normal):
+          Draw.lattice(G,{subs,quotient:Q,types:flags.types,normal:flags.normal,
           label:Q?(flags.types?S=>quotient(G,base,'',S).name:Q.subname):undefined,
-          mark:S=>S===selected?'hot':flags.centers&&S===center?'h':S===next?'n':S===H&&!stage?'h':null,
+          mark,
           role:S=>S===selected?'hot':next&&!Algebra.subset(next,S)?'dim':'on'});
         detail=next?'Next kernel '+m(stage?'H/N':'N = '+N.name)+' · order '+next.size/base.size:'Direct kernel '+m('H = '+H.name)+' · order '+H.size;
         if(flags.centers)detail+='<br>Center of order '+center.size/base.size;
@@ -248,6 +281,10 @@ const Comparisons=(()=>{
     }
     host.querySelector('.pair-options').onchange=e=>{
       flags[e.target.dataset.flag]=e.target.checked;
+      if(key==='central-paths'&&e.target.dataset.flag==='types'&&flags.types){
+        flags.labels=true;
+        picker.querySelector('[data-flag="labels"]').checked=true;
+      }
       update();
     };
     grid.onclick=e=>{
@@ -267,6 +304,12 @@ const Comparisons=(()=>{
       }
       else if(kind==='binary')picks[j]=x;
       else if(kind==='fibers')fiber=F.map[x];
+      else if(key==='central-paths'){
+        const S=panels[j].G.subs[x],clear=picks[j]===x;
+        panels.forEach(({G,N},i)=>{
+          picks[i]=clear?null:i===j?x:G.subs.find(T=>T.size===S.size&&Algebra.subset(N,T)&&vectorCode(T)===vectorCode(S))?.id??null;
+        });
+      }
       else if(kind==='same'||kind==='paths'&&panels[0].G===panels[1].G)picks.fill(picks[j]===x?null:x);
       else picks[j]=picks[j]===x?null:x;
       update();
