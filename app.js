@@ -443,6 +443,7 @@
     dialog.innerHTML='<div class="heading"><h2 id="dialog-title">'+title+'</h2>'+(zoom?'':homeButton('dialog-home'))+tool('close','x','Close')+'</div><div class="'+(zoom?'zoomview':'dialog-content')+'">'+body+'</div>';
     if(!dialog.open)dialog.showModal();
     dialog.scrollTop=0;
+    highlightSection();
   }
   function exampleIds(tab){
     const ids=examples.flatMap(([key],i)=>key===tab?[i]:[]);
@@ -784,6 +785,7 @@
   const formulas=['G/Ker φ ≅ Im φ','N ≤ H ≤ G ↔ H/N ≤ G/N','(G/N)/(H/N) ≅ G/H','A/(A ∩ B) ≅ AB/B'];
   dialog.addEventListener('close',()=>{
     if(!dialog.open)$('explore-list')?.remove();
+    highlightSection();
   });
   dialog.addEventListener('click',e=>{
     const link=e.target.closest('#explore-list a');
@@ -829,6 +831,17 @@
       if(list.open)update();
     }
     directory();
+  }
+  function highlightSection(){
+    const kind=location.hash.slice(1).split('/')[0];
+    const section=dialog.open&&$('explore-list')?'explore':
+      dialog.open&&dialog.querySelector('.gallery')?'examples':
+      kind==='compare'?'compare':!s?'home':
+      kind==='example'||kind==='examples'?'examples':'explore';
+    for(const item of $('tools').querySelectorAll(':scope > button, :scope > a')){
+      if((item.dataset.do||'compare')===section)item.setAttribute('aria-current','page');
+      else item.removeAttribute('aria-current');
+    }
   }
   function navigate(path,options){
     if(location.hash!=='#'+path)history.pushState(null,'','#'+path);
@@ -882,7 +895,7 @@
     $('tools').innerHTML=homeButton()+
       button('explore',icon('explore')+'Explore','outline')+
       button('examples',icon('book')+'Examples','outline')+
-      '<a class="compare-home" href="#compare"'+(kind==='compare'?' aria-current="page"':'')+'>'+icon('swap')+'Compare Examples</a>'+
+      '<a class="compare-home outline" href="#compare">'+icon('swap')+'Compare Examples</a>'+
       '<div class="guide-tools">'+button('convention',direction()+icon('down',15),'outline')+
       button('guide',icon('help')+'How to use','quiet')+'</div>';
     s=next;
@@ -892,6 +905,7 @@
     }else{
       home();
     }
+    highlightSection();
     window.scrollTo(0,0);
   }
   window.addEventListener('hashchange',route);
