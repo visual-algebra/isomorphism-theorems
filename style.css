@@ -665,3 +665,5 @@ dialog:has(#explore-list){width:min(94vw,1000px)}
  .top .tools .icon{display:none}
  .top .tools{gap:3px}
 }
+
+.tools .guide-tools{display:flex;align-items:center;gap:inherit}

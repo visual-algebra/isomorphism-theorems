@@ -881,9 +881,10 @@
     $('theorems').hidden=!next;
     $('tools').innerHTML=homeButton()+
       (next||kind==='compare'?'':'<a class="compare-home" href="#compare">'+icon('swap')+'Compare examples</a>')+
-      button('convention',direction()+icon('down',15),'outline')+
       button('examples',icon('book')+'Examples','outline')+
-      button('explore',icon('explore')+'Explore','outline')+button('guide',icon('help')+'How to use','quiet');
+      button('explore',icon('explore')+'Explore','outline')+
+      '<div class="guide-tools">'+button('convention',direction()+icon('down',15),'outline')+
+      button('guide',icon('help')+'How to use','quiet')+'</div>';
     s=next;
     if(s){render(false);if(kind==='examples')showExamples()}
     else if(kind==='compare'){
