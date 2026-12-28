@@ -719,13 +719,15 @@ const Draw=(()=>{
     const frame=body=>`<svg class="drawing overview" aria-hidden="true" viewBox="0 0 520 204">${body}</svg>`;
     if(s.tab==='maps'){
       const target=Algebra.group(s.to),F=Algebra.hom(G,target,s.images);
-      const nodeColor=A=>i=>A===target?nodeGray:previewColors[A===G?F.Q.of[i]:i];
-      const diagram=(A,x,y,d)=>preview(A,s,d,nodeColor(A)).replace('<svg ',`<svg x="${x-d/2}" y="${y-d/2}" width="${d}" height="${d}" `);
-      return frame(diagram(G,110,60,110)+diagram(target,410,60,72)+
-        diagram(F.Q,260,160,72)+
-        mapArrow(175,56,179,0,F.I===target.whole?'onto':null)+mapArrow(150,103,65,55,'onto')+mapArrow(305,158,65,-55,'hook')+
-        text(260,39,'φ',21)+text(166,144,'π',18)+text(354,144,'ι',18)+
-        text(29,60,'G',18)+text(410,60,'H',16)+text(260,160,'G/N',15));
+      const diagram=(A,kind,x,y,d)=>{
+        const fill=i=>previewColors[A===G?F.Q.of[i]:A===target?F.embed.indexOf(i):i]||nodeGray;
+        return preview(A,s,d,fill,chapterGraph(A,kind,F,25)).replace('<svg ',`<svg x="${x-d/2}" y="${y-d/2}" width="${d}" height="${d}" `);
+      };
+      return frame(diagram(G,'g',108,65,118)+diagram(target,'t',415,76,144)+
+        diagram(F.Q,'q',260,158,78)+
+        mapArrow(178,60,151,0,null)+mapArrow(149,118,62,40,'onto')+mapArrow(309,156,41,-33,'hook')+
+        text(254,43,'φ',21)+text(164,157,'π',18)+text(346,157,'ι',18)+
+        text(108,149,G.name,20)+text(415,170,target.name,20)+text(260,158,F.Q.name,17));
     }
     const red='#c53736';
     function mini(subs,cx,cy,sx,sy,paint,fade=()=>false,bounds=subs,layout=sites,oval=false){

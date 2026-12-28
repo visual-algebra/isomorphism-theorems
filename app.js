@@ -867,13 +867,14 @@
   const exampleLink=j=>`<a class="starter" href="#example/${j}">${exampleContent(j)}</a>`;
   function home(){
     const cards=Object.entries(tabs).map(([key,title],i)=>{
+      const featured=key==='maps'?1:defaults[key];
       const links=starters[key].map(exampleLink).join('');
       const remaining=remainingExamples(key);
       const more=`<details class="more-examples" data-tab="${key}" ${expanded.has(key)?'open':''}>
         <summary>More <small>(${remaining.length})</small></summary></details>`;
-      return `<section><a class="theorem-link" href="#example/${defaults[key]}"><h2>${i+1}. ${title} theorem</h2>${m(formulas[i])}</a>
+      return `<section><a class="theorem-link" href="#example/${featured}"><h2>${i+1}. ${title} theorem</h2>${m(formulas[i])}</a>
         <p><em>${statements[i]}</em></p>
-        <a class="main-preview" href="#example/${defaults[key]}" aria-label="Explore ${examples[defaults[key]][3]}">${Draw.overview(preset(defaults[key]))}</a>
+        <a class="main-preview" href="#example/${featured}" aria-label="Explore ${examples[featured][3]}">${Draw.overview(preset(featured))}</a>
         <h3>Starter examples</h3>${links}${more}</section>`;
     }).join('');
     $('landing').innerHTML='<div class="starters">'+cards+'</div><section id="directory"></section>';
