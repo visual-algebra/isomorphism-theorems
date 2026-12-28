@@ -30,7 +30,9 @@ const Algebra = (() => {
     // Additive presentations used by the Chapter 4 examples.
     {key:'Z2x6',type:'ℤ_2 × ℤ_6',size:12},{key:'Z6x4',type:'ℤ_6 × ℤ_4',size:24}
   ].sort((a,b)=>a.size-b.size);
-  const names=Object.fromEntries(entries.map(e=>[e.key,Diagrams.plain(e.type)]));
+  // Keep catalogue type IDs intact while matching the chapter's SL₂ notation.
+  const displayType=t=>Diagrams.plain(t).replace('GL₂(𝔽₃)','GL₂(ℤ₃)');
+  const names=Object.fromEntries(entries.map(e=>[e.key,displayType(e.type)]));
   const sizes=Object.fromEntries(entries.map(e=>[e.key,e.size]));
   const byType=new Map(entries.map(e=>[e.type,e.key]));
   // These are the initial graph and lattice settings of Small Groups.
@@ -180,7 +182,7 @@ const Algebra = (() => {
     return source.finiteGroup({key,size,n:size/2,type,gens,mul,word,levels,
       custom:true,geometry:'grid',notation:{ab:'Products'}});
   }
-  const type=Q=>Diagrams.plain(Q.type||classify(Q));
+  const type=Q=>displayType(Q.type||classify(Q));
   function quotient(G,N,symbol='N',U=G.whole){
     if(!subset(N,U)||!normalizes(G,U,N))throw Error('The denominator must be normal in the numerator');
     const {sets,of}=cosets(G,N,U);

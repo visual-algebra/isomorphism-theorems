@@ -1,0 +1,169 @@
+// Each panel uses a real example. A link opens that exact state in the explorer.
+const Comparisons=(()=>{
+  const {group,hom,fraction,quotient}=Algebra;
+  const {math:m}=Draw;
+  const collection=[
+    ['coordinates','Two ways to group 24 elements','boxes',[6,52],
+      'In the Chapter 4 example, select a red box. The same four elements fill a blue box in the second example.'],
+    ['prisms','Two triangular prisms','boxes',[50,51],
+      'Both chains use '+m('⟨r⁶⟩ ≤ ⟨r³⟩')+'. Hide the arrowheads and predict which way the bottom row runs. What changes when a reflection replaces the commuting involution?'],
+    ['lines','Permuting four lines','lines',[44,45],
+      'Act on the four lines through the origin in '+m('ℤ₃²')+' and fix 5. Select a permutation to find its two matrix lifts. What happens when you select an odd permutation?'],
+    ['klein','The same Klein four-group in '+m('A₄'),'fibers',[1,49],
+      'Both kernels have order two. Select a vertex to highlight both fibers over its image. Which involutions in the image lift to elements of order four?'],
+    ['eight','Two images of order eight','images',[47,36],
+      'Both quotients have order eight. Which image is normal in its target? Select a vertex to see where its coset lands.'],
+    ['paths','Two paths to '+m('A₄'),'paths',[35,34],
+      'Start with '+m('Q₈ ⋊ C₉')+' and collapse its center in two steps. The first kernels have orders two and three. Where does the remaining part of the center go?'],
+    ['squares','Fifteen subgroups each','lattice',[53,4],
+      'The proper subgroups have the same types and counts. Select an order-two subgroup and count the order-four groups directly above it. Can you distinguish the lattices?'],
+    ['semiabelian','Two groups of order 16','same',[54,55],
+      'The two lattices agree. Which two complements of the cyclic subgroup cease to be normal?'],
+    ['nine','A conjugate triple','same',[56,40],
+      'These groups have identical lattices. Which three order-three subgroups form a single conjugacy class on the right?'],
+    ['order32','An action by the fifth power','same',[61,62],
+      'The action on the right is '+m('bab⁻¹ = a⁵')+'. The lattice has 22 subgroups in both cases. Which four lose normality?'],
+    ['order64','Three groups of order 64','same',[63,64,65],
+      'The direct product is the abelian reference. In the two semidirect products, '+m('bab⁻¹ = aᵏ')+' with '+m('k = 5')+' or '+m('9')+'. All three lattices have 29 subgroups. Can you predict the centers?'],
+    ['order81','Two groups of order 81','same',[66,67],
+      'The action on the right is '+m('bab⁻¹ = a⁴')+'. The lattices are isomorphic and each has 23 subgroups. Which cyclic subgroups of order nine are normal?'],
+    ['planes','The nonabelian groups of order 27','lift',[40,57],
+      'Both central quotients are '+m('C₃²')+'. Compare the four subgroups of index three. Which ones contain an element of order nine?'],
+    ['square','Lifting the three involutions','lift',[19,58],
+      'Both central quotients are '+m('V₄')+'. Reveal subgroup types and compare the three index-two subgroups. How many are cyclic?'],
+    ['tetrahedron','Two central extensions of '+m('A₄'),'lift',[59,60],
+      'Locate the preimage of the normal Klein four-group in each lattice. Which extension has a complement to its center?'],
+    ['hexagon','Lifting a reflection','lift',[20,3],
+      'Both central quotients are '+m('D₃')+'. Lift a reflection subgroup. Does it give a cyclic group of order four or a Klein four-group?']
+  ];
+  // Breadth-first indices match across these lattice isomorphisms.
+  // Each rank has equal vertical spacing. Keep the groups above and
+  // below each family of cyclic subgroups aligned.
+  function matchedSites(size){
+    const rows={
+      32:[[0],[1,3,2],[4,7,8,5,6,9,10],[11,16,12,14,17,13,15],[18,19,20],[21]],
+      64:[[0],[1,3,2],[4,7,8,5,6,10,9],[11,14,12,15,13,16,17],
+          [18,23,19,21,24,20,22],[25,26,27],[28]],
+      81:[[0],[1,2,3,4],[5,15,16,6,9,12,17,7,10,13,8,11,14],[18,19,20,21],[22]]
+    }[size];
+    if(!rows)return;
+    const pts=[];
+    rows.forEach((row,i)=>row.forEach((id,j)=>{
+      const x=row.length===4?[-5,-2,2,5][j]:row.length===3?[-2.5,0,2.5][j]:j-(row.length-1)/2;
+      pts[id]=[x*106,i*(size===81?232:124)];
+    }));
+    return pts;
+  }
+  function related(i){
+    return collection.filter(c=>c[3].includes(i)).map(([id,title])=>
+      '<a class="pair-link" href="#compare/'+id+'">Compare · '+title+'</a>').join('');
+  }
+  function matrixPair(G,xs){
+    const matrices=xs.map(x=>'<span class="lift-matrix">'+G.native.A.matrix(G.native.map[x],true)
+      .map(v=>'<span>'+v+'</span>').join('')+'</span>');
+    return '<div class="matrix-pair">'+matrices.join('')+'</div>';
+  }
+  function render(host,id,examples,preset){
+    const entry=collection.find(c=>c[0]===id);
+    if(!entry){
+      host.innerHTML='<section><h2>Compare examples</h2><p>Choose a question to explore the diagrams side by side. Each diagram links to its full theorem example.</p><div class="pair-index">'+
+        collection.map(([key,title,kind,ids])=>{
+          const entries=ids.map(preset);
+          const pictures=entries.map(s=>Draw.preview(group(s.key),kind==='images'?{...s,quotientPreview:true}:s)).join('');
+          const labels=entries.map((s,j)=>m(['same','lattice'].includes(kind)?group(s.key).name:examples[ids[j]][3])).join('');
+          return '<a href="#compare/'+key+'"><span class="pair-icons">'+pictures+'</span><span><strong>'+title+'</strong>'+labels+'</span></a>';
+        }).join('')+'</div></section>';
+      return;
+    }
+    const [key,title,kind,ids,question]=entry;
+    const panels=ids.map(i=>{
+      const s=preset(i),G=group(s.key),Z=G.find(G.native.A.center.members.map(x=>G.native.back[x]));
+      const N=G.subs[s.n],H=G.subs[s.h];
+      const target=s.to&&group(s.to);
+      const F=target?hom(G,target,s.images):kind==='boxes'?fraction(G,N,H):null;
+      const image=target&&group(Algebra.keyForType(F.Q.type));
+      return {i,G,Z,N,H,target,F,image};
+    });
+    const lattice=['same','lattice','lift','paths'].includes(kind);
+    const flags={centers:false,normal:false,types:kind==='lift',labels:true,heads:true,dividers:true};
+    const picks=panels.map(()=>null);
+    let representative=0,permutation='(243)',fiber=1;
+    const orderColors=['white','#a9d4fc','#acdfd4','#cfbced'];
+    const legend=kind==='lines'?'<div class="order-legend"><span>Element order</span>'+[1,2,3,4].map((n,i)=>'<span><i style="background:'+orderColors[i]+'"></i>'+n+'</span>').join('')+'<span><i style="background:#ffdf92"></i>Selected</span></div>':'';
+    const numbering=kind==='lines'?'<div class="line-key">Number the lines by their spanning row vectors '+m('1 ↔ (0,1)')+', '+m('2 ↔ (1,1)')+', '+m('3 ↔ (1,−1)')+', '+m('4 ↔ (1,0)')+'.</div>':'';
+    const choices=lattice?[['labels','Labels'],['types','Group types'],['normal','Normal subgroups'],['centers','Centers']]:
+      kind==='boxes'?[['heads','Arrowheads'],['dividers','Red boxes']]:[];
+    const tools=choices.map(([key,name])=>'<label><input type="checkbox" data-flag="'+key+'" '+(flags[key]?'checked':'')+'> '+name+'</label>').join('');
+    host.innerHTML='<section class="pair-view"><a href="#compare">← All comparisons</a><h2>'+title+'</h2><p>'+question+
+      '</p>'+numbering+'<div class="pair-options">'+legend+tools+'</div><div class="pair-panels"></div></section>';
+    const grid=host.querySelector('.pair-panels');
+    if(kind==='lines')grid.classList.add('matrix-panels');
+    function panel({i,G,Z,N,H,target,F,image},j){
+      let drawing,caption='',detail='',heading=examples[i][3];
+      if(kind==='boxes'){
+        const z=F.R.of[representative];
+        drawing=Draw.boxedGraph(G,F,flags.dividers,z,'',key==='coordinates'&&!j?representative:null);
+        caption=m('N = '+N.name)+' &nbsp; '+m('H = '+H.name);
+        detail=m(G.label(representative)+' ∈ '+F.R.label(z))+' · '+F.R.size+' blue boxes of '+H.size;
+      }else if(kind==='lines'){
+        const y=target.el.find(y=>target.label(y)===permutation);
+        const c=F.embed.indexOf(y);
+        const active=x=>image.label(x)===permutation;
+        drawing=Draw.graph(image,{active,coset:x=>active(x)?null:orderColors[image.order[x]-1]});
+        caption=m('Im φ ≅ '+image.name)+' · '+(j?'Truncated cube':'Truncated tetrahedron');
+        detail=c<0?'No preimage of '+m(permutation)+' in '+m(G.name):m('φ⁻¹('+permutation+') = {'+F.Q.sets[c].map(G.label).join(', ')+'}')+matrixPair(G,F.Q.sets[c]);
+      }else if(kind==='fibers'){
+        drawing=Draw.graph(G,{active:x=>F.map[x]===fiber,coset:x=>Draw.cosetColor(F.map[x])});
+        caption=m('Ker φ = '+F.N.name);
+        const xs=F.Q.sets[F.embed.indexOf(fiber)];
+        detail=m('φ⁻¹('+target.label(fiber)+') = {'+xs.map(G.label).join(', ')+'}')+' · orders '+xs.map(x=>G.order[x]).join(', ');
+      }else if(kind==='images'){
+        const x=picks[j]??0;
+        drawing=Draw.graph(F.Q,{active:v=>v===x});
+        caption=m('Im φ ≅ '+image.name)+' · '+(F.I.normal?'normal':'nonnormal')+' in '+m(target.name);
+        detail=m(F.Q.label(x)+' ↦ '+target.label(F.embed[x]));
+      }else{
+        heading=G.name;
+        const chosen=G.subs[picks[j]];
+        const mark=S=>flags.centers&&S===Z?'h':S===chosen?'hot':
+          kind==='paths'&&S===H?'a':(kind==='paths'||kind==='lift')&&S===N?'n':null;
+        drawing=Draw.lattice(G,{normal:flags.normal,types:flags.types,mark,sites:kind==='same'&&matchedSites(G.size),
+          edge:(a,b)=>chosen===a||chosen===b?'#c3851d':null});
+        if(kind==='paths')caption=m(G.name+' ↠ '+quotient(G,N).name+' ↠ '+quotient(G,H).name);
+        else if(kind==='lift')caption=m('G/Z(G) ≅ '+quotient(G,N).name);
+        else caption=G.subs.length+' subgroups';
+        if(flags.normal)caption+=' · '+G.normals.length+' normal';
+        if(flags.centers)detail=m('Z(G) = '+(Z===G.whole?'G':Z.name))+' · order '+Z.size;
+        if(chosen)detail+=(detail?'<br>':'')+m(chosen.name)+' · order '+chosen.size+' · '+chosen.up.length+' immediate overgroups';
+      }
+      return '<article data-panel="'+j+'"><h3>'+m(heading)+'</h3><div class="pair-caption">'+caption+'</div>'+drawing+
+        '<div class="pair-detail" aria-live="polite">'+detail+'</div><a href="#example/'+i+'">Explore '+m(G.name)+' →</a></article>';
+    }
+    function update(){
+      grid.classList.toggle('hide-heads',!flags.heads);
+      grid.classList.toggle('hide-labels',!flags.labels);
+      grid.innerHTML=panels.map(panel).join('');
+    }
+    host.querySelector('.pair-options').onchange=e=>{
+      flags[e.target.dataset.flag]=e.target.checked;
+      update();
+    };
+    grid.onclick=e=>{
+      const node=e.target.closest('[data-hit]');
+      if(!node)return;
+      e.stopPropagation();
+      const j=+node.closest('[data-panel]').dataset.panel;
+      const x=+node.dataset.hit.split(':')[1],{F,image}=panels[j];
+      const restore=node.matches(':focus-visible'),hit=node.dataset.hit;
+      if(kind==='boxes')representative=Number(e.target.dataset.rep??F.R.rep[x]);
+      else if(kind==='lines')permutation=image.label(x);
+      else if(kind==='fibers')fiber=F.map[x];
+      else if(kind==='same')picks.fill(picks[j]===x?null:x);
+      else picks[j]=picks[j]===x?null:x;
+      update();
+      if(restore)grid.children[j].querySelector('[data-hit="'+hit+'"]').focus({preventScroll:true});
+    };
+    update();
+  }
+  return {render,related};
+})();

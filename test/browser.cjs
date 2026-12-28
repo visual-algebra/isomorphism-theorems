@@ -52,11 +52,14 @@ const {resolve}=require('node:path');
         assert.equal(new Set(fills).size,4);
       }
       // A₄ has three square cosets, with the four image vertices on the right.
+      assert.deepEqual(await page.locator('.starters section:first-child .image-type').allTextContents(),['Image ≅ V4','Image ≅ V4']);
       const a4=await page.locator('.starter[href="#example/1"] circle').evaluateAll(nodes=>
         nodes.map(c=>[c.cx.baseVal.value,c.cy.baseVal.value,c.getAttribute('fill')]));
       assert.equal(a4.length,12);
       assert.equal(await count('.starter[href="#example/1"] circle[r="23"]'),12);
-      assert.match(await page.innerText('.starter[href="#example/7"]'),/C6 × C2/);
+      assert.deepEqual(await page.locator('.starters section > .starter').evaluateAll(rows=>rows.map(row=>row.hash)),[0,1,3,4,5,28,9,8].map(i=>'#example/'+i));
+      for(const i of [0,3,4])assert.equal(await count('.starter[href="#example/'+i+'"] .onto-sign'),1);
+      assert.equal(await count('.starter[href="#example/5"] .onto-sign'),2);
       const split=(Math.min(...a4.map(p=>p[0]))+Math.max(...a4.map(p=>p[0])))/2;
       assert.ok(a4.every(([x,,fill])=>(x>split)===(fill!=='#dfe1e3')));
       assert.equal(new Set(a4.map(p=>p[1])).size,6);
@@ -67,8 +70,6 @@ const {resolve}=require('node:path');
       assert.match(await page.locator('.starters em').last().innerText(),/isomorphic subquotients\./);
       assert.equal(await count('.starter[href="#example/5"] .preview rect'),12);
       assert.equal(await count('.starter[href="#example/5"] .preview circle'),16);
-      assert.equal(await count('.starter[href="#example/6"] .preview rect'),9);
-      assert.equal(await count('.starter[href="#example/6"] .preview circle'),24);
       assert.equal(await count('.starter[href="#example/3"] circle[stroke="#bacbd1"]'),2);
       assert.equal(await count('.starter[href="#example/3"] line[stroke="#cdd8dd"]'),3);
       const kernels=await page.locator('.starter[href="#example/4"] circle:not([fill="white"])').evaluateAll(nodes=>
@@ -79,6 +80,23 @@ const {resolve}=require('node:path');
       assert.deepEqual(await page.locator('.overview').evaluateAll(pics=>pics.map(svg=>svg.querySelectorAll('circle').length)),[16,14,24,31]);
       assert.equal(await count('.overview [stroke-dasharray]'),2);
       assert.deepEqual(await page.locator('.overview').evaluateAll(pics=>pics.map(svg=>svg.querySelectorAll('text').length)),[6,0,0,1]);
+      await action('examples');
+      const menus=await page.locator('details.gallery').evaluateAll(rows=>rows.map(row=>
+        [...row.querySelectorAll('.example')].map(btn=>'#example/'+btn.dataset.do.split(':')[1])));
+      await action('close');
+      for(const [i,summary] of (await page.locator('.more-examples summary').all()).entries()){
+        await summary.click();
+        const card=page.locator('.starters section').nth(i);
+        await card.locator('details .starter').first().waitFor();
+        const links=await card.locator('.starter').evaluateAll(rows=>rows.map(row=>row.hash));
+        assert.deepEqual(links.slice(2),menus[i].filter(hash=>!links.slice(0,2).includes(hash)));
+      }
+      assert.equal(await count('.starter[href="#example/48"] circle[fill="#60c7aa"]'),9);
+      assert.equal(await count('.starter[href="#example/47"] circle'),15);
+      assert.equal(await count('.starters section:first-child .starter .onto-sign'),1);
+      assert.match(await page.innerText('.starter[href="#example/45"]'),/GL2\(ℤ3\)/);
+      assert.equal(await count('.starter[href="#example/6"] .preview rect'),9);
+      assert.equal(await count('.starter[href="#example/6"] .preview circle'),24);
       for(const w of [390,900,1280]){
         await page.setViewportSize({width:w,height:840});
         assert.ok(await page.locator('.starter').evaluateAll(rows=>rows.every(row=>row.scrollWidth<=row.clientWidth+1)));
@@ -536,7 +554,7 @@ const {resolve}=require('node:path');
           }
         }
       }
-      // The Fraction menu works as a deep link and in the offline file.
+      // The comparison gallery works as a deep link and in the offline file.
       const route=async hash=>{
         await page.evaluate(h=>{location.hash=h},hash);
         await page.waitForFunction(h=>location.hash===h,hash);
@@ -546,7 +564,37 @@ const {resolve}=require('node:path');
       for(const [i,n] of [[6,24],[32,32],[50,24],[51,24],[52,24]]){
         assert.equal(await count('[data-do="example:'+i+'"] .preview circle'),n);
       }
-      await action('close');
+      await page.locator('dialog .pair-link').click();
+      await page.waitForSelector('.pair-index');
+      const pairRoutes=await page.locator('.pair-index a').evaluateAll(as=>as.map(a=>a.hash));
+      assert.equal(pairRoutes.length,16);
+      for(const hash of pairRoutes){
+        await page.locator('a[href="'+hash+'"]').first().click();
+        await page.waitForSelector('.pair-panels');
+        await width(hash);
+        if(hash==='#compare/coordinates'){
+          await page.locator('[data-panel="0"] [data-rep="6"]').click();
+          assert.equal(await count('[data-panel="1"] .hot[data-hit="last:3"]'),1);
+        }else if(hash==='#compare/prisms'){
+          await page.locator('[data-flag="heads"]').click();
+          assert.equal(await count('.box-graph path[transform]:visible'),0);
+          await page.locator('[data-flag="dividers"]').click();
+          assert.equal(await count('.box-graph rect'),12);
+        }else if(hash==='#compare/lines'){
+          assert.equal(await count('.pair-panels .lift-matrix'),4);
+          await hit('g:13','[data-panel="1"]');
+          assert.equal(await count('.pair-panels .lift-matrix'),2);
+          assert.match(await page.innerText('[data-panel="0"] .pair-detail'),/No preimage/);
+        }else if(hash==='#compare/order64'){
+          await page.locator('[data-flag="centers"]').click();
+          const details=await page.locator('.pair-detail').allTextContents();
+          assert.deepEqual(details.map(t=>+t.split('order ')[1]),[64,4,16]);
+          await hit('s:1','[data-panel="0"]');
+          assert.equal(await count('.pair-panels [stroke="#c3851d"]'),12);
+        }
+        await page.locator('.pair-view>a').click();
+        await page.waitForSelector('.pair-index');
+      }
       assert.deepEqual(errors,[]);
       console.log(file+' passed interactive checks');
     }

@@ -88,13 +88,14 @@ const Views=(()=>{
     const smallVia=!isLat&&Q.type==='V_4';
     const link=(x,y,u,v,kind)=>Draw.mapArrow(x,y,u-x,v-y,kind,1.45);
     const dihedralVia=!isLat&&!isTable&&Q.type==='D_3';
+    const phi=I===H.whole?'onto':null;
     const arrows=svg(1060,552,kleinPair?
-      link(451,154,657,154)+text(554,131,'φ',29)+
+      link(451,154,657,154,phi)+text(554,131,'φ',29)+
       link(281,310,398,413,'onto')+link(662,413,787,278,'hook')+
       text(320,384,'π',27)+
       text(734,375,'ι',27):
 
-      link(463,154,597,154)+text(530,131,'φ',29)+
+      link(463,154,597,154,phi)+text(530,131,'φ',29)+
       (dihedralVia?
       link(274,318,385,430,'onto')+link(675,430,786,318,'hook')+
       text(321,400,'π',27)+

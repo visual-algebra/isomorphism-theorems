@@ -47,12 +47,12 @@
   const fractionExample=(key,n,h,via,target,description,view='chop')=>
     ['fraction',key,view,[key,via,target].map(k=>names[k]).join(' ↠ '),'',description,{n,h}];
   const examples=[
-    ['maps','Q8','graphs','Q₈ → V₄','','Collapse pairs of opposite quaternions.',{to:'V4',images:[1,2]}],
-    ['maps','Q8','lattices','Q₈ → A₄','','Embed the quotient by the kernel into the image.',{to:'A4',images:[1,2]}],
+    ['maps','Q8','graphs','Q₈ ↠ V₄','V₄','Collapse pairs of opposite quaternions.',{to:'V4',images:[1,2]}],
+    ['maps','Q8','lattices','Q₈ → A₄','V₄','Embed the quotient by the kernel into the image.',{to:'A4',images:[1,2]}],
     , // Retired example 2. Keep existing links to later examples stable.
-    ['correspondence','Dic6','shoes','Dic₆ / ⟨−1⟩','','Quotient by the order-2 subgroup '+m('⟨r³⟩ = ⟨−1⟩')+' to get '+m('D₃')+'.',{n:6,h:1}],
-    ['correspondence','C4rtC4','shoes','C₄ ⋊ C₄','','Compare the three quotients by order-2 subgroups.',{n:12,h:5,subClasses:true,elements:true}],
-    ['fraction','SA8','chop','SA₈','','Quotient by '+m('N = ⟨r⁴⟩')+', then by '+m('H/N = ⟨r²⟩/N')+'.',{n:7,h:4}],
+    correspondenceExample('Dic6',6,1,'D3','Quotient by the order-2 subgroup '+m('⟨r³⟩ = ⟨−1⟩')+' to get '+m('D₃')+'.'),
+    ['correspondence','C4rtC4','shoes','C₄ ⋊ C₄ ↠ D₄, Q₈, C₄ × C₂','','Compare the three quotients by order-2 subgroups.',{n:12,h:5,subClasses:true,elements:true}],
+    fractionExample('SA8',7,4,'C4xC2','V4','Quotient by '+m('N = ⟨r⁴⟩')+', then by '+m('H/N = ⟨r²⟩/N')+'.'),
     ['fraction','Z6x4','nested','ℤ₆ × ℤ₄ ↠ C₆ ↠ C₃','','Chapter 4. Group 24 elements into three blue boxes. Both subgroups are ideals, so this example works for rings too.',{n:10,h:4}],
     ['diamonds','C6xC2','diamond','C₆ × C₂','','Identify two copies of the Klein four-group lattice.',{a:4,b:5}],
     ['diamonds','Q8rtC9','diamond','Q₈ ⋊ C₉','','Explore this order-72 group with A = Q₈ and B ≅ C₆.',{a:13,b:14,types:true}],
@@ -95,10 +95,10 @@
   // Select the image of the first generator, and start the lattice at
   // the kernel. Matrix examples use the stabilizer of 5 in both targets.
   function mapExample(key,to,images,image,description,quotientPreview=false){
-    return ['maps',key,'graphs',names[key]+' → '+names[to],names[image],description,
+    return ['maps',key,'graphs',names[key]+(image===to?' ↠ ':' → ')+names[to],names[image],description,
       {to,images,y:images[0],sub:'kernel',quotientPreview,colorCosets:quotientPreview}];
   }
-  examples[44]=mapExample('SL23','A5',[32,59],'A4','Act on the four lines in '+m('𝔽₃²')+' and fix 5. Opposite matrices give the same even permutation.',true);
+  examples[44]=mapExample('SL23','A5',[32,59],'A4','Act on the four lines in '+m('ℤ₃²')+' and fix 5. Opposite matrices give the same even permutation.',true);
   examples[45]=mapExample('GL23','S5',[51,44],'S4','Allow both determinants. All permutations of the four lines now occur, and 5 stays fixed.',true);
   examples[46]=mapExample('S4','D6',[2,6],'D3','Permute the three partitions into two pairs. Find the symmetries of the inscribed triangle that preserve the two sets of alternating vertices.');
   examples[47]=mapExample('C8dotC4','SL23',[1,4],'Q8','Collapse '+m('⟨b⁴, b²a²⟩')+' to obtain the eight quaternion units. Is the image normal in the binary tetrahedral group?');
@@ -121,6 +121,9 @@
     const action=k===1?'The two factors commute.':m('bab⁻¹ = a'+(k===5?'⁵':k===9?'⁹':'⁴'))+'.';
     examples[61+i]=correspondenceExample(key,n,h,target,action+' Collapse '+m(i<2?'⟨a⁴⟩':i<5?'⟨a⁸⟩':'⟨a³⟩')+'. Which part of the action survives?');
   }
+  examples[47][6].imagePreview='lattice';
+  examples[48][6].imagePreview='graph';
+  const starters={maps:[0,1],correspondence:[3,4],fraction:[5,28],diamonds:[9,8]};
   const defaults={maps:0,correspondence:3,fraction:5,diamonds:8};
   const states={};
   let s,ctx,notice='',animation=null;
@@ -294,6 +297,7 @@
     }
   }
   for(const name of ['pointerover','pointerout','focusin','focusout'])$('stage').addEventListener(name,traceCovers);
+  for(const name of ['pointerover','pointerout','focusin','focusout'])$('landing').addEventListener(name,traceCovers);
   // Align the centers of the top subgroups, even when the surviving
   // intervals have different aspect ratios or headings wrap differently.
   const originalFrames=new WeakMap();
@@ -407,7 +411,7 @@
   }
   function exampleIds(tab){
     const ids=examples.flatMap(([key],i)=>key===tab?[i]:[]);
-    // Preserve the two starter slots and interleave shoebox and lattice icons.
+    // Keep the menu order independent of starters and interleave shoebox and lattice icons.
     if(tab==='fraction'){
       const order=[5,6,28,29,50,30,31,51,33,34,32,41,43,52];
       return order.concat(ids.filter(i=>!order.includes(i)));
@@ -428,7 +432,7 @@
       return '<details class="gallery"'+(tab===(s?.tab||'maps')?' open':'')+'><summary>'+
         (index+1)+'. '+title+' theorem <small>('+ids.length+')</small></summary><div class="example-list">'+items+'</div></details>';
     }).join('');
-    show('Examples',body);
+    show('Examples','<a class="pair-link" href="#compare">Compare examples side by side →</a>'+body);
   }
   let assignments;
   function moreAssignments(){
@@ -522,7 +526,7 @@
       pause();
       const movie=stage.classList.contains('movie-mode');
       const name=ctx.D?'Diamond theorem':s.view==='chop'?'Fraction theorem':!movie?'Animate map':s.view==='tables'?'Overlay tables':'Overlay graphs';
-      return {name:name+' · '+ctx.G.name+(ctx.F?' → '+ctx.H.name:''),duration:saved.duration||5000,
+      return {name:name+' · '+ctx.G.name+(ctx.F?(ctx.F.I===ctx.H.whole?' ↠ ':' → ')+ctx.H.name:''),duration:saved.duration||5000,
         frame(t){
           saved.draw(t);
           return movie?AnimationExport.snapshot(stage.querySelectorAll('.movie > svg'),stage.querySelectorAll('.movie h3')):
@@ -632,6 +636,7 @@
         try{localStorage.setItem('iso-side',value)}catch{}
         $('tools').querySelector('[data-do="convention"]').innerHTML=direction()+icon('down',15);
         if(s)render(false);
+        else if(location.hash.startsWith('#compare'))route();
         else home();
         return;
       case 'examples':stop();showExamples();return;
@@ -729,16 +734,33 @@
     $('directory').innerHTML='<div class="directory-head"><h2>Explore on your own</h2><div class="switch">'+filters+'</div></div>'+
       '<p>Choose a theorem, then select a group '+m('G')+'.</p><div class="group-list">'+rows+'</div>';
   }
+  const remainingExamples=key=>exampleIds(key).filter(j=>!starters[key].includes(j));
+  const expanded=new Set();
+  const exampleLink=j=>`<a class="starter" href="#example/${j}">${exampleContent(j)}</a>`;
   function home(){
     const cards=Object.entries(tabs).map(([key,title],i)=>{
-      const links=exampleIds(key).slice(0,2).map(j=>
-        `<a class="starter" href="#example/${j}">${exampleContent(j)}</a>`).join('');
+      const links=starters[key].map(exampleLink).join('');
+      const remaining=remainingExamples(key);
+      const more=`<details class="more-examples" data-tab="${key}" ${expanded.has(key)?'open':''}>
+        <summary>More <small>(${remaining.length})</small></summary></details>`;
       return `<section><a class="theorem-link" href="#example/${defaults[key]}"><h2>${i+1}. ${title} theorem</h2>${m(formulas[i])}</a>
         <p><em>${statements[i]}</em></p>
         <a class="main-preview" href="#example/${defaults[key]}" aria-label="Explore ${examples[defaults[key]][3]}">${Draw.overview(preset(defaults[key]))}</a>
-        <h3>Starter examples</h3>${links}</section>`;
+        <h3>Starter examples</h3>${links}${more}</section>`;
     }).join('');
     $('landing').innerHTML='<div class="starters">'+cards+'</div><section id="directory"></section>';
+    for(const list of $('landing').querySelectorAll('.more-examples')){
+      const key=list.dataset.tab;
+      const update=()=>{
+        if(!list.isConnected)return;
+        if(!list.open){expanded.delete(key);return}
+        expanded.add(key);
+        if(list.childElementCount===1)list.insertAdjacentHTML('beforeend',
+          remainingExamples(key).map(exampleLink).join(''));
+      };
+      list.addEventListener('toggle',update);
+      if(list.open)update();
+    }
     directory();
   }
   function navigate(path,options){
@@ -784,18 +806,23 @@
       initChain(true);
     }
     const ex=next&&kind==='example'&&examples[+id];
-    showExample(ex&&m(ex[3]),ex?.[5]);
+    showExample(ex&&m(ex[3]),ex&&ex[5]+Comparisons.related(+id));
     if(next)$('landing').innerHTML='';
     else $('stage').innerHTML='';
     $('landing').hidden=!!next;
     $('explorer').hidden=!next;
     $('theorems').hidden=!next;
-    $('tools').innerHTML=(next?'<a href="#home" class="back-home">'+icon('home')+'Home</a>':'')+
+    $('tools').innerHTML=(next||kind==='compare'?'<a href="#home" class="back-home">'+icon('home')+'Home</a>':
+      '<a class="back-home" href="#compare">'+icon('swap')+'Compare examples</a>')+
       button('convention',direction()+icon('down',15),'outline')+
       button('examples',icon('book')+'Examples','outline')+button('guide',icon('help')+'How to use','quiet');
     s=next;
     if(s){render(false);if(kind==='examples')showExamples()}
-    else home();
+    else if(kind==='compare'){
+      Comparisons.render($('landing'),id,examples,preset);
+    }else{
+      home();
+    }
     window.scrollTo(0,0);
   }
   window.addEventListener('hashchange',route);

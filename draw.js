@@ -96,12 +96,33 @@ const Draw=(()=>{
     const plan=latticePlan(G.native,G.native.settings.types);
     return G.subs.map(S=>{const p=plan.nodes.get(S.ref.id);return [p.x,p.y]});
   }
+  // Give corresponding subgroups the same coordinates in the paired
+  // view. Leave the cached chapter layouts intact for the explorer.
+  function matchedPlan(G,plan,sites){
+    const nodes=new Map(G.subs.map(S=>{
+      const id=S.ref.id,[x,y]=sites[S.id];
+      return [id,{...plan.nodes.get(id),x,y}];
+    }));
+    const covers=plan.covers.map(([,,low,high])=>{
+      const a=nodes.get(low),b=nodes.get(high);
+      const endpoint=(p,q)=>{
+        const dx=q.x-p.x,dy=q.y-p.y;
+        const t=1/Math.hypot(dx/(p.rx+3),dy/(p.ry+3));
+        return [p.x+dx*t,p.y+dy*t];
+      };
+      const [x,y]=endpoint(a,b),[u,v]=endpoint(b,a);
+      const link=`<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" class="cover" data-bottom="${low}" data-top="${high}"/>`;
+      return [null,link,low,high];
+    });
+    return {...plan,nodes,covers};
+  }
   function lattice(G,opt={}){
     const {subs=G.subs,kind='s',role=()=>'',classes=false,normal=false,axes=false}=opt;
     const Q=opt.quotient,projection=Q&&Algebra.plan(Q);
     const ref=projection||G.native||G.parent.native;
     const types=opt.types??ref.settings.types;
-    const {nodes,box,covers,rings,axis}=latticePlan(ref,types,classes,normal);
+    const plan=latticePlan(ref,types,classes,normal);
+    const {nodes,box,covers,rings,axis}=opt.sites?matchedPlan(G,plan,opt.sites):plan;
     const visible=new Map();
     for(const S of subs){
       const h=projection?ref.A.find(Q.project(S).map(x=>ref.map[x])):S.ref;
@@ -422,7 +443,7 @@ const Draw=(()=>{
     // A third nonidentity generator would put diagonals through the title.
     return R.type==='V_4'&&new Set(G.gens.map(g=>R.of[g]).filter(Boolean)).size===2;
   }
-  function boxedGraph(G,F,twice,selected,title){
+  function boxedGraph(G,F,twice,selected,title,track=null){
     const {Q,R,double,toR,blocks}=F;
     const gs=G.gens.map((g,i)=>[R.of[g],genColor(G,i)]);
     const sites=boxLayout(G,F);
@@ -478,7 +499,11 @@ const Draw=(()=>{
       const w=(bw-10)/cols,h=(bh-10)/rows;
       (sites?.triangle?blocks[z]:blocks[z].slice().reverse()).forEach((c,i)=>{
         const a=l+5+(i%cols)*w,b=t+5+Math.floor(i/cols)*h;
-        if(twice)body+=rect(a+2,b+2,w-4,h-4,5,'#ffe6e4','#d57470',1.35,'pointer-events="none"');
+        if(twice){
+          const match=track!=null&&Q.of[track]===c;
+          const attr=track==null?'pointer-events="none"':'data-rep="'+Q.rep[c]+'"';
+          body+=rect(a+2,b+2,w-4,h-4,5,match?'#fff0cb':'#ffe6e4',match?amber:'#d57470',match?3:1.35,attr);
+        }
         (sites?.triangle&&G.key==='Z6x4'?[1,3,0,2].map(j=>Q.sets[c][j]):Q.sets[c]).forEach((v,j)=>{
           body+=text(a+(j%innerCols+.5)*w/innerCols,b+h*(Math.floor(j/innerCols)+.5)/innerRows,G.label(v),20,'#243c49');
         });
@@ -577,6 +602,8 @@ const Draw=(()=>{
     if(s.tab==='maps'&&!nodeFill){
       const H=Algebra.group(s.to),F=Algebra.hom(G,H,s.images);
       if(s.quotientPreview)return preview(F.Q,s,side,i=>cosetColor(i));
+      if(s.imagePreview==='lattice')return preview(H,{tab:'image',image:F.I});
+      if(s.imagePreview==='graph')return preview(H,s,side,i=>F.I.members.includes(i)?'#60c7aa':nodeGray,reference(H));
       if(chapterMap(G,H,F))return preview(H,s,side,i=>previewColors[F.embed.indexOf(i)]||nodeGray,chapterGraph(H,'t',F,23));
       return preview(G,s,side,i=>cosetColor(F.Q.of[i]));
     }
@@ -615,10 +642,11 @@ const Draw=(()=>{
         const head=unitHead?(inner?4:G.key==='Q8'?7:6):.29;
         const path=route.replace(/stroke-width="[^"]+"/g,`stroke-width="${1.4*k}"`)
           .replace(/rotate\(([^)]+)\)( scale\([^)]+\))?/g,`rotate($1) scale(${k*head})`);
-        return layout&&(nodeFill(i)===nodeGray||nodeFill(j)===nodeGray)?`<g opacity=".42">${path}</g>`:path;
+        const faint=layout&&(nodeFill(i)===nodeGray||nodeFill(j)===nodeGray);
+        return faint?`<g opacity="${s.imagePreview==='graph' ? .17 : .42}">${path}</g>`:path;
       }).join('');
       return frame([0,0,w,h].join(' '),`<g transform="translate(${-l} ${-t})">${edges}</g>`+
-        pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${layout?.radii[i]||Math.max(23,2*k)}" fill="${nodeFill?.(i)||nodeGray}" stroke="#183338" stroke-width="${k*.85}"/>`).join(''));
+        pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" opacity="${s.imagePreview==='graph'&&nodeFill(i)===nodeGray ? .38 : 1}" r="${layout?.radii[i]||Math.max(23,2*k)}" fill="${nodeFill?.(i)||nodeGray}" stroke="#183338" stroke-width="${k*.85}"/>`).join(''));
     }
     const sites=previewSites(G);
     const position=S=>{
@@ -631,10 +659,10 @@ const Draw=(()=>{
     // Show the entire lattice, with the interval above N in the foreground.
     // The three-kernel comparison highlights alternatives instead.
     const shade=!diamond&&G.key!=='C4rtC4';
-    const faded=S=>shade&&!Algebra.subset(G.subs[s.n],S);
+    const faded=S=>s.image?!Algebra.subset(S,s.image):shade&&!Algebra.subset(G.subs[s.n],S);
     // Distinguish the three possible order-two kernels, left to right.
     const kernels=G.key==='C4rtC4'?new Map([[G.gen([8]),blue],[G.gen([10]),'#df3030'],[G.gen([2]),'#009746']]):null;
-    const color=S=>kernels?kernels.get(S):diamond?diamondColor(diamond,S):
+    const color=S=>s.image?(S===s.image?teal:null):kernels?kernels.get(S):diamond?diamondColor(diamond,S):
       S.id===s.h?(s.tab==='fraction'?blue:correspondenceOrange):S.id===s.n?(s.tab==='fraction'?'#cf3737':blue):null;
     const edges=['','',''],dense=diamond&&G.subs.length>=20;
     // The seven reflection edges of D₇ would otherwise run together.
@@ -647,8 +675,8 @@ const Draw=(()=>{
       const [x,y]=position(S),c=color(S);
       for(const T of S.up){
         const active=c&&c===color(T);
-        if(faded(S))muted+=line(x,y,...position(T),'#cdd8dd',k*.85);
-        else edges[edgeLayer(active&&c)]+=line(x,y,...position(T),active?c:crowded?'#647f8c':'#91a4ac',k*(active?weight:edgeWidth));
+        if(faded(S)||s.image&&faded(T))muted+=line(x,y,...position(T),'#cdd8dd',k*.85);
+        else edges[edgeLayer(active&&c)]+=line(x,y,...position(T),active?c:s.image?teal:crowded?'#647f8c':'#91a4ac',k*(active?weight:edgeWidth));
       }
       const radius=shade?(c?3.4:dotSize):
         G.size>24?1.65:diamond?(c?2.2:1.65):c?3.4:2.35;
@@ -672,7 +700,7 @@ const Draw=(()=>{
       const diagram=(A,x,y,d)=>preview(A,s,d,nodeColor(A)).replace('<svg ',`<svg x="${x-d/2}" y="${y-d/2}" width="${d}" height="${d}" `);
       return frame(diagram(G,110,60,110)+diagram(target,410,60,72)+
         diagram(F.Q,260,160,72)+
-        mapArrow(175,56,179,0)+mapArrow(150,103,65,55,'onto')+mapArrow(305,158,65,-55,'hook')+
+        mapArrow(175,56,179,0,F.I===target.whole?'onto':null)+mapArrow(150,103,65,55,'onto')+mapArrow(305,158,65,-55,'hook')+
         text(260,39,'φ',21)+text(166,144,'π',18)+text(354,144,'ι',18)+
         text(29,60,'G',18)+text(410,60,'H',16)+text(260,160,'G/N',15));
     }

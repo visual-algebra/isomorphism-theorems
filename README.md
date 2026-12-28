@@ -2,11 +2,18 @@
 
 Open [index.html](index.html) in a browser. The [single-file edition](dist/Isomorphism%20theorems.html) can be copied on its own. Both editions work offline.
 
-The main page groups eight examples by theorem. Select a theorem heading to open its first example, or choose a theorem and group in the directory below. **Home** returns to the directory. **Examples** opens the examples grouped by theorem. **How to use** explains the current theorem. The circular arrow restores the starting example for the current tab. A magnifying glass enlarges an individual diagram and keeps its nodes interactive.
+The homepage offers two starter examples per theorem. Expand **More** to see the remaining examples in menu order. Select a theorem heading to open its first example, or choose a theorem and group in the directory below. **Home** returns to the directory. **Examples** opens the examples grouped by theorem. **Compare examples** opens the [side-by-side gallery](index.html#compare). **How to use** explains the current theorem. The circular arrow restores the starting example for the current tab. A magnifying glass enlarges an individual diagram and keeps its nodes interactive.
 
-The directory offers all 124 groups from Small Groups, six additional split extensions of orders 32, 64 and 81, and the two additive presentations ℤ₂ × ℤ₆ and ℤ₆ × ℤ₄. Every group is available for all four theorems. Wide lattices open in a scrollable view. Use **Fit lattice** to see the whole diagram. Hover over a subgroup or focus it with the keyboard to trace its immediate connections.
+The directory offers all 130 groups from [Small Groups](https://visual-algebra.github.io/small-groups/) and the two additive presentations ℤ₂ × ℤ₆ and ℤ₆ × ℤ₄. Every group is available for all four theorems. Wide lattices open in a scrollable view. Use **Fit lattice** to see the whole diagram. Hover over a subgroup or focus it with the keyboard to trace its immediate connections.
 
-The [Fraction menu](index.html#examples/fraction) includes the [Chapter 4 example](index.html#example/6), [a second chain in the same group](index.html#example/52), two triangular prisms for [C₁₂ × C₂](index.html#example/50) and [D₁₂](index.html#example/51), and the [Q₃₂ cube](index.html#example/32).
+## Compare examples
+
+[Explore all 16 comparisons](https://visual-algebra.github.io/isomorphism-theorems/#compare) or browse the [teaching notes](COMPARISONS.md).
+
+- [Two ways to group 24 elements](index.html#compare/coordinates) pairs the Chapter 4 chain with another chain in ℤ₆ × ℤ₄. Select a red box on the left to locate the same four elements in a blue box on the right.
+- [Two triangular prisms](index.html#compare/prisms) uses ⟨r⁶⟩ ≤ ⟨r³⟩ in C₁₂ × C₂ and D₁₂. Turn off the arrowheads, predict the directions, then reveal the two actions. The [Fraction menu](index.html#examples/fraction) also includes the [Q₃₂ cube](index.html#example/32).
+- [Permuting four lines](index.html#compare/lines) shows the images A₄ and S₄ as a truncated tetrahedron and a truncated cube. Select a permutation to see the matrix lifts. Both maps act on row vectors by right multiplication and fix the fifth letter.
+- [Three groups of order 64](index.html#compare/order64) compares C₁₆ × C₄ with the two semidirect products specified by bab⁻¹ = aᵏ for k = 5 and 9. Toggle **Centers** to see G, ⟨a⁴⟩ and ⟨a²,b²⟩, of orders 64, 4 and 16 respectively. Select a subgroup to highlight corresponding covers in all three lattices.
 
 ## Saving an animation
 
@@ -20,7 +27,7 @@ Every homomorphic image is a quotient. The Homomorphism theorem identifies G/ker
 
 **Overlay graphs** places the quotient vertices on their cosets and then maps them into the codomain. **Overlay tables** places a quotient label on each block and merges its entries. Select any stage below the animation to pause there.
 
-Start with Q₈ → V₄. Select v to find its preimage {i, −i}. Switch to the Cayley tables to see the same coset in every block whose product maps to v. The row element multiplies the column element. **Animate map** merges each fiber, carries the quotient to the bottom of the triangle and embeds it in the codomain. Pause or drag the slider to study each step.
+Start with Q₈ ↠ V₄. Select v to find its preimage {i, −i}. Switch to the Cayley tables to see the same coset in every block whose product maps to v. The row element multiplies the column element. **Animate map** merges each fiber, carries the quotient to the bottom of the triangle and embeds it in the codomain. Pause or drag the slider to study each step.
 
 Select Q₈ → A₄ from **Examples**. Select the Klein four-subgroup in the target lattice to see its full preimage. In the graph, select a faded vertex to see an empty preimage.
 
