@@ -7772,6 +7772,10 @@ const Comparisons=(()=>{
   examples[59]=correspondenceExample('A4xC2',21,2,'A4','The Klein four-group lifts to '+m('C₂³')+'. Find a complement to the central factor.');
   examples[60]=correspondenceExample('SL23',13,1,'A4','Lift the normal Klein four-group to '+m('Q₈')+'. Can the central involution have a complement?');
   for(const [i,key] of ['C8xC4','C8rt5C4','C16xC4','C16rt5C4','C16rt9C4','C9xC9','C9rt4C9'].entries()){
+    if(key==='C8xC4'){
+      examples[61+i]=fractionExample(key,18,17,'C4xC4','C4xC2','First collapse '+m('⟨a⁴⟩')+', then the image of '+m('⟨b²⟩')+' to obtain '+m('C₄ × C₂')+'.');
+      continue;
+    }
     if(key==='C8rt5C4'){
       examples[61+i]=fractionExample(key,18,8,'C4xC4','V4','First collapse '+m('⟨a⁴⟩')+', then the images of '+m('a²')+' and '+m('b²')+' to obtain '+m('V₄ ≅ C₂²')+'.');
       continue;
