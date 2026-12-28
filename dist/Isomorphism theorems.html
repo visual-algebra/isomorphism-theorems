@@ -7460,7 +7460,7 @@ const Movies=(()=>{
     const intervals=colored('A ∩ B ≤ H ≤ A',a)+' &nbsp;'+math('⟷')+'&nbsp; '+colored('B ≤ HB ≤ AB',b);
     function frame(t){
       const pick=ramp(t,.06,.17),fade=ramp(t,.22,.34),paint=ramp(t,.23,.34);
-      const move=same?0:ramp(t,.58,.84),overlap=ramp(move,.72,.99);
+      const move=same?0:ramp(t,.61,.81),overlap=ramp(t,.81,.84);
       const tagOpacity=1-ramp(t,.54,.6);
       const source=new Map(),target=new Map();
       let blueNodes='',greenNodes='',tags='',blueEdges='',greenEdges='',originEdges='',origin='';
@@ -7677,8 +7677,9 @@ const Movies=(()=>{
       }
     });
     function frame(t){
-      const gather=ramp(t,.08,.31),merge=ramp(t,.36,.53),out=ramp(t,.65,.91);
-      const reveal=ramp(t,.46,.54),finish=ramp(t,.85,.94);
+      const gather=ramp(t,.08,.31),merge=ramp(t,.36,.49),out=ramp(t,.63,.86);
+      // Each fixed drawing appears only after the traveling copy arrives.
+      const reveal=ramp(t,.49,.56),finish=ramp(t,.86,.94);
       let edges='',nodes='';
       if(reveal<1){
         const points=G.el.map(x=>between(between(source.points[x],clusters[x],gather),via.points[Q.of[x]],merge));
