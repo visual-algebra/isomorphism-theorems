@@ -7,8 +7,12 @@ const Comparisons=(()=>{
       'In the Chapter 4 example, select a red box. The same four elements fill a blue box in the second example.'],
     ['prisms','Two triangular prisms','boxes',[50,51],
       'Both chains use '+m('⟨r⁶⟩ ≤ ⟨r³⟩')+'. Compare the directions of the two triangular cycles in each prism. Why does a reflection reverse the direction while a commuting involution preserves it?'],
-    ['klein-quotients','Two roads to the Klein four-group','fibers',[80,0],
-      'Select a vertex to match the two pairs of lifts. Which involutions lift to reflections in '+m('D₄')+'? What are their lifts in '+m('Q₈')+'?'],
+    ['klein-quotients','Three '+m('V₄')+' quotients of groups of order 8','fibers',[80,0,97],
+      'Try each of the three involutions in '+m('V₄')+'. In which groups do its lifts have order four? Count how often this happens in each column.'],
+    ['square-quotients','Three '+m('D₄')+' quotients of groups of order 16','fibers',[98,99,84],
+      'Select a reflection, then move one step along a rotation cycle. Which group alternates between lifts of order two and lifts of order four?'],
+    ['abelian-quotients','Three '+m('C₄ × C₂')+' quotients of groups of order 16','fibers',[100,101,102],
+      'Select a lift of '+m('r')+', then a lift of '+m('s')+'. Which generator doubles in order in each column? Why do the first two groups have the same quotient even though only one is abelian?'],
     ['triangle','Two roads to the triangle','fibers',[81,95],
       'Select a reflection of the hexagon. How do the orders in its fiber compare with those in the matching fiber of '+m('Dic₆')+'.'],
     ['order27','Two nonabelian groups of order 27','fibers',[89,96],
@@ -121,7 +125,7 @@ const Comparisons=(()=>{
     const lattice=['same','lattice','lift','paths'].includes(kind);
     const flags={centers:false,normal:false,types:kind==='lift',labels:true,dividers:true};
     const picks=panels.map(()=>null);
-    let representative=0,permutation='(243)',fiber=key==='cube-covers'?13:key==='triangle'?3:1;
+    let representative=0,permutation='(243)',fiber=key==='cube-covers'?13:key==='triangle'?3:key==='square-quotients'?4:key==='klein-quotients'?2:1;
     // Match fibers by the source permutation, independently of the target labels.
     let source=13,outside=-1;
     const orderColors=['white','#a9d4fc','#acdfd4','#cfbced','#e4c0f4'];
@@ -188,7 +192,19 @@ const Comparisons=(()=>{
       return '<article data-panel="'+j+'"><h3>'+m(heading)+'</h3><div class="pair-caption">'+caption+'</div>'+drawing+
         '<div class="pair-detail" aria-live="polite">'+detail+'</div><a href="#example/'+i+'">Explore '+m(G.name)+' →</a></article>';
     }
+    const picker=host.querySelector('.pair-options');
+    if(kind==='fibers'&&panels.length===3){
+      const T=panels[0].target;
+      picker.classList.add('legend');
+      picker.innerHTML='<strong>Lift an element of '+m(T.name)+'</strong>'+T.el.map(x=>
+        '<button class="outline" data-fiber="'+x+'">'+m(T.label(x))+'</button>').join('');
+      picker.onclick=e=>{
+        const button=e.target.closest('[data-fiber]');
+        if(button){fiber=Number(button.dataset.fiber);update()}
+      };
+    }
     function update(){
+      picker.querySelectorAll('[data-fiber]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.fiber)===fiber));
       grid.classList.toggle('hide-labels',!flags.labels);
       if(kind==='codomains'){
         const {G,F}=panels[0];

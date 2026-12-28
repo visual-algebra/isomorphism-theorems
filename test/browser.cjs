@@ -18,7 +18,7 @@ const {resolve}=require('node:path');
       await action('examples');
       assert.equal(await count('details.gallery[open]'),1);
       assert.ok((await page.locator('details.gallery[open] summary').innerText()).startsWith(active));
-      assert.equal(await count('.gallery .example .preview'),96);
+      assert.equal(await count('.gallery .example .preview'),102);
       const section=page.locator('details.gallery:has([data-do="example:'+i+'"])');
       if(!await section.evaluate(d=>d.open))await section.locator('summary').click();
       await action('example:'+i);
@@ -97,7 +97,9 @@ const {resolve}=require('node:path');
       }
       assert.equal(await count('.starter[href="#example/48"] circle[fill="#60c7aa"]'),9);
       assert.equal(await count('.starter[href="#example/47"] circle'),15);
-      assert.equal(await count('.starters section:first-child .starter .onto-sign'),17);
+      assert.equal(await count('.starters section:first-child .starter .onto-sign'),23);
+      assert.equal(await count('.starters .table-preview'),3);
+      assert.equal(await count('.starters [href="#example/78"]'),0);
       assert.match(await page.innerText('.starter[href="#example/45"]'),/GL2\(ℤ3\)/);
       assert.equal(await count('.starter[href="#example/6"] .preview rect'),9);
       assert.equal(await count('.starter[href="#example/6"] .preview circle'),24);
@@ -575,7 +577,7 @@ const {resolve}=require('node:path');
       await page.locator('dialog .pair-link').click();
       await page.waitForSelector('.pair-index');
       const pairRoutes=await page.locator('.pair-index a').evaluateAll(as=>as.map(a=>a.hash));
-      assert.equal(pairRoutes.length,22);
+      assert.equal(pairRoutes.length,24);
       for(const id of ['semiabelian','nine','order32','order64','order81']){
         assert.equal(await count('.pair-index a[href="#compare/'+id+'"] .preview'),1);
       }
@@ -584,7 +586,12 @@ const {resolve}=require('node:path');
         await page.locator('a[href="'+hash+'"]').first().click();
         await page.waitForSelector('.pair-panels');
         await width(hash);
-        if(hash==='#compare/coordinates'){
+        if(hash.endsWith('-quotients')){
+          await page.locator('[data-fiber="0"]').click();
+          assert.equal(await count('.pair-panels .hot[data-hit]'),6);
+          await page.locator('[data-panel="2"] [data-hit$=":1"]').first().click();
+          assert.equal(await count('[data-fiber="1"][aria-pressed=true]'),1);
+        }else if(hash==='#compare/coordinates'){
           await page.locator('[data-panel="0"] [data-rep="6"]').click();
           assert.equal(await count('[data-panel="1"] .hot[data-hit="last:3"]'),1);
         }else if(hash==='#compare/prisms'){

@@ -6739,6 +6739,20 @@ const Draw=(()=>{
     }
     if(s.tab==='maps'&&!nodeFill){
       const H=Algebra.group(s.to),F=Algebra.hom(G,H,s.images);
+      if(s.view==='tables'){
+        // Group rows and columns by kernel coset, as in the full table.
+        const order=F.Q.sets.flat(),block=F.N.size,n=G.size;
+        let cells='';
+        for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+          const [a,b]=[order[i],order[j]];
+          const z=Algebra.side==='left'?G.mul(b,a):G.mul(a,b);
+          cells+=rect(j*10+.45,i*10+.45,9.1,9.1,1,palette[F.Q.of[z]]);
+        }
+        const len=n*10;
+        for(let d=block*10;d<len;d+=block*10)
+          cells+=line(d,0,d,len,ink,1.3)+line(0,d,len,d,ink,1.3);
+        return `<svg aria-hidden="true" class="preview table-preview" viewBox="-1 -1 ${len+2} ${len+2}">${cells}${rect(0,0,len,len,1,'none',ink,1.3)}</svg>`;
+      }
       if(s.quotientPreview)return preview(F.Q,s,side,i=>cosetColor(i));
       if(s.imagePreview==='lattice')return preview(H,{tab:'image',image:F.I});
       if(s.imagePreview==='graph')return preview(H,s,side,i=>F.I.members.includes(i)?'#60c7aa':nodeGray,reference(H));
@@ -7544,8 +7558,12 @@ const Comparisons=(()=>{
       'In the Chapter 4 example, select a red box. The same four elements fill a blue box in the second example.'],
     ['prisms','Two triangular prisms','boxes',[50,51],
       'Both chains use '+m('⟨r⁶⟩ ≤ ⟨r³⟩')+'. Compare the directions of the two triangular cycles in each prism. Why does a reflection reverse the direction while a commuting involution preserves it?'],
-    ['klein-quotients','Two roads to the Klein four-group','fibers',[80,0],
-      'Select a vertex to match the two pairs of lifts. Which involutions lift to reflections in '+m('D₄')+'? What are their lifts in '+m('Q₈')+'?'],
+    ['klein-quotients','Three '+m('V₄')+' quotients of groups of order 8','fibers',[80,0,97],
+      'Try each of the three involutions in '+m('V₄')+'. In which groups do its lifts have order four? Count how often this happens in each column.'],
+    ['square-quotients','Three '+m('D₄')+' quotients of groups of order 16','fibers',[98,99,84],
+      'Select a reflection, then move one step along a rotation cycle. Which group alternates between lifts of order two and lifts of order four?'],
+    ['abelian-quotients','Three '+m('C₄ × C₂')+' quotients of groups of order 16','fibers',[100,101,102],
+      'Select a lift of '+m('r')+', then a lift of '+m('s')+'. Which generator doubles in order in each column? Why do the first two groups have the same quotient even though only one is abelian?'],
     ['triangle','Two roads to the triangle','fibers',[81,95],
       'Select a reflection of the hexagon. How do the orders in its fiber compare with those in the matching fiber of '+m('Dic₆')+'.'],
     ['order27','Two nonabelian groups of order 27','fibers',[89,96],
@@ -7658,7 +7676,7 @@ const Comparisons=(()=>{
     const lattice=['same','lattice','lift','paths'].includes(kind);
     const flags={centers:false,normal:false,types:kind==='lift',labels:true,dividers:true};
     const picks=panels.map(()=>null);
-    let representative=0,permutation='(243)',fiber=key==='cube-covers'?13:key==='triangle'?3:1;
+    let representative=0,permutation='(243)',fiber=key==='cube-covers'?13:key==='triangle'?3:key==='square-quotients'?4:key==='klein-quotients'?2:1;
     // Match fibers by the source permutation, independently of the target labels.
     let source=13,outside=-1;
     const orderColors=['white','#a9d4fc','#acdfd4','#cfbced','#e4c0f4'];
@@ -7725,7 +7743,19 @@ const Comparisons=(()=>{
       return '<article data-panel="'+j+'"><h3>'+m(heading)+'</h3><div class="pair-caption">'+caption+'</div>'+drawing+
         '<div class="pair-detail" aria-live="polite">'+detail+'</div><a href="#example/'+i+'">Explore '+m(G.name)+' →</a></article>';
     }
+    const picker=host.querySelector('.pair-options');
+    if(kind==='fibers'&&panels.length===3){
+      const T=panels[0].target;
+      picker.classList.add('legend');
+      picker.innerHTML='<strong>Lift an element of '+m(T.name)+'</strong>'+T.el.map(x=>
+        '<button class="outline" data-fiber="'+x+'">'+m(T.label(x))+'</button>').join('');
+      picker.onclick=e=>{
+        const button=e.target.closest('[data-fiber]');
+        if(button){fiber=Number(button.dataset.fiber);update()}
+      };
+    }
     function update(){
+      picker.querySelectorAll('[data-fiber]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.fiber)===fiber));
       grid.classList.toggle('hide-labels',!flags.labels);
       if(kind==='codomains'){
         const {G,F}=panels[0];
@@ -7925,11 +7955,11 @@ const Comparisons=(()=>{
   examples[75]=diamondExample('Q8rtC27',7,21,'Inside the subgroup of order 72, a cyclic group of order 36 meets one of order four in '+m('⟨−1⟩')+'. Where is the matching interval for '+m('C₁₈')+'?');
   // Homomorphism examples. Images follow the domain's displayed generator order.
   examples[76]=mapExample('C6','C6',[2],'C3','Square every element. Which two inputs land on each vertex of the triangle?');
-  examples[77]=mapExample('C8','C4',[1],'C4','Fold the octagon onto a square by identifying opposite vertices.');
-  examples[78]=mapExample('D3','C2',[0,1],'C2','The sign homomorphism. The three rotations of the triangle are exactly the even permutations.');
-  examples[79]=mapExample('D4','C2',[0,1],'C2','Sign of a square symmetry. Rotations go to '+m('+1')+' and reflections to '+m('−1')+'.');
-  for(const i of [78,79])Object.assign(examples[i][6],{sign:true,y:1,colorCosets:true});
+  examples[77]=mapExample('C8','C4',[1],'C4','Opposite vertices of the octagon share a color. Each two-by-two block gives one entry of the quotient table.');
+  examples[79]=mapExample('D4','C2',[0,1],'C2','The sign homomorphism. Rotations go to '+m('+1')+' and reflections to '+m('−1')+'.');
+  Object.assign(examples[79][6],{sign:true,y:1,colorCosets:true});
   examples[80]=mapExample('D4','V4',[1,2],'V4','Collapse the half-turn. Which involution in the quotient lifts to a pair of quarter-turns?');
+  for(const i of [77,79,80])examples[i][2]='tables';
   examples[81]=mapExample('D6','D3',[1,3],'D3','A hexagon has three pairs of opposite vertices. Watch its symmetries permute the pairs.');
   examples[82]=mapExample('A4','C3',[1,0],'C3','Collapse the Klein four-group. The eight 3-cycles split into the other two cosets.');
   examples[83]=mapExample('S4','D3',[1,3],'D3','Permute the three ways to partition four points into pairs. Which permutations fix all three partitions?');
@@ -7948,6 +7978,13 @@ const Comparisons=(()=>{
   examples[96]=mapExample('C9rtC3','C3xC3',[1,3],'C3xC3','Kill the central subgroup '+m('⟨r³⟩')+'. Which elements of order three lift to elements of order nine?');
   for(const i of [91,92,93,94])examples[i][6].imagePreview='graph';
   const starters={maps:[0,1],correspondence:[3,4],fraction:[5,28],diamonds:[8,9]};
+  examples[97]=mapExample('C4xC2','V4',[1,2],'V4','Identify '+m('r²')+' with the identity. Which two involutions in the quotient lift to elements of order four?');
+  examples[98]=mapExample('D8','D4',[1,4],'D4','Pair opposite vertices of the octagon. Each reflection of the square lifts to two reflections.');
+  examples[99]=mapExample('SD8','D4',[1,4],'D4','Lift two adjacent reflections of the square. Why does one pair of lifts have order two and the other order four?');
+  examples[100]=mapExample('C8xC2','C4xC2',[1,4],'C4xC2','Fold each octagon into a square. The two layers stay distinct.');
+  examples[101]=mapExample('SA8','C4xC2',[1,4],'C4xC2','Once '+m('r⁴')+' disappears, '+m('r⁵')+' becomes '+m('r')+' and the generators commute.');
+  examples[102]=mapExample('C4xC4','C4xC2',[1,4],'C4xC2','Halve the order of '+m('b')+' and keep all four powers of '+m('a')+'. Which involution of the quotient lifts to involutions?');
+  examples[103]=mapExample('DQ8','C2x3',[1,2,4],'C2x3','Identify each Pauli matrix with its negative. The images of '+m('X, Y, Z')+' commute and generate the eight vertices of a cube.');
   const defaults={maps:0,correspondence:3,fraction:5,diamonds:8};
   const states={};
   let s,ctx,notice='',animation=null;
@@ -8248,7 +8285,7 @@ const Comparisons=(()=>{
     // Within each size, keep related examples together and introduce
     // smaller targets and simpler lattices first.
     const sequence={
-      maps:[76,78,77,79,80,49,91,81,95,82,94,92,84,38,36,83,46,93,37,85,44,89,96,48,39,47,86,87,45,90,88],
+      maps:[76,77,91,79,49,80,97,81,95,82,94,92,98,99,84,100,101,102,103,38,36,83,46,93,37,85,44,89,96,48,39,47,86,87,45,90,88],
       correspondence:[58,19,21,20,54,55,53,22,23,24,25,26,60,59,56,40,57,42,63,64,35,66,27],
       fraction:[6,52,50,51,43,29,30,41,61,62,31,32,33,65,34,67],
       diamonds:[7,10,18,12,11,17,68,14,13,15,69,70,16,71,72,73,74,75]

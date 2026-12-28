@@ -610,6 +610,20 @@ const Draw=(()=>{
     }
     if(s.tab==='maps'&&!nodeFill){
       const H=Algebra.group(s.to),F=Algebra.hom(G,H,s.images);
+      if(s.view==='tables'){
+        // Group rows and columns by kernel coset, as in the full table.
+        const order=F.Q.sets.flat(),block=F.N.size,n=G.size;
+        let cells='';
+        for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+          const [a,b]=[order[i],order[j]];
+          const z=Algebra.side==='left'?G.mul(b,a):G.mul(a,b);
+          cells+=rect(j*10+.45,i*10+.45,9.1,9.1,1,palette[F.Q.of[z]]);
+        }
+        const len=n*10;
+        for(let d=block*10;d<len;d+=block*10)
+          cells+=line(d,0,d,len,ink,1.3)+line(0,d,len,d,ink,1.3);
+        return `<svg aria-hidden="true" class="preview table-preview" viewBox="-1 -1 ${len+2} ${len+2}">${cells}${rect(0,0,len,len,1,'none',ink,1.3)}</svg>`;
+      }
       if(s.quotientPreview)return preview(F.Q,s,side,i=>cosetColor(i));
       if(s.imagePreview==='lattice')return preview(H,{tab:'image',image:F.I});
       if(s.imagePreview==='graph')return preview(H,s,side,i=>F.I.members.includes(i)?'#60c7aa':nodeGray,reference(H));

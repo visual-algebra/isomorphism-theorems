@@ -154,11 +154,11 @@
   examples[75]=diamondExample('Q8rtC27',7,21,'Inside the subgroup of order 72, a cyclic group of order 36 meets one of order four in '+m('⟨−1⟩')+'. Where is the matching interval for '+m('C₁₈')+'?');
   // Homomorphism examples. Images follow the domain's displayed generator order.
   examples[76]=mapExample('C6','C6',[2],'C3','Square every element. Which two inputs land on each vertex of the triangle?');
-  examples[77]=mapExample('C8','C4',[1],'C4','Fold the octagon onto a square by identifying opposite vertices.');
-  examples[78]=mapExample('D3','C2',[0,1],'C2','The sign homomorphism. The three rotations of the triangle are exactly the even permutations.');
-  examples[79]=mapExample('D4','C2',[0,1],'C2','Sign of a square symmetry. Rotations go to '+m('+1')+' and reflections to '+m('−1')+'.');
-  for(const i of [78,79])Object.assign(examples[i][6],{sign:true,y:1,colorCosets:true});
+  examples[77]=mapExample('C8','C4',[1],'C4','Opposite vertices of the octagon share a color. Each two-by-two block gives one entry of the quotient table.');
+  examples[79]=mapExample('D4','C2',[0,1],'C2','The sign homomorphism. Rotations go to '+m('+1')+' and reflections to '+m('−1')+'.');
+  Object.assign(examples[79][6],{sign:true,y:1,colorCosets:true});
   examples[80]=mapExample('D4','V4',[1,2],'V4','Collapse the half-turn. Which involution in the quotient lifts to a pair of quarter-turns?');
+  for(const i of [77,79,80])examples[i][2]='tables';
   examples[81]=mapExample('D6','D3',[1,3],'D3','A hexagon has three pairs of opposite vertices. Watch its symmetries permute the pairs.');
   examples[82]=mapExample('A4','C3',[1,0],'C3','Collapse the Klein four-group. The eight 3-cycles split into the other two cosets.');
   examples[83]=mapExample('S4','D3',[1,3],'D3','Permute the three ways to partition four points into pairs. Which permutations fix all three partitions?');
@@ -177,6 +177,13 @@
   examples[96]=mapExample('C9rtC3','C3xC3',[1,3],'C3xC3','Kill the central subgroup '+m('⟨r³⟩')+'. Which elements of order three lift to elements of order nine?');
   for(const i of [91,92,93,94])examples[i][6].imagePreview='graph';
   const starters={maps:[0,1],correspondence:[3,4],fraction:[5,28],diamonds:[8,9]};
+  examples[97]=mapExample('C4xC2','V4',[1,2],'V4','Identify '+m('r²')+' with the identity. Which two involutions in the quotient lift to elements of order four?');
+  examples[98]=mapExample('D8','D4',[1,4],'D4','Pair opposite vertices of the octagon. Each reflection of the square lifts to two reflections.');
+  examples[99]=mapExample('SD8','D4',[1,4],'D4','Lift two adjacent reflections of the square. Why does one pair of lifts have order two and the other order four?');
+  examples[100]=mapExample('C8xC2','C4xC2',[1,4],'C4xC2','Fold each octagon into a square. The two layers stay distinct.');
+  examples[101]=mapExample('SA8','C4xC2',[1,4],'C4xC2','Once '+m('r⁴')+' disappears, '+m('r⁵')+' becomes '+m('r')+' and the generators commute.');
+  examples[102]=mapExample('C4xC4','C4xC2',[1,4],'C4xC2','Halve the order of '+m('b')+' and keep all four powers of '+m('a')+'. Which involution of the quotient lifts to involutions?');
+  examples[103]=mapExample('DQ8','C2x3',[1,2,4],'C2x3','Identify each Pauli matrix with its negative. The images of '+m('X, Y, Z')+' commute and generate the eight vertices of a cube.');
   const defaults={maps:0,correspondence:3,fraction:5,diamonds:8};
   const states={};
   let s,ctx,notice='',animation=null;
@@ -477,7 +484,7 @@
     // Within each size, keep related examples together and introduce
     // smaller targets and simpler lattices first.
     const sequence={
-      maps:[76,78,77,79,80,49,91,81,95,82,94,92,84,38,36,83,46,93,37,85,44,89,96,48,39,47,86,87,45,90,88],
+      maps:[76,77,91,79,49,80,97,81,95,82,94,92,98,99,84,100,101,102,103,38,36,83,46,93,37,85,44,89,96,48,39,47,86,87,45,90,88],
       correspondence:[58,19,21,20,54,55,53,22,23,24,25,26,60,59,56,40,57,42,63,64,35,66,27],
       fraction:[6,52,50,51,43,29,30,41,61,62,31,32,33,65,34,67],
       diamonds:[7,10,18,12,11,17,68,14,13,15,69,70,16,71,72,73,74,75]
