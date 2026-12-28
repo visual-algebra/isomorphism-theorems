@@ -45,7 +45,7 @@ const Movies=(()=>{
 
   function diamondScene(stage,{G,A,B,D,s}){
     const {meet,join,pairs,left}=D, {a,b}=Draw.diamondColors;
-    const {width:w,height:h}=stage.querySelector('.main-graph').viewBox.baseVal;
+    const {x:leftEdge,width:w,height:h}=stage.querySelector('.main-graph').viewBox.baseVal;
     // Keep the full lattice in a stationary layer. Reuse its exact labels,
     // including stacked generators and the optional group types.
     const sites=new Map();
@@ -74,7 +74,7 @@ const Movies=(()=>{
       const top=Math.min(...points.map(r=>r.y-r.ry)),bottom=Math.max(...points.map(r=>r.y+r.ry));
       return {x:(lo+hi)/2,y:(top+bottom)/2,k:Math.min(2.8,.9*w/(hi-lo),.9*h/(bottom-top))};
     }
-    const full={x:w/2,y:h/2,k:1},intervals=camera(rows.flatMap(({p,q})=>[p,q]));
+    const full={x:leftEdge+w/2,y:h/2,k:1},intervals=camera(rows.flatMap(({p,q})=>[p,q]));
     const middle=intervals.k>1.15?intervals:full;
     const end=camera(stack?bounds:rows.map(({q})=>q));
     const colored=(str,color)=>'<span style="color:'+color.ink+'">'+math(str)+'</span>';

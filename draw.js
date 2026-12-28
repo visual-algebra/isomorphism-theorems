@@ -222,13 +222,22 @@ const Draw=(()=>{
       t=Math.min(t,y-ry-10);b=Math.max(b,y+ry+10);
     }
     // A single subgroup should not expand to fill the whole diagram.
-    const view=axes?box:[l,t,r-l,b-t];
+    const view=axes?box.slice():[l,t,r-l,b-t];
+    // Leave room for both scales beside the long row of involutions.
+    if(axes&&G.key==='DQ16'&&(kind==='pick'||opt.renderNode)){
+      view[0]-=100;view[2]+=200;
+    }
     if(!axes&&visible.size===1){
       const pad=Math.max(0,(box[2]-view[2])/2);
       view[0]-=pad;view[2]+=2*pad;
     }
     const detail=ref.settings.zoom&&visible.size>4;
-    return svg(view[2],view[3],body+(axes?axis:''),'Subgroup lattice of '+(Q||G).name,'lattice')
+    let scales=axes?axis:'';
+    if(axes&&view[0]!==box[0]){
+      let shift=view[0]-box[0];
+      scales=axis.replace(/<g class="axis/g,()=>{const dx=shift;shift=-shift;return '<g transform="translate('+dx+' 0)" class="axis'});
+    }
+    return svg(view[2],view[3],body+scales,'Subgroup lattice of '+(Q||G).name,'lattice')
       .replace('<svg ',detail?'<svg data-detail="true" ':'<svg ')
       .replace('viewBox="0 0 ',`viewBox="${view[0]} ${view[1]} `);
   }

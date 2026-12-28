@@ -18,7 +18,7 @@ const {resolve}=require('node:path');
       await action('examples');
       assert.equal(await count('details.gallery[open]'),1);
       assert.ok((await page.locator('details.gallery[open] summary').innerText()).startsWith(active));
-      assert.equal(await count('.gallery .example .preview'),67);
+      assert.equal(await count('.gallery .example .preview'),75);
       const section=page.locator('details.gallery:has([data-do="example:'+i+'"])');
       if(!await section.evaluate(d=>d.open))await section.locator('summary').click();
       await action('example:'+i);
@@ -57,7 +57,7 @@ const {resolve}=require('node:path');
         nodes.map(c=>[c.cx.baseVal.value,c.cy.baseVal.value,c.getAttribute('fill')]));
       assert.equal(a4.length,12);
       assert.equal(await count('.starter[href="#example/1"] circle[r="23"]'),12);
-      assert.deepEqual(await page.locator('.starters section > .starter').evaluateAll(rows=>rows.map(row=>row.hash)),[0,1,3,4,5,28,9,8].map(i=>'#example/'+i));
+      assert.deepEqual(await page.locator('.starters section > .starter').evaluateAll(rows=>rows.map(row=>row.hash)),[0,1,3,4,5,28,8,9].map(i=>'#example/'+i));
       for(const i of [0,3,4])assert.equal(await count('.starter[href="#example/'+i+'"] .onto-sign'),1);
       assert.equal(await count('.starter[href="#example/5"] .onto-sign'),2);
       const split=(Math.min(...a4.map(p=>p[0]))+Math.max(...a4.map(p=>p[0])))/2;
@@ -81,6 +81,10 @@ const {resolve}=require('node:path');
       assert.equal(await count('.overview [stroke-dasharray]'),2);
       assert.deepEqual(await page.locator('.overview').evaluateAll(pics=>pics.map(svg=>svg.querySelectorAll('text').length)),[6,0,0,1]);
       await action('examples');
+      const results=await page.locator('details.gallery:last-child .image-type').allTextContents();
+      assert.equal(results.length,20);
+      assert.ok(results.every(text=>text.startsWith('Subquotient ≅ ')));
+      assert.deepEqual(results.slice(0,2),['Subquotient ≅ V4','Subquotient ≅ Q8']);
       const menus=await page.locator('details.gallery').evaluateAll(rows=>rows.map(row=>
         [...row.querySelectorAll('.example')].map(btn=>'#example/'+btn.dataset.do.split(':')[1])));
       await action('close');
@@ -89,7 +93,7 @@ const {resolve}=require('node:path');
         const card=page.locator('.starters section').nth(i);
         await card.locator('details .starter').first().waitFor();
         const links=await card.locator('.starter').evaluateAll(rows=>rows.map(row=>row.hash));
-        assert.deepEqual(links.slice(2),menus[i].filter(hash=>!links.slice(0,2).includes(hash)));
+        assert.deepEqual(links,menus[i]);
       }
       assert.equal(await count('.starter[href="#example/48"] circle[fill="#60c7aa"]'),9);
       assert.equal(await count('.starter[href="#example/47"] circle'),15);
@@ -435,7 +439,11 @@ const {resolve}=require('node:path');
         [9,'Dic12',4,15,18,6,'Q8'],[10,'C6xC3',1,10,12,6,'C32'],[11,'Q8xC3',4,9,12,6,'Q8'],
         [12,'C12xC2',4,11,16,8,'C4 × C2'],[13,'D14',2,12,28,10,'D7'],
         [14,'C14xC2',5,4,10,5,'V4'],[15,'D5xC3',5,8,16,4,'C6'],[16,'C7rtC6',4,3,26,4,'C6'],
-        [17,'Dic6xC2',4,17,22,8,'C4 × C2'],[18,'D10',2,10,22,8,'D5']
+        [17,'Dic6xC2',4,17,22,8,'C4 × C2'],[18,'D10',2,10,22,8,'D5'],
+        [68,'S4',5,12,30,6,'D3'],[69,'C8dotC4',5,4,18,3,'C4'],
+        [70,'DQ16',1,28,46,10,'D4'],[71,'2O',5,13,35,6,'D3'],
+        [72,'GL23',5,13,55,6,'D3'],[73,'AGL18',13,17,25,5,'V4'],
+        [74,'C9rt4C9',2,5,23,3,'C9'],[75,'Q8rtC27',7,21,27,6,'C18']
       ]){
         await example(id);
         assert.equal(await page.inputValue('#group'),key);

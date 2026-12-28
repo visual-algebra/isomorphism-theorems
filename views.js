@@ -289,7 +289,7 @@ const Views=(()=>{
         '<div class="partition">'+list+'</div><p>Select a pair to trace '+m('K ↦ KB')+'.</p>';
       result=read(m('A ∩ B = '+name(meet))+'<span>·</span>'+m('AB = '+name(join))+'<span>·</span>'+m('[A : A∩B] = [AB : B] = '+right.size));
     }
-    return {body:'<div class="diamond '+(G.size===72?'big':'')+'"><section class="pane"><h3 hidden>'+G.name+'</h3>'+mag+diagram+'</section><aside class="details">'+details+'</aside></div>',result,
+    return {body:'<div class="diamond '+(G.size>=72||G.subs.length>=40?'big':'')+'"><section class="pane"><h3 hidden>'+G.name+'</h3>'+mag+diagram+'</section><aside class="details">'+details+'</aside></div>',result,
       hint:'Select A and B in the lattice. Each click switches to the next choice. Green and blue mark the two intervals.'};
   }
   return {maps,correspondence,fraction,diamonds,imageChoices};

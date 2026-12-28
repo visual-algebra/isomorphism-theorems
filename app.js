@@ -140,7 +140,18 @@
   examples[47][6].imagePreview='lattice';
   examples[49][6].imagePreview='lattice';
   examples[48][6].imagePreview='graph';
-  const starters={maps:[0,1],correspondence:[3,4],fraction:[5,28],diamonds:[9,8]};
+  // Keep example numbers stable for bookmarks and comparison links.
+  const diamondExample=(key,a,b,description,types=true)=>
+    ['diamonds',key,'diamond',names[key],'',description,{a,b,types,fit:true}];
+  examples[68]=diamondExample('S4',5,12,'Take a point stabilizer and the normal Klein four-group. Where do the three transpositions go in the quotient?');
+  examples[69]=diamondExample('C8dotC4',5,4,'Both generators have order eight. Why does the image of '+m('a')+' have order four modulo '+m('⟨b⟩')+'? Try swapping the subgroups.',false);
+  examples[70]=diamondExample('DQ16',1,28,'Find two copies of the subgroup lattice of '+m('D₄')+'. Which involution in '+m('Q₁₆')+' disappears?');
+  examples[71]=diamondExample('2O',5,13,'Intersect '+m('Dic₆')+' with the normal '+m('Q₈')+'. How does collapsing their shared involution recover the diamond in '+m('S₄')+'?');
+  examples[72]=diamondExample('GL23',5,13,'Replace '+m('Dic₆')+' in the binary octahedral example by '+m('D₆')+'. Why do both quotients still give '+m('D₃')+'?');
+  examples[73]=diamondExample('AGL18',13,17,'A plane and a line span the translations. Why does '+m('A')+' normalize '+m('B')+' even though '+m('B')+' is not normal in '+m('G')+'?',false);
+  examples[74]=diamondExample('C9rt4C9',2,5,'Both subgroups have elements of order nine. Find their common subgroup of order three, then swap the two sides.',false);
+  examples[75]=diamondExample('Q8rtC27',7,21,'Inside the subgroup of order 72, a cyclic group of order 36 meets one of order four in '+m('⟨−1⟩')+'. Where is the matching interval for '+m('C₁₈')+'?');
+  const starters={maps:[0,1],correspondence:[3,4],fraction:[5,28],diamonds:[8,9]};
   const defaults={maps:0,correspondence:3,fraction:5,diamonds:8};
   const states={};
   let s,ctx,notice='',animation=null;
@@ -434,26 +445,24 @@
   }
   function exampleIds(tab){
     const ids=examples.flatMap(([key],i)=>key===tab?[i]:[]);
-    // Keep related quotients together as the lattices get more involved.
-    if(tab==='correspondence'){
-      const order=[...starters[tab],
-        58,19,54,55,53,           // Klein four and C4 × C2
-        21,20,25,26,22,42,        // rotations, reflections and cyclic quotients
-        56,40,57,23,24,           // elementary abelian quotients
-        60,59,66,63,64,35,27];    // larger lattices and central extensions
-      return order.concat(ids.filter(i=>!order.includes(i)));
-    }
-    // Interleave shoebox and lattice icons.
-    if(tab==='fraction'){
-      const order=[5,6,28,29,50,30,31,51,33,34,32,41,43,52];
-      return order.concat(ids.filter(i=>!order.includes(i)));
-    }
-    return ids;
+    // Within each size, keep related examples together and introduce
+    // smaller targets and simpler lattices first.
+    const sequence={
+      maps:[49,38,36,46,37,44,48,39,47,45],
+      correspondence:[58,19,21,20,54,55,53,22,23,24,25,26,60,59,56,40,57,42,63,64,35,66,27],
+      fraction:[6,52,50,51,43,29,30,41,61,62,31,32,33,65,34,67],
+      diamonds:[7,10,18,12,11,17,68,14,13,15,69,70,16,71,72,73,74,75]
+    };
+    const order=[...starters[tab],...sequence[tab]];
+    return order.concat(ids.filter(i=>!order.includes(i)));
   }
   function exampleContent(i){
-    const [,key,,name,badgeText,description]=examples[i];
-    return Draw.preview(Algebra.withNotation(key,i===6),preset(i))+'<span>'+
-      (badgeText?'<span class="map-heading">'+m(name)+'<strong class="image-type">Image ≅ '+m(badgeText)+'</strong></span>':m(name))+'<small>'+description+'</small></span>'+
+    const [tab,key,,name,badgeText,description]=examples[i];
+    const state=preset(i),G=Algebra.withNotation(key,state.additive);
+    const diamond=tab==='diamonds'&&Algebra.diamond(G,G.subs[state.a],G.subs[state.b]);
+    const result=diamond?'Subquotient ≅ '+m(diamond.left.name):badgeText?'Image ≅ '+m(badgeText):'';
+    const heading=result?'<span class="map-heading">'+m(name)+'<strong class="image-type">'+result+'</strong></span>':m(name);
+    return Draw.preview(G,state)+'<span>'+heading+'<small>'+description+'</small></span>'+
       icon('next',16);
   }
   function showExamples(){
