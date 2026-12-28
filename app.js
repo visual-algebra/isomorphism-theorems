@@ -138,6 +138,7 @@
     examples[61+i]=correspondenceExample(key,n,h,target,action+' Collapse '+m(i<2?'⟨a⁴⟩':i<5?'⟨a⁸⟩':'⟨a³⟩')+'. Which part of the action survives?');
   }
   examples[47][6].imagePreview='lattice';
+  examples[49][6].imagePreview='lattice';
   examples[48][6].imagePreview='graph';
   const starters={maps:[0,1],correspondence:[3,4],fraction:[5,28],diamonds:[9,8]};
   const defaults={maps:0,correspondence:3,fraction:5,diamonds:8};
@@ -446,8 +447,7 @@
   function exampleContent(i){
     const [,key,,name,badgeText,description]=examples[i];
     return Draw.preview(group(key),preset(i))+'<span>'+
-      (badgeText?'<strong class="image-type">Image ≅ '+m(badgeText)+'</strong>':'')+
-      m(name)+'<small>'+description+'</small></span>'+
+      (badgeText?'<span class="map-heading">'+m(name)+'<strong class="image-type">Image ≅ '+m(badgeText)+'</strong></span>':m(name))+'<small>'+description+'</small></span>'+
       icon('next',16);
   }
   function showExamples(){
