@@ -340,7 +340,8 @@ nav button b{font-weight:inherit}
 #phase .math{min-width:0}
 @media(max-width:740px){.steps button{padding:6px 9px}.movie>.drawing{height:360px}.actions{justify-content:end}}
 [hidden]{display:none!important}
-.back-home{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:550;padding:8px}
+.heading .dialog-home{margin-left:auto;color:var(--deep)}
+.back-home,.compare-home{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:550;padding:8px}
 #landing{max-width:1180px;margin:24px auto}
 .starters{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
 #landing section{background:white;border:1px solid var(--line);border-radius:14px;padding:18px 22px 10px;min-width:0}
@@ -355,7 +356,7 @@ nav button b{font-weight:inherit}
 .starter{border-top:1px solid var(--line);padding:9px 3px}
 .starter small{display:block;font-size:13px}
 .starter>small{margin-left:auto;font-size:12px;white-space:nowrap}
-.starter:hover,.group-list a:hover,.back-home:hover{background:var(--mint)}
+.starter:hover,.group-list a:hover,.back-home:hover,.compare-home:hover{background:var(--mint)}
 .group-list{border-top:1px solid var(--line);padding:14px 0 10px}
 .group-list>div{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:5px 0 5px 97px}
 .group-list>div+div{border-top:1px solid var(--line)}
@@ -364,7 +365,7 @@ nav button b{font-weight:inherit}
 .group-list small{padding-left:8px;font-size:12px}
 .group-list a small{padding:0}
 @media(max-width:1100px){.theorem-link,.directory-head{flex-wrap:wrap}.theorem-link{gap:4px}#landing h2{font-size:21px}}
-@media(max-width:860px){.starters{grid-template-columns:1fr}.top{flex-wrap:wrap}#landing section{padding:15px 14px 8px}.back-home{font-size:13px;padding:6px}.tools{flex-wrap:wrap}}
+@media(max-width:860px){.starters{grid-template-columns:1fr}.top{flex-wrap:wrap}#landing section{padding:15px 14px 8px}.back-home,.compare-home{font-size:13px;padding:6px}.tools{flex-wrap:wrap}}
 @media(max-width:540px){.top:has(.back-home) .tools{order:4;margin-left:0}.theorem-link{align-items:flex-start;flex-direction:column}.starter>small{white-space:normal}.starter>span{flex:1}.directory-head .switch{display:grid;grid-template-columns:1fr 1fr;width:100%}}
 
 .starters h3{font-size:14px;font-weight:620;margin:17px 0 8px;color:var(--ink)}

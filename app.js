@@ -423,11 +423,12 @@
     render();
   }
 
+  const homeButton=(cls='back-home')=>button('home',icon('home',16)+'Home','outline '+cls);
   function show(title,body,zoom=false){
     // A fullscreen paper is on the top layer, so its dialogs live inside it.
     (document.fullscreenElement||document.body).append(dialog);
     dialog.className=zoom?'zoom':'';
-    dialog.innerHTML='<div class="heading"><h2 id="dialog-title">'+title+'</h2>'+tool('close','x','Close')+'</div><div class="'+(zoom?'zoomview':'dialog-content')+'">'+body+'</div>';
+    dialog.innerHTML='<div class="heading"><h2 id="dialog-title">'+title+'</h2>'+(zoom?'':homeButton('dialog-home'))+tool('close','x','Close')+'</div><div class="'+(zoom?'zoomview':'dialog-content')+'">'+body+'</div>';
     if(!dialog.open)dialog.showModal();
     dialog.scrollTop=0;
   }
@@ -669,6 +670,10 @@
         else if(location.hash.startsWith('#compare'))route();
         else home();
         return;
+      case 'home':
+        if(location.hash==='#home')route();
+        else location.hash='home';
+        return;
       case 'examples':stop();showExamples();return;
       case 'moreAssignments':moreAssignments();return;
       case 'guide':stop();guide();return;
@@ -843,8 +848,8 @@
     $('landing').hidden=!!next;
     $('explorer').hidden=!next;
     $('theorems').hidden=!next;
-    $('tools').innerHTML=(next||kind==='compare'?'<a href="#home" class="back-home">'+icon('home')+'Home</a>':
-      '<a class="back-home" href="#compare">'+icon('swap')+'Compare examples</a>')+
+    $('tools').innerHTML=homeButton()+
+      (next||kind==='compare'?'':'<a class="compare-home" href="#compare">'+icon('swap')+'Compare examples</a>')+
       button('convention',direction()+icon('down',15),'outline')+
       button('examples',icon('book')+'Examples','outline')+button('guide',icon('help')+'How to use','quiet');
     s=next;
