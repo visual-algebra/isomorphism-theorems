@@ -7780,6 +7780,10 @@ const Comparisons=(()=>{
       examples[61+i]=fractionExample(key,25,15,'C8xC4','C4xC2','First collapse '+m('⟨a⁸⟩')+', then the images of '+m('a⁴')+' and '+m('b²')+' to obtain '+m('C₄ × C₂')+'.');
       continue;
     }
+    if(key==='C9rt4C9'){
+      examples[61+i]=fractionExample(key,18,17,'C9xC3','C3xC3','First collapse '+m('⟨a³⟩')+', then the image of '+m('⟨b³⟩')+' to obtain '+m('C₃ × C₃')+'.');
+      continue;
+    }
     const [n,h,target]=i<2?[18,8,'C4xC4']:i<5?[25,18,i===3?'C8rt5C4':'C8xC4']:[18,17,'C9xC3'];
     const k=[1,5,1,5,9,1,4][i];
     const action=k===1?'The two factors commute.':m('bab⁻¹ = a'+(k===5?'⁵':k===9?'⁹':'⁴'))+'.';
