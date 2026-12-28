@@ -2567,7 +2567,7 @@ function groupGeometry(A,polar){
       D9:[[0],[-4.95],[-2.5,.5,3.5],[-4.95],[-3.5,-2.5,-1.5,-.5,.5,1.5,2.5,3.5,4.5],[-.65]],
       D6:[...hexRows,[0]], Dic12:[...hexRows,[-2],[0],[0]],
       C6xC3:[[-1.6],[-3.6],[-1.8,-.6,.6,1.8],[-1.8,-.6,.6,1.8],[3.6],[1.6]],
-      D3xC3:[[-1],[-3.25],[1.35,2.6,3.85,-.55],[-2.1,-1,-4.3,-3.2],[1.35,2.6,3.85],[-1]],
+      D3xC3:[[-.55],[-2.65],[1.35,2.6,3.85,-.55],[-2.1,-1,-4.3,-3.2],[1.35,2.6,3.85],[-1]],
       C3rtD3:[[-2],[-7.7],[-5.4,-4.4,-3.4,-2.2,-1.2,-.2,1,2,3,4.2,5.2,6.2],[-8.65,-7.6,-6.55,-5.5],[-3.9,-2.8,-1.7,-.6,.5,1.6,2.7,3.8,4.9],[-4.75]],
       S4:[[0],[-.25],[-6.4,-5,-3.6],[3,4.36,5.72,7.08],
         [-8.6,-7.5,-6.4,-5,-3.6,-2.2,-.8],[3,4.36,5.72,7.08],
@@ -4400,7 +4400,7 @@ function diagramsFor(A) {
       heights[k.id]=halfHeight;
       const traceOrder=s.lift?k.members.length/h.members.length:k.members.length;
       const target=s.lift&&!active(k)?'aria-disabled="true"':`role="button" tabindex="0" ${s.compare?'data-do="trace-'+traceOrder+'"':'data-sub="'+id+'"'}`;
-      nodes.push(`<g ${target} class="subnode ${cls}"${normal?' data-interval="'+interval(k)+'"':''} transform="translate(${p})"${s.compare&&k.normal?' data-normal-id="'+id+'"':''}
+      nodes.push(`<g ${target} class="subnode ${cls}" data-group-id="${id}"${normal?' data-interval="'+interval(k)+'"':''} transform="translate(${p})"${s.compare&&k.normal?' data-normal-id="'+id+'"':''}
         aria-label="${multi?'Conjugacy class of size '+k.conjugates.length+', ':''}${plain(name(byId[id],s))}, ${plain(typeLabel(k.type,s))}, order ${k.members.length}" aria-pressed="${!!picked}">
         <rect x="${-width/2}" y="-${halfHeight+2}" width="${width}" height="${2*halfHeight+4}" rx="11" class="target"/>
         ${overviewDots?'<circle class="sub-dot" r="48"/>':s.dots?'<circle class="sub-dot" r="11"/>':contents}
