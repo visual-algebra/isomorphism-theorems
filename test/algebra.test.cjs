@@ -126,13 +126,13 @@ test('Chapter 4 examples',()=>{
   const Dic=group('Dic6'),C=group('C4rtC4');
   assert.equal(quotient(Dic,Dic.gen([3])).name,'D₃');
   assert.deepEqual([12,13,11].map(i=>quotient(C,C.subs[i]).name),['D₄','Q₈','C₄ × C₂']);
-  for(const [key,n,h,mid,last] of [['SA8',7,4,'C₄ × C₂','V₄'],['Z6x4',10,4,'C₆','C₃']]){
+  for(const [key,n,h,mid,last] of [['SA8',7,4,'C₄ × C₂','V₄'],['Z6x4',10,4,'ℤ₆','ℤ₃']]){
     const G=group(key),F=fraction(G,G.subs[n],G.subs[h]);
     assert.equal(F.Q.name,mid);assert.equal(F.R.name,last);
   }
   for(const [key,a,b] of [['Z2x6',4,5],[large,13,14]]){
     const G=group(key),D=diamond(G,G.subs[a],G.subs[b]);
-    assert.equal(D.left.name,'V₄');assert.equal(D.pairs.length,5);
+    assert.equal(D.left.name,G.add?'ℤ₂²':'V₄');assert.equal(D.pairs.length,5);
   }
 });
 
@@ -197,7 +197,7 @@ test('the red Chapter 4 boxes are the blue boxes in the second chain',()=>{
   const book=fraction(G,G.gen([3,12]),G.gen([3,6]));
   const prism=fraction(G,G.gen([3]),G.gen([3,12]));
   assert.deepEqual(book.Q.sets,prism.R.sets);
-  assert.equal(prism.Q.name,'C₁₂');
+  assert.equal(prism.Q.name,'ℤ₁₂');
   for(const [key,n,h,via,target,step] of [
     ['C12xC2',12,8,'C₆ × C₂','C₆',1],['D12',20,12,'D₆','D₃',-1],
     ['Q32',18,9,'D₈','D₄',-1]

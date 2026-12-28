@@ -5939,7 +5939,12 @@ const Algebra = (() => {
     }
     return smallType(xs,order,commute,i=>Q.mul(i,i));
   }
-  const type=Q=>displayType(Q.type||classify(Q));
+  // Keep the canonical type for identifying quotient models.
+  const additiveName=name=>name.replaceAll('V₄','ℤ₂²').replace(/C(?=[₀-₉])/g,'ℤ');
+  const type=Q=>{
+    const name=displayType(Q.type||classify(Q));
+    return Q.add?additiveName(name):name;
+  };
   function quotient(G,N,symbol='N',U=G.whole){
     if(!subset(N,U)||!normalizes(G,U,N))throw Error('The denominator must be normal in the numerator');
     const {sets,of}=cosets(G,N,U);
@@ -5948,7 +5953,7 @@ const Algebra = (() => {
     const Q=structure({size:sets.length,gens,add:G.add,mul:(x,y)=>of[G.mul(rep[x],rep[y])],
       label:x=>x?G.label(rep[x])+(G.add?'+':'')+symbol:symbol,sets,of,rep});
     Q.type=N===G.one?U.ref.type:classify(Q);
-    Q.name=type(Q);
+    Q.name=G.add&&N===G.one&&U===G.whole?G.name:type(Q);
     Q.parent=G;Q.kernel=N;
     if(U===G.whole)Q.layoutId=G.key+'/'+N.id;
     Q.interval=G.subs.filter(S=>subset(N,S)&&subset(S,U));
@@ -6053,7 +6058,7 @@ const Algebra = (() => {
     const {sets,of}=cosets(Q,K,{members:Q.el});
     const toR=sets.map(c=>R.of[Q.rep[c[0]]]);
     const blocks=R.el.map(z=>sets[toR.indexOf(z)]);
-    const double=structure({size:sets.length,gens:Q.gens.map(g=>of[g]),
+    const double=structure({add:G.add,size:sets.length,gens:Q.gens.map(g=>of[g]),
       mul:(x,y)=>of[Q.mul(sets[x][0],sets[y][0])],
       label:x=>x?Q.label(sets[x][0])+(G.add?' + ':'')+'(H/N)':'H/N'});
     return {Q,R,blocks,toR,double};
@@ -6070,7 +6075,7 @@ const Algebra = (() => {
     const pairs=left.interval.map(S=>[S,G.gen([...S.gens,...B.gens])]);
     return {meet,join,left,right,pairs};
   }
-  return {setSide,get side(){return side},names,sizes,plan,projection,keyForType:t=>byType.get(t),large,group,subset,range,unique,normalizes,normalizer,cosets,quotient,hom,assignments,validMaps,diamond,fraction,type};
+  return {additiveName,setSide,get side(){return side},names,sizes,plan,projection,keyForType:t=>byType.get(t),large,group,subset,range,unique,normalizes,normalizer,cosets,quotient,hom,assignments,validMaps,diamond,fraction,type};
 })();
 if(typeof module!=='undefined')module.exports=Algebra;
 
@@ -6208,7 +6213,7 @@ const Draw=(()=>{
     }
     // A quotient label can be much wider than the original generator.
     // Share each row between neighbors, stopping at unrelated covers.
-    const relabeled=Q||opt.relabel||G.add&&!types;
+    const relabeled=Q||opt.relabel||G.add;
     const radii=new Map();
     function labelRoom(id,{x,y,rx,ry},wanted){
       let room=Math.min(wanted,x-box[0]-5,box[0]+box[2]-x-5);
@@ -6272,7 +6277,7 @@ const Draw=(()=>{
       // Use the original (sometimes stacked) text, including its exact font
       // sizes. Fit only new labels that have no equivalent in Small Groups.
       let content;
-      if(G.native&&!opt.relabel&&(!G.add||types)&&!Q){
+      if(G.native&&!opt.relabel&&!G.add&&!Q){
         content=`<g transform="translate(${x} ${y})" fill="${txt}">${label}</g>`;
       }else{
         const fit=Math.min(font,(2*rx-3)/width(name,1));
@@ -7705,7 +7710,7 @@ const Comparisons=(()=>{
   const correspondenceExample=(key,n,h,target,description)=>
     ['correspondence',key,'shoes',names[key]+' ↠ '+names[target],'',description,{n,h,fit:key==='2I'}];
   const fractionExample=(key,n,h,via,target,description,view='chop')=>
-    ['fraction',key,view,[key,via,target].map(k=>names[k]).join(' ↠ '),'',description,{n,h}];
+    ['fraction',key,view,[key,via,target].map(k=>key.startsWith('Z')?Algebra.additiveName(names[k]):names[k]).join(' ↠ '),'',description,{n,h}];
   const examples=[
     ['maps','Q8','graphs','Q₈ ↠ V₄','V₄','Collapse pairs of opposite quaternions.',{to:'V4',images:[1,2]}],
     ['maps','Q8','lattices','Q₈ → A₄','V₄','Embed the quotient by the kernel into the image.',{to:'A4',images:[1,2]}],
@@ -7713,7 +7718,7 @@ const Comparisons=(()=>{
     correspondenceExample('Dic6',6,1,'D3','Quotient by the order-2 subgroup '+m('⟨r³⟩ = ⟨−1⟩')+' to get '+m('D₃')+'.'),
     ['correspondence','C4rtC4','shoes','C₄ ⋊ C₄ ↠ D₄, Q₈, C₄ × C₂','','Compare the three quotients by order-2 subgroups.',{n:12,h:5,subClasses:true,elements:true}],
     fractionExample('SA8',7,4,'C4xC2','V4','Quotient by '+m('N = ⟨r⁴⟩')+', then by '+m('H/N = ⟨r²⟩/N')+'.'),
-    ['fraction','Z6x4','nested','ℤ₆ × ℤ₄ ↠ C₆ ↠ C₃','','Chapter 4. Group 24 elements into three blue boxes. Both subgroups are ideals, so this example works for rings too.',{n:10,h:4}],
+    ['fraction','Z6x4','nested','ℤ₆ × ℤ₄ ↠ ℤ₆ ↠ ℤ₃','','Chapter 4. Group 24 elements into three blue boxes. Both subgroups are ideals, so this example works for rings too.',{n:10,h:4}],
     ['diamonds','C6xC2','diamond','C₆ × C₂','','Identify two copies of the Klein four-group lattice.',{a:4,b:5}],
     ['diamonds','Q8rtC9','diamond','Q₈ ⋊ C₉','','Explore this order-72 group with A = Q₈ and B ≅ C₆.',{a:13,b:14,types:true}],
     ['diamonds','Dic12','diamond','Dic₁₂','','Find two copies of '+m('Q₈')+', then swap '+m('A')+' and '+m('B')+' to see why normalization matters.',{a:4,b:15}],

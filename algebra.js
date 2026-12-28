@@ -145,7 +145,12 @@ const Algebra = (() => {
     }
     return smallType(xs,order,commute,i=>Q.mul(i,i));
   }
-  const type=Q=>displayType(Q.type||classify(Q));
+  // Keep the canonical type for identifying quotient models.
+  const additiveName=name=>name.replaceAll('V₄','ℤ₂²').replace(/C(?=[₀-₉])/g,'ℤ');
+  const type=Q=>{
+    const name=displayType(Q.type||classify(Q));
+    return Q.add?additiveName(name):name;
+  };
   function quotient(G,N,symbol='N',U=G.whole){
     if(!subset(N,U)||!normalizes(G,U,N))throw Error('The denominator must be normal in the numerator');
     const {sets,of}=cosets(G,N,U);
@@ -154,7 +159,7 @@ const Algebra = (() => {
     const Q=structure({size:sets.length,gens,add:G.add,mul:(x,y)=>of[G.mul(rep[x],rep[y])],
       label:x=>x?G.label(rep[x])+(G.add?'+':'')+symbol:symbol,sets,of,rep});
     Q.type=N===G.one?U.ref.type:classify(Q);
-    Q.name=type(Q);
+    Q.name=G.add&&N===G.one&&U===G.whole?G.name:type(Q);
     Q.parent=G;Q.kernel=N;
     if(U===G.whole)Q.layoutId=G.key+'/'+N.id;
     Q.interval=G.subs.filter(S=>subset(N,S)&&subset(S,U));
@@ -259,7 +264,7 @@ const Algebra = (() => {
     const {sets,of}=cosets(Q,K,{members:Q.el});
     const toR=sets.map(c=>R.of[Q.rep[c[0]]]);
     const blocks=R.el.map(z=>sets[toR.indexOf(z)]);
-    const double=structure({size:sets.length,gens:Q.gens.map(g=>of[g]),
+    const double=structure({add:G.add,size:sets.length,gens:Q.gens.map(g=>of[g]),
       mul:(x,y)=>of[Q.mul(sets[x][0],sets[y][0])],
       label:x=>x?Q.label(sets[x][0])+(G.add?' + ':'')+'(H/N)':'H/N'});
     return {Q,R,blocks,toR,double};
@@ -276,6 +281,6 @@ const Algebra = (() => {
     const pairs=left.interval.map(S=>[S,G.gen([...S.gens,...B.gens])]);
     return {meet,join,left,right,pairs};
   }
-  return {setSide,get side(){return side},names,sizes,plan,projection,keyForType:t=>byType.get(t),large,group,subset,range,unique,normalizes,normalizer,cosets,quotient,hom,assignments,validMaps,diamond,fraction,type};
+  return {additiveName,setSide,get side(){return side},names,sizes,plan,projection,keyForType:t=>byType.get(t),large,group,subset,range,unique,normalizes,normalizer,cosets,quotient,hom,assignments,validMaps,diamond,fraction,type};
 })();
 if(typeof module!=='undefined')module.exports=Algebra;

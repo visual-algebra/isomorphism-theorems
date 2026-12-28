@@ -45,7 +45,7 @@
   const correspondenceExample=(key,n,h,target,description)=>
     ['correspondence',key,'shoes',names[key]+' ↠ '+names[target],'',description,{n,h,fit:key==='2I'}];
   const fractionExample=(key,n,h,via,target,description,view='chop')=>
-    ['fraction',key,view,[key,via,target].map(k=>names[k]).join(' ↠ '),'',description,{n,h}];
+    ['fraction',key,view,[key,via,target].map(k=>key.startsWith('Z')?Algebra.additiveName(names[k]):names[k]).join(' ↠ '),'',description,{n,h}];
   const examples=[
     ['maps','Q8','graphs','Q₈ ↠ V₄','V₄','Collapse pairs of opposite quaternions.',{to:'V4',images:[1,2]}],
     ['maps','Q8','lattices','Q₈ → A₄','V₄','Embed the quotient by the kernel into the image.',{to:'A4',images:[1,2]}],
@@ -53,7 +53,7 @@
     correspondenceExample('Dic6',6,1,'D3','Quotient by the order-2 subgroup '+m('⟨r³⟩ = ⟨−1⟩')+' to get '+m('D₃')+'.'),
     ['correspondence','C4rtC4','shoes','C₄ ⋊ C₄ ↠ D₄, Q₈, C₄ × C₂','','Compare the three quotients by order-2 subgroups.',{n:12,h:5,subClasses:true,elements:true}],
     fractionExample('SA8',7,4,'C4xC2','V4','Quotient by '+m('N = ⟨r⁴⟩')+', then by '+m('H/N = ⟨r²⟩/N')+'.'),
-    ['fraction','Z6x4','nested','ℤ₆ × ℤ₄ ↠ C₆ ↠ C₃','','Chapter 4. Group 24 elements into three blue boxes. Both subgroups are ideals, so this example works for rings too.',{n:10,h:4}],
+    ['fraction','Z6x4','nested','ℤ₆ × ℤ₄ ↠ ℤ₆ ↠ ℤ₃','','Chapter 4. Group 24 elements into three blue boxes. Both subgroups are ideals, so this example works for rings too.',{n:10,h:4}],
     ['diamonds','C6xC2','diamond','C₆ × C₂','','Identify two copies of the Klein four-group lattice.',{a:4,b:5}],
     ['diamonds','Q8rtC9','diamond','Q₈ ⋊ C₉','','Explore this order-72 group with A = Q₈ and B ≅ C₆.',{a:13,b:14,types:true}],
     ['diamonds','Dic12','diamond','Dic₁₂','','Find two copies of '+m('Q₈')+', then swap '+m('A')+' and '+m('B')+' to see why normalization matters.',{a:4,b:15}],

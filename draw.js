@@ -130,7 +130,7 @@ const Draw=(()=>{
     }
     // A quotient label can be much wider than the original generator.
     // Share each row between neighbors, stopping at unrelated covers.
-    const relabeled=Q||opt.relabel||G.add&&!types;
+    const relabeled=Q||opt.relabel||G.add;
     const radii=new Map();
     function labelRoom(id,{x,y,rx,ry},wanted){
       let room=Math.min(wanted,x-box[0]-5,box[0]+box[2]-x-5);
@@ -194,7 +194,7 @@ const Draw=(()=>{
       // Use the original (sometimes stacked) text, including its exact font
       // sizes. Fit only new labels that have no equivalent in Small Groups.
       let content;
-      if(G.native&&!opt.relabel&&(!G.add||types)&&!Q){
+      if(G.native&&!opt.relabel&&!G.add&&!Q){
         content=`<g transform="translate(${x} ${y})" fill="${txt}">${label}</g>`;
       }else{
         const fit=Math.min(font,(2*rx-3)/width(name,1));
