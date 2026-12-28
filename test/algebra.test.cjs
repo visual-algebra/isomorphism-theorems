@@ -225,3 +225,13 @@ test('notation changes preserve the coordinate basis and both quotient steps',()
     assert.equal(F.R.name,add?'ℤ₆':'C₆');
   }
 });
+
+test('C3rtDQ8 projects onto DQ8 with the quaternion lift',()=>{
+  const G=group('C3rtDQ8'),H=group('DQ8');
+  const {map,N,I}=hom(G,H,[11,8,12]);
+  assert.deepEqual(map,G.el.map(x=>x%16));
+  assert.deepEqual(N.members,[0,16,32]);
+  assert.equal(N.id,59);
+  assert.equal(I.size,16);
+  assert.deepEqual(G.subs[1].members,G.el.filter(x=>map[x]<8));
+});
