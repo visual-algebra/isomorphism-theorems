@@ -16,6 +16,7 @@
   const shapes={
     home:'M3 10 12 2l9 8v11h-6v-8H9v8H3z',
     next:'M4 12h16m-6-6 6 6-6 6',
+    explore:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M17 7l-3 7-7 3 3-7z',
     book:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
     help:'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0M9 9a3 3 0 1 1 4 2.82c-1 .5-1 1-1 2M12 17h.01',
     fraction:'M3 3h18v18H3zM7 7h10v10H7zM10 10h4v4h-4z',
@@ -668,7 +669,20 @@
   function action(el){
     const [key,value]=el.dataset.do.split(':');
     switch(key){
-      case 'browse':browse=value;directory();$('directory').querySelector('[aria-pressed=true]').focus({preventScroll:true});return;
+      case 'explore':
+        stop();
+        browse=s?.tab||browse;
+        show('Explore on your own','<div id="explore-list"></div>');
+        directory($('explore-list'));
+        return;
+      case 'browse':{
+        browse=value;
+        const host=el.closest('#directory,#explore-list');
+        directory(host);
+        if(host.id==='explore-list'&&$('directory'))directory();
+        host.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+        return;
+      }
       case 'convention':stop();convention();return;
       case 'side':
         dialog.close();
@@ -768,7 +782,14 @@
     'When a subgroup normalizes another, two intervals give <strong>isomorphic subquotients</strong>.'
   ];
   const formulas=['G/Ker φ ≅ Im φ','N ≤ H ≤ G ↔ H/N ≤ G/N','(G/N)/(H/N) ≅ G/H','A/(A ∩ B) ≅ AB/B'];
-  function directory(){
+  dialog.addEventListener('close',()=>{
+    if(!dialog.open)$('explore-list')?.remove();
+  });
+  dialog.addEventListener('click',e=>{
+    const link=e.target.closest('#explore-list a');
+    if(link&&link.hash===location.hash)dialog.close();
+  });
+  function directory(host=$('directory')){
     const orders=[...new Set(Object.values(sizes))];
     const filters=Object.entries(tabs).map(([key,name])=>button('browse:'+key,name,'','',browse===key)).join('');
     const rows=orders.map(n=>{
@@ -776,7 +797,8 @@
         '<a href="#group/'+browse+'/'+k+'">'+m(names[k])+'</a>').join('');
       return links?'<div><small>Order '+n+'</small>'+links+'</div>':'';
     }).join('');
-    $('directory').innerHTML='<div class="directory-head"><h2>Explore on your own</h2><div class="switch">'+filters+'</div></div>'+
+    const heading=host.id==='directory'?'<h2>Explore on your own</h2>':'';
+    host.innerHTML='<div class="directory-head">'+heading+'<div class="switch">'+filters+'</div></div>'+
       '<p>Choose a theorem, then select a group '+m('G')+'.</p><div class="group-list">'+rows+'</div>';
   }
   const remainingExamples=key=>exampleIds(key).filter(j=>!starters[key].includes(j));
@@ -860,7 +882,8 @@
     $('tools').innerHTML=homeButton()+
       (next||kind==='compare'?'':'<a class="compare-home" href="#compare">'+icon('swap')+'Compare examples</a>')+
       button('convention',direction()+icon('down',15),'outline')+
-      button('examples',icon('book')+'Examples','outline')+button('guide',icon('help')+'How to use','quiet');
+      button('examples',icon('book')+'Examples','outline')+
+      button('explore',icon('explore')+'Explore','outline')+button('guide',icon('help')+'How to use','quiet');
     s=next;
     if(s){render(false);if(kind==='examples')showExamples()}
     else if(kind==='compare'){

@@ -645,3 +645,23 @@ dialog .pair-link{margin:0 0 10px}
 .map-heading>.math{font-size:19px}
 .map-heading .image-type{margin:0 0 0 auto;white-space:nowrap}
 @media(max-width:520px){.map-heading>.math{font-size:17px}.map-heading .image-type .math{font-size:15px}.map-heading .image-type{font-size:12px}}
+dialog:has(#explore-list){width:min(94vw,1000px)}
+#explore-list .directory-head{position:sticky;top:0;background:white;padding:6px 0;z-index:1}
+#explore-list p{font-size:14px}
+@media(max-width:540px){
+ #explore-list .switch{display:grid;grid-template-columns:1fr 1fr;width:100%}
+ #explore-list .group-list>div{padding-left:0;gap:4px}
+ #explore-list .group-list>div>small{margin:0;width:100%}
+ #explore-list .switch button{padding:7px 3px}
+}
+@media(min-width:861px) and (max-width:1420px){
+ .top{gap:12px;padding:8px 0}
+ .top h1{padding-left:12px;font-size:21px}
+ .top .brand{font-size:20px;gap:7px}
+ .top .tools{gap:5px}
+ .top .tools :is(button,a){font-size:13px;padding:8px;gap:5px}
+}
+@media(min-width:861px) and (max-width:1210px){
+ .top .tools .icon{display:none}
+ .top .tools{gap:3px}
+}
