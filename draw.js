@@ -657,7 +657,7 @@ const Draw=(()=>{
       return frame([0,0,w,h].join(' '),`<g transform="translate(${-l} ${-t})">${edges}</g>`+
         pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" opacity="${s.imagePreview==='graph'&&nodeFill(i)===nodeGray ? .38 : 1}" r="${layout?.radii[i]||Math.max(23,2*k)}" fill="${nodeFill?.(i)||nodeGray}" stroke="#183338" stroke-width="${k*.85}"/>`).join(''));
     }
-    const sites=previewSites(G);
+    const sites=s.sites||previewSites(G);
     const position=S=>{
       const [x,y]=sites[S.id];
       return G.key==='Dic6'?[x*dicScale[0],y*dicScale[1]]:[x,y];
@@ -667,7 +667,7 @@ const Draw=(()=>{
     const diamond=s.tab==='diamonds'?Algebra.diamond(G,G.subs[s.a],G.subs[s.b]):null;
     // Show the entire lattice, with the interval above N in the foreground.
     // The three-kernel comparison highlights alternatives instead.
-    const shade=!diamond&&G.key!=='C4rtC4';
+    const shade=!s.shared&&!diamond&&G.key!=='C4rtC4';
     const faded=S=>s.image?!Algebra.subset(S,s.image):shade&&!Algebra.subset(G.subs[s.n],S);
     // Distinguish the three possible order-two kernels, left to right.
     const kernels=G.key==='C4rtC4'?new Map([[G.gen([8]),blue],[G.gen([10]),'#df3030'],[G.gen([2]),'#009746']]):null;

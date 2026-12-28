@@ -576,6 +576,10 @@ const {resolve}=require('node:path');
       await page.waitForSelector('.pair-index');
       const pairRoutes=await page.locator('.pair-index a').evaluateAll(as=>as.map(a=>a.hash));
       assert.equal(pairRoutes.length,16);
+      for(const id of ['semiabelian','nine','order32','order64','order81']){
+        assert.equal(await count('.pair-index a[href="#compare/'+id+'"] .preview'),1);
+      }
+      assert.equal(await count('.pair-index a[href="#compare/squares"] .preview'),2);
       for(const hash of pairRoutes){
         await page.locator('a[href="'+hash+'"]').first().click();
         await page.waitForSelector('.pair-panels');

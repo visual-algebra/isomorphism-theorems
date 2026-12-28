@@ -73,13 +73,20 @@ const Comparisons=(()=>{
       .map(v=>'<span>'+v+'</span>').join('')+'</span>');
     return '<div class="matrix-pair">'+matrices.join('')+'</div>';
   }
+  // Give the upper diamond of Q8 equal horizontal and vertical diagonals.
+  const quaternionSites=[[0,0],[-99,99],[0,99],[99,99],[0,198],[0,297]];
   function render(host,id,examples,preset){
     const entry=collection.find(c=>c[0]===id);
     if(!entry){
       host.innerHTML='<section><h2>Compare examples</h2><p>Choose a question to explore the diagrams side by side. Each diagram links to its full theorem example.</p><div class="pair-index">'+
         collection.map(([key,title,kind,ids])=>{
           const entries=ids.map(preset);
-          const pictures=entries.map(s=>Draw.preview(Algebra.withNotation(s.key,s.additive),kind==='images'?{...s,quotientPreview:true}:s)).join('');
+          const pictures=(kind==='same'?entries.slice(0,1):entries).map(s=>{
+            const G=Algebra.withNotation(s.key,s.additive);
+            if(kind==='same')return Draw.preview(G,{shared:true,sites:matchedSites(G.size,false)});
+            if(key==='square'&&G.key==='Q8')return Draw.preview(G,{...s,sites:quaternionSites});
+            return Draw.preview(G,kind==='images'?{...s,quotientPreview:true}:s);
+          }).join('');
           const labels=entries.map((s,j)=>m(['same','lattice'].includes(kind)?Algebra.withNotation(s.key,s.additive).name:examples[ids[j]][3])).join('');
           return '<a href="#compare/'+key+'"><span class="pair-icons">'+pictures+'</span><span><strong>'+title+'</strong>'+labels+'</span></a>';
         }).join('')+'</div></section>';
@@ -138,7 +145,7 @@ const Comparisons=(()=>{
         const chosen=G.subs[picks[j]];
         const mark=S=>flags.centers&&S===Z?'h':S===chosen?'hot':
           kind==='paths'&&S===H?'a':(kind==='paths'||kind==='lift')&&S===N?'n':null;
-        drawing=Draw.lattice(G,{normal:flags.normal,types:flags.types,mark,sites:kind==='same'&&matchedSites(G.size,flags.halfTurn),
+        drawing=Draw.lattice(G,{normal:flags.normal,types:flags.types,mark,sites:key==='square'&&G.key==='Q8'?quaternionSites:kind==='same'&&matchedSites(G.size,flags.halfTurn),
           edge:(a,b)=>chosen===a||chosen===b?'#c3851d':null});
         if(kind==='paths')caption=m(G.name+' ↠ '+quotient(G,N).name+' ↠ '+quotient(G,H).name);
         else if(kind==='lift')caption=m('G/Z(G) ≅ '+quotient(G,N).name);

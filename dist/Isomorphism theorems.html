@@ -6785,7 +6785,7 @@ const Draw=(()=>{
       return frame([0,0,w,h].join(' '),`<g transform="translate(${-l} ${-t})">${edges}</g>`+
         pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" opacity="${s.imagePreview==='graph'&&nodeFill(i)===nodeGray ? .38 : 1}" r="${layout?.radii[i]||Math.max(23,2*k)}" fill="${nodeFill?.(i)||nodeGray}" stroke="#183338" stroke-width="${k*.85}"/>`).join(''));
     }
-    const sites=previewSites(G);
+    const sites=s.sites||previewSites(G);
     const position=S=>{
       const [x,y]=sites[S.id];
       return G.key==='Dic6'?[x*dicScale[0],y*dicScale[1]]:[x,y];
@@ -6795,7 +6795,7 @@ const Draw=(()=>{
     const diamond=s.tab==='diamonds'?Algebra.diamond(G,G.subs[s.a],G.subs[s.b]):null;
     // Show the entire lattice, with the interval above N in the foreground.
     // The three-kernel comparison highlights alternatives instead.
-    const shade=!diamond&&G.key!=='C4rtC4';
+    const shade=!s.shared&&!diamond&&G.key!=='C4rtC4';
     const faded=S=>s.image?!Algebra.subset(S,s.image):shade&&!Algebra.subset(G.subs[s.n],S);
     // Distinguish the three possible order-two kernels, left to right.
     const kernels=G.key==='C4rtC4'?new Map([[G.gen([8]),blue],[G.gen([10]),'#df3030'],[G.gen([2]),'#009746']]):null;
@@ -7609,13 +7609,20 @@ const Comparisons=(()=>{
       .map(v=>'<span>'+v+'</span>').join('')+'</span>');
     return '<div class="matrix-pair">'+matrices.join('')+'</div>';
   }
+  // Give the upper diamond of Q8 equal horizontal and vertical diagonals.
+  const quaternionSites=[[0,0],[-99,99],[0,99],[99,99],[0,198],[0,297]];
   function render(host,id,examples,preset){
     const entry=collection.find(c=>c[0]===id);
     if(!entry){
       host.innerHTML='<section><h2>Compare examples</h2><p>Choose a question to explore the diagrams side by side. Each diagram links to its full theorem example.</p><div class="pair-index">'+
         collection.map(([key,title,kind,ids])=>{
           const entries=ids.map(preset);
-          const pictures=entries.map(s=>Draw.preview(Algebra.withNotation(s.key,s.additive),kind==='images'?{...s,quotientPreview:true}:s)).join('');
+          const pictures=(kind==='same'?entries.slice(0,1):entries).map(s=>{
+            const G=Algebra.withNotation(s.key,s.additive);
+            if(kind==='same')return Draw.preview(G,{shared:true,sites:matchedSites(G.size,false)});
+            if(key==='square'&&G.key==='Q8')return Draw.preview(G,{...s,sites:quaternionSites});
+            return Draw.preview(G,kind==='images'?{...s,quotientPreview:true}:s);
+          }).join('');
           const labels=entries.map((s,j)=>m(['same','lattice'].includes(kind)?Algebra.withNotation(s.key,s.additive).name:examples[ids[j]][3])).join('');
           return '<a href="#compare/'+key+'"><span class="pair-icons">'+pictures+'</span><span><strong>'+title+'</strong>'+labels+'</span></a>';
         }).join('')+'</div></section>';
@@ -7674,7 +7681,7 @@ const Comparisons=(()=>{
         const chosen=G.subs[picks[j]];
         const mark=S=>flags.centers&&S===Z?'h':S===chosen?'hot':
           kind==='paths'&&S===H?'a':(kind==='paths'||kind==='lift')&&S===N?'n':null;
-        drawing=Draw.lattice(G,{normal:flags.normal,types:flags.types,mark,sites:kind==='same'&&matchedSites(G.size,flags.halfTurn),
+        drawing=Draw.lattice(G,{normal:flags.normal,types:flags.types,mark,sites:key==='square'&&G.key==='Q8'?quaternionSites:kind==='same'&&matchedSites(G.size,flags.halfTurn),
           edge:(a,b)=>chosen===a||chosen===b?'#c3851d':null});
         if(kind==='paths')caption=m(G.name+' ↠ '+quotient(G,N).name+' ↠ '+quotient(G,H).name);
         else if(kind==='lift')caption=m('G/Z(G) ≅ '+quotient(G,N).name);
