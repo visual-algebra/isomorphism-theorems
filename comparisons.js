@@ -29,7 +29,13 @@ const Comparisons=(()=>{
       'Both kernels have order two. Select a vertex to highlight both fibers over its image. Which involutions in the image lift to elements of order four?'],
     ['eight','Two images of order eight','images',[47,36],
       'Both quotients have order eight. Which image is normal in its target? Select a vertex to see where its coset lands.'],
-    ['paths','Two paths to '+m('A₄'),'paths',[35,34],
+    ['square-pairs','Two paths to '+m('D₃'),'paths',[109,110],
+      'Start with '+m('S₄ × C₂')+'. Collapse the extra factor first or the Klein four-group first. Which subgroups survive both routes?'],
+    ['cube-paths','Two double covers of the cube','paths',[105,33],
+      'Quotient each group by its center. Where does the quaternion subgroup go in the rotation group of the cube?'],
+    ['tetrahedral-paths','Two steps down the tetrahedral families','paths',[112,113],
+      'At each step the order of '+m('s')+' drops by a factor of three. Follow the central involution on the right. Why is the right-hand group always twice as large?'],
+    ['paths','Two paths to '+m('A₄'),'paths',[111,34],
       'Start with '+m('Q₈ ⋊ C₉')+' and collapse its center in two steps. The first kernels have orders two and three. Where does the remaining part of the center go?'],
     ['squares','Fifteen subgroups each','lattice',[53,4],
       'The proper subgroups have the same types and counts. Select an order-two subgroup and count the order-four groups directly above it. Can you distinguish the lattices?'],
@@ -170,6 +176,22 @@ const Comparisons=(()=>{
         caption=m('Ker φ = '+F.N.name);
         const xs=F.Q.sets[F.embed.indexOf(fiber)];
         detail=m('φ⁻¹('+target.label(fiber)+') = {'+xs.map(G.label).join(', ')+'}')+' · orders '+xs.map(x=>G.order[x]).join(', ');
+      }else if(kind==='paths'){
+        const base=[G.one,N,H][stage],next=[N,H][stage];
+        const Q=stage?quotient(G,base,stage===1?'N':'H'):null;
+        const ref=Algebra.plan(Q||G);
+        const center=Q?G.find(G.el.filter(x=>ref.A.center.members.includes(ref.map[Q.of[x]]))):Z;
+        const selected=G.subs[picks[j]];
+        const subs=Q?Q.interval:G.subs;
+        heading=stage?Q.name:G.name;
+        caption=m(examples[i][3]);
+        drawing=Draw.lattice(G,{subs,quotient:Q,types:flags.types,normal:flags.normal,
+          label:Q?(flags.types?S=>quotient(G,base,'',S).name:Q.subname):undefined,
+          mark:S=>S===selected?'hot':flags.centers&&S===center?'h':S===next?'n':S===H&&!stage?'h':null,
+          role:S=>S===selected?'hot':next&&!Algebra.subset(next,S)?'dim':'on'});
+        detail=next?'Next kernel '+m(stage?'H/N':'N = '+N.name)+' · order '+next.size/base.size:'Direct kernel '+m('H = '+H.name)+' · order '+H.size;
+        if(flags.centers)detail+='<br>Center of order '+center.size/base.size;
+        if(selected)detail+='<br>'+m(selected.name)+(subs.includes(selected)?' → order '+selected.size/base.size:' lies outside this interval');
       }else if(kind==='images'){
         const x=picks[j]??0;
         drawing=Draw.graph(F.Q,{active:v=>v===x});
@@ -179,11 +201,10 @@ const Comparisons=(()=>{
         heading=G.name;
         const chosen=G.subs[picks[j]];
         const mark=S=>flags.centers&&S===Z?'h':S===chosen?'hot':
-          kind==='paths'&&S===H?'a':(kind==='paths'||kind==='lift')&&S===N?'n':null;
+          kind==='lift'&&S===N?'n':null;
         drawing=Draw.lattice(G,{normal:flags.normal,types:flags.types,mark,sites:key==='square'&&G.key==='Q8'?quaternionSites:kind==='same'&&matchedSites(G.size,flags.halfTurn),
           edge:(a,b)=>chosen===a||chosen===b?'#c3851d':null});
-        if(kind==='paths')caption=m(G.name+' ↠ '+quotient(G,N).name+' ↠ '+quotient(G,H).name);
-        else if(kind==='lift')caption=m('G/Z(G) ≅ '+quotient(G,N).name);
+        if(kind==='lift')caption=m('G/Z(G) ≅ '+quotient(G,N).name);
         else caption=G.subs.length+' subgroups';
         if(flags.normal)caption+=' · '+G.normals.length+' normal';
         if(flags.centers)detail=m('Z(G) = '+(Z===G.whole?'G':Z.name))+' · order '+Z.size;
@@ -192,7 +213,16 @@ const Comparisons=(()=>{
       return '<article data-panel="'+j+'"><h3>'+m(heading)+'</h3><div class="pair-caption">'+caption+'</div>'+drawing+
         '<div class="pair-detail" aria-live="polite">'+detail+'</div><a href="#example/'+i+'">Explore '+m(G.name)+' →</a></article>';
     }
+    let stage=0;
     const picker=host.querySelector('.pair-options');
+    if(kind==='paths'){
+      picker.insertAdjacentHTML('afterbegin','<div class="switch">'+['Start','First quotient','Final quotient'].map((label,i)=>
+        '<button data-stage="'+i+'">'+label+'</button>').join('')+'</div>');
+      picker.onclick=e=>{
+        const button=e.target.closest('[data-stage]');
+        if(button){stage=Number(button.dataset.stage);update()}
+      };
+    }
     if(kind==='fibers'&&panels.length===3){
       const T=panels[0].target;
       picker.classList.add('legend');
@@ -204,6 +234,7 @@ const Comparisons=(()=>{
       };
     }
     function update(){
+      picker.querySelectorAll('[data-stage]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.stage)===stage));
       picker.querySelectorAll('[data-fiber]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.fiber)===fiber));
       grid.classList.toggle('hide-labels',!flags.labels);
       if(kind==='codomains'){
@@ -236,7 +267,7 @@ const Comparisons=(()=>{
       }
       else if(kind==='binary')picks[j]=x;
       else if(kind==='fibers')fiber=F.map[x];
-      else if(kind==='same')picks.fill(picks[j]===x?null:x);
+      else if(kind==='same'||kind==='paths'&&panels[0].G===panels[1].G)picks.fill(picks[j]===x?null:x);
       else picks[j]=picks[j]===x?null:x;
       update();
       if(restore)grid.children[j].querySelector('[data-hit="'+hit+'"]').focus({preventScroll:true});

@@ -6148,7 +6148,7 @@ const Draw=(()=>{
   const ctx=document.createElement('canvas').getContext('2d');
   const scripts='₀₁₂₃₄₅₆₇₈₉⁰¹²³⁴⁵⁶⁷⁸⁹⁻';
   function parts(str){
-    return String(str).split(/([₀-₉]+|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+|Heis|Dic|SA|SL|GL|DQ|2[OI]|Ker|Im|[A-Za-zφιπ])/).filter(Boolean).map(s=>{
+    return String(str).split(/([₀-₉]+|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+|Heis|Dic|SD|SA|SL|AGL|GL|DQ|2[OI]|Ker|Im|[A-Za-zφιπ])/).filter(Boolean).map(s=>{
       const i=scripts.indexOf(s[0]);
       if(i>=0)return [Array.from(s,c=>c==='⁻'?'−':scripts.indexOf(c)%10).join(''),i<10?'sub':'sup'];
       return [s,/^[a-zA-Zφιπ]$/.test(s)?'mi':''];
@@ -7580,7 +7580,13 @@ const Comparisons=(()=>{
       'Both kernels have order two. Select a vertex to highlight both fibers over its image. Which involutions in the image lift to elements of order four?'],
     ['eight','Two images of order eight','images',[47,36],
       'Both quotients have order eight. Which image is normal in its target? Select a vertex to see where its coset lands.'],
-    ['paths','Two paths to '+m('A₄'),'paths',[35,34],
+    ['square-pairs','Two paths to '+m('D₃'),'paths',[109,110],
+      'Start with '+m('S₄ × C₂')+'. Collapse the extra factor first or the Klein four-group first. Which subgroups survive both routes?'],
+    ['cube-paths','Two double covers of the cube','paths',[105,33],
+      'Quotient each group by its center. Where does the quaternion subgroup go in the rotation group of the cube?'],
+    ['tetrahedral-paths','Two steps down the tetrahedral families','paths',[112,113],
+      'At each step the order of '+m('s')+' drops by a factor of three. Follow the central involution on the right. Why is the right-hand group always twice as large?'],
+    ['paths','Two paths to '+m('A₄'),'paths',[111,34],
       'Start with '+m('Q₈ ⋊ C₉')+' and collapse its center in two steps. The first kernels have orders two and three. Where does the remaining part of the center go?'],
     ['squares','Fifteen subgroups each','lattice',[53,4],
       'The proper subgroups have the same types and counts. Select an order-two subgroup and count the order-four groups directly above it. Can you distinguish the lattices?'],
@@ -7721,6 +7727,22 @@ const Comparisons=(()=>{
         caption=m('Ker φ = '+F.N.name);
         const xs=F.Q.sets[F.embed.indexOf(fiber)];
         detail=m('φ⁻¹('+target.label(fiber)+') = {'+xs.map(G.label).join(', ')+'}')+' · orders '+xs.map(x=>G.order[x]).join(', ');
+      }else if(kind==='paths'){
+        const base=[G.one,N,H][stage],next=[N,H][stage];
+        const Q=stage?quotient(G,base,stage===1?'N':'H'):null;
+        const ref=Algebra.plan(Q||G);
+        const center=Q?G.find(G.el.filter(x=>ref.A.center.members.includes(ref.map[Q.of[x]]))):Z;
+        const selected=G.subs[picks[j]];
+        const subs=Q?Q.interval:G.subs;
+        heading=stage?Q.name:G.name;
+        caption=m(examples[i][3]);
+        drawing=Draw.lattice(G,{subs,quotient:Q,types:flags.types,normal:flags.normal,
+          label:Q?(flags.types?S=>quotient(G,base,'',S).name:Q.subname):undefined,
+          mark:S=>S===selected?'hot':flags.centers&&S===center?'h':S===next?'n':S===H&&!stage?'h':null,
+          role:S=>S===selected?'hot':next&&!Algebra.subset(next,S)?'dim':'on'});
+        detail=next?'Next kernel '+m(stage?'H/N':'N = '+N.name)+' · order '+next.size/base.size:'Direct kernel '+m('H = '+H.name)+' · order '+H.size;
+        if(flags.centers)detail+='<br>Center of order '+center.size/base.size;
+        if(selected)detail+='<br>'+m(selected.name)+(subs.includes(selected)?' → order '+selected.size/base.size:' lies outside this interval');
       }else if(kind==='images'){
         const x=picks[j]??0;
         drawing=Draw.graph(F.Q,{active:v=>v===x});
@@ -7730,11 +7752,10 @@ const Comparisons=(()=>{
         heading=G.name;
         const chosen=G.subs[picks[j]];
         const mark=S=>flags.centers&&S===Z?'h':S===chosen?'hot':
-          kind==='paths'&&S===H?'a':(kind==='paths'||kind==='lift')&&S===N?'n':null;
+          kind==='lift'&&S===N?'n':null;
         drawing=Draw.lattice(G,{normal:flags.normal,types:flags.types,mark,sites:key==='square'&&G.key==='Q8'?quaternionSites:kind==='same'&&matchedSites(G.size,flags.halfTurn),
           edge:(a,b)=>chosen===a||chosen===b?'#c3851d':null});
-        if(kind==='paths')caption=m(G.name+' ↠ '+quotient(G,N).name+' ↠ '+quotient(G,H).name);
-        else if(kind==='lift')caption=m('G/Z(G) ≅ '+quotient(G,N).name);
+        if(kind==='lift')caption=m('G/Z(G) ≅ '+quotient(G,N).name);
         else caption=G.subs.length+' subgroups';
         if(flags.normal)caption+=' · '+G.normals.length+' normal';
         if(flags.centers)detail=m('Z(G) = '+(Z===G.whole?'G':Z.name))+' · order '+Z.size;
@@ -7743,7 +7764,16 @@ const Comparisons=(()=>{
       return '<article data-panel="'+j+'"><h3>'+m(heading)+'</h3><div class="pair-caption">'+caption+'</div>'+drawing+
         '<div class="pair-detail" aria-live="polite">'+detail+'</div><a href="#example/'+i+'">Explore '+m(G.name)+' →</a></article>';
     }
+    let stage=0;
     const picker=host.querySelector('.pair-options');
+    if(kind==='paths'){
+      picker.insertAdjacentHTML('afterbegin','<div class="switch">'+['Start','First quotient','Final quotient'].map((label,i)=>
+        '<button data-stage="'+i+'">'+label+'</button>').join('')+'</div>');
+      picker.onclick=e=>{
+        const button=e.target.closest('[data-stage]');
+        if(button){stage=Number(button.dataset.stage);update()}
+      };
+    }
     if(kind==='fibers'&&panels.length===3){
       const T=panels[0].target;
       picker.classList.add('legend');
@@ -7755,6 +7785,7 @@ const Comparisons=(()=>{
       };
     }
     function update(){
+      picker.querySelectorAll('[data-stage]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.stage)===stage));
       picker.querySelectorAll('[data-fiber]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.fiber)===fiber));
       grid.classList.toggle('hide-labels',!flags.labels);
       if(kind==='codomains'){
@@ -7787,7 +7818,7 @@ const Comparisons=(()=>{
       }
       else if(kind==='binary')picks[j]=x;
       else if(kind==='fibers')fiber=F.map[x];
-      else if(kind==='same')picks.fill(picks[j]===x?null:x);
+      else if(kind==='same'||kind==='paths'&&panels[0].G===panels[1].G)picks.fill(picks[j]===x?null:x);
       else picks[j]=picks[j]===x?null:x;
       update();
       if(restore)grid.children[j].querySelector('[data-hit="'+hit+'"]').focus({preventScroll:true});
@@ -7985,6 +8016,16 @@ const Comparisons=(()=>{
   examples[101]=mapExample('SA8','C4xC2',[1,4],'C4xC2','Once '+m('r⁴')+' disappears, '+m('r⁵')+' becomes '+m('r')+' and the generators commute.');
   examples[102]=mapExample('C4xC4','C4xC2',[1,4],'C4xC2','Halve the order of '+m('b')+' and keep all four powers of '+m('a')+'. Which involution of the quotient lifts to involutions?');
   examples[103]=mapExample('DQ8','C2x3',[1,2,4],'C2x3','Identify each Pauli matrix with its negative. The images of '+m('X, Y, Z')+' commute and generate the eight vertices of a cube.');
+  examples[104]=fractionExample('DQ8',15,11,'C2x3','V4','First identify matrices that differ by a sign. Then identify those that differ by any scalar.');
+  examples[105]=fractionExample('GL23',43,13,'S4','D3','Opposite matrices act alike on the four lines. Watch '+m('Q₈')+' become the Klein four-group in '+m('S₄')+'.');
+  examples[106]=fractionExample('DQ16',34,23,'D4xC2','C2x3','Collapse '+m('⟨r⁴⟩')+', then the image of '+m('r²')+'. Why does every nonidentity element now have order two?');
+  examples[107]=fractionExample('C5rtC16',16,15,'C5rtC8','AGL15','The generator '+m('b')+' has order 16, but its action has order four. Halve its order twice to make the action faithful.');
+  examples[108]=fractionExample('C7rtC9',10,1,'C7rtC3','C3','Remove the kernel of the action on '+m('C₇')+'. What remains after collapsing the seven translations?');
+  examples[109]=fractionExample('S4xC2',87,27,'S4','D3','Drop the extra factor of order two. Then let the four letters permute the three ways to split them into pairs.');
+  examples[110]=fractionExample('S4xC2',49,27,'D6','D3','Collapse the Klein four-group first. Which symmetry of the hexagon represents the extra factor of order two?');
+  examples[111]=fractionExample('Q8rtC9',19,14,'V4rtC9','A4','Identify opposite quaternions, then collapse the central subgroup of order three. What if you reverse these steps?');
+  examples[112]=fractionExample('V4rtC27',15,10,'V4rtC9','A4','The action cycles the three involutions. Reduce the order of '+m('s')+' from 27 to nine to three without changing that cycle.');
+  examples[113]=fractionExample('Q8rtC27',24,18,'Q8rtC9','SL23','Collapse '+m('⟨s⁹⟩')+', then the image of '+m('s³')+'. All eight quaternions survive both steps.');
   const defaults={maps:0,correspondence:3,fraction:5,diamonds:8};
   const states={};
   let s,ctx,notice='',animation=null;
@@ -8287,7 +8328,7 @@ const Comparisons=(()=>{
     const sequence={
       maps:[76,77,91,79,49,80,97,81,95,82,94,92,98,99,84,100,101,102,103,38,36,83,46,93,37,85,44,89,96,48,39,47,86,87,45,90,88],
       correspondence:[58,19,21,20,54,55,53,22,23,24,25,26,60,59,56,40,57,42,63,64,35,66,27],
-      fraction:[6,52,50,51,43,29,30,41,61,62,31,32,33,65,34,67],
+      fraction:[104,6,52,50,51,43,29,30,41,61,62,31,32,106,109,110,105,33,108,65,34,111,107,67,112,113],
       diamonds:[7,10,18,12,11,17,68,14,13,15,69,70,16,71,72,73,74,75]
     };
     const order=[...starters[tab],...sequence[tab]];

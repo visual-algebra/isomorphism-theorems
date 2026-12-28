@@ -184,6 +184,16 @@
   examples[101]=mapExample('SA8','C4xC2',[1,4],'C4xC2','Once '+m('r⁴')+' disappears, '+m('r⁵')+' becomes '+m('r')+' and the generators commute.');
   examples[102]=mapExample('C4xC4','C4xC2',[1,4],'C4xC2','Halve the order of '+m('b')+' and keep all four powers of '+m('a')+'. Which involution of the quotient lifts to involutions?');
   examples[103]=mapExample('DQ8','C2x3',[1,2,4],'C2x3','Identify each Pauli matrix with its negative. The images of '+m('X, Y, Z')+' commute and generate the eight vertices of a cube.');
+  examples[104]=fractionExample('DQ8',15,11,'C2x3','V4','First identify matrices that differ by a sign. Then identify those that differ by any scalar.');
+  examples[105]=fractionExample('GL23',43,13,'S4','D3','Opposite matrices act alike on the four lines. Watch '+m('Q₈')+' become the Klein four-group in '+m('S₄')+'.');
+  examples[106]=fractionExample('DQ16',34,23,'D4xC2','C2x3','Collapse '+m('⟨r⁴⟩')+', then the image of '+m('r²')+'. Why does every nonidentity element now have order two?');
+  examples[107]=fractionExample('C5rtC16',16,15,'C5rtC8','AGL15','The generator '+m('b')+' has order 16, but its action has order four. Halve its order twice to make the action faithful.');
+  examples[108]=fractionExample('C7rtC9',10,1,'C7rtC3','C3','Remove the kernel of the action on '+m('C₇')+'. What remains after collapsing the seven translations?');
+  examples[109]=fractionExample('S4xC2',87,27,'S4','D3','Drop the extra factor of order two. Then let the four letters permute the three ways to split them into pairs.');
+  examples[110]=fractionExample('S4xC2',49,27,'D6','D3','Collapse the Klein four-group first. Which symmetry of the hexagon represents the extra factor of order two?');
+  examples[111]=fractionExample('Q8rtC9',19,14,'V4rtC9','A4','Identify opposite quaternions, then collapse the central subgroup of order three. What if you reverse these steps?');
+  examples[112]=fractionExample('V4rtC27',15,10,'V4rtC9','A4','The action cycles the three involutions. Reduce the order of '+m('s')+' from 27 to nine to three without changing that cycle.');
+  examples[113]=fractionExample('Q8rtC27',24,18,'Q8rtC9','SL23','Collapse '+m('⟨s⁹⟩')+', then the image of '+m('s³')+'. All eight quaternions survive both steps.');
   const defaults={maps:0,correspondence:3,fraction:5,diamonds:8};
   const states={};
   let s,ctx,notice='',animation=null;
@@ -486,7 +496,7 @@
     const sequence={
       maps:[76,77,91,79,49,80,97,81,95,82,94,92,98,99,84,100,101,102,103,38,36,83,46,93,37,85,44,89,96,48,39,47,86,87,45,90,88],
       correspondence:[58,19,21,20,54,55,53,22,23,24,25,26,60,59,56,40,57,42,63,64,35,66,27],
-      fraction:[6,52,50,51,43,29,30,41,61,62,31,32,33,65,34,67],
+      fraction:[104,6,52,50,51,43,29,30,41,61,62,31,32,106,109,110,105,33,108,65,34,111,107,67,112,113],
       diamonds:[7,10,18,12,11,17,68,14,13,15,69,70,16,71,72,73,74,75]
     };
     const order=[...starters[tab],...sequence[tab]];

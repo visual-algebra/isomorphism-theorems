@@ -18,7 +18,7 @@ const {resolve}=require('node:path');
       await action('examples');
       assert.equal(await count('details.gallery[open]'),1);
       assert.ok((await page.locator('details.gallery[open] summary').innerText()).startsWith(active));
-      assert.equal(await count('.gallery .example .preview'),102);
+      assert.equal(await count('.gallery .example .preview'),112);
       const section=page.locator('details.gallery:has([data-do="example:'+i+'"])');
       if(!await section.evaluate(d=>d.open))await section.locator('summary').click();
       await action('example:'+i);
@@ -577,7 +577,7 @@ const {resolve}=require('node:path');
       await page.locator('dialog .pair-link').click();
       await page.waitForSelector('.pair-index');
       const pairRoutes=await page.locator('.pair-index a').evaluateAll(as=>as.map(a=>a.hash));
-      assert.equal(pairRoutes.length,24);
+      assert.equal(pairRoutes.length,27);
       for(const id of ['semiabelian','nine','order32','order64','order81']){
         assert.equal(await count('.pair-index a[href="#compare/'+id+'"] .preview'),1);
       }
@@ -586,7 +586,13 @@ const {resolve}=require('node:path');
         await page.locator('a[href="'+hash+'"]').first().click();
         await page.waitForSelector('.pair-panels');
         await width(hash);
-        if(hash.endsWith('-quotients')){
+        if(await count('[data-stage="1"]')){
+          for(const i of [1,2,0]){
+            await page.locator('[data-stage="'+i+'"]').click();
+            assert.equal(await count('.pair-panels .lattice'),2);
+            await width(hash);
+          }
+        }else if(hash.endsWith('-quotients')){
           await page.locator('[data-fiber="0"]').click();
           assert.equal(await count('.pair-panels .hot[data-hit]'),6);
           await page.locator('[data-panel="2"] [data-hit$=":1"]').first().click();

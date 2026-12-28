@@ -19,7 +19,7 @@ const Draw=(()=>{
   const ctx=document.createElement('canvas').getContext('2d');
   const scripts='₀₁₂₃₄₅₆₇₈₉⁰¹²³⁴⁵⁶⁷⁸⁹⁻';
   function parts(str){
-    return String(str).split(/([₀-₉]+|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+|Heis|Dic|SA|SL|GL|DQ|2[OI]|Ker|Im|[A-Za-zφιπ])/).filter(Boolean).map(s=>{
+    return String(str).split(/([₀-₉]+|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+|Heis|Dic|SD|SA|SL|AGL|GL|DQ|2[OI]|Ker|Im|[A-Za-zφιπ])/).filter(Boolean).map(s=>{
       const i=scripts.indexOf(s[0]);
       if(i>=0)return [Array.from(s,c=>c==='⁻'?'−':scripts.indexOf(c)%10).join(''),i<10?'sub':'sup'];
       return [s,/^[a-zA-Zφιπ]$/.test(s)?'mi':''];
