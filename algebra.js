@@ -46,7 +46,6 @@ const Algebra = (() => {
       map=A.elements.map(x=>A.mul(power(a,x%n),power(b,Math.floor(x/n))));
       settings.gens=[a,b];
       settings.layout='factor';
-      label=x=>n===2?'('+x%2+','+Math.floor(x/2)+')':String(x%6)+Math.floor(x/6);
     }
     // Keep preset indices in path order. In a left graph each successive
     // generator is prepended, so the native site is the reversed word.
@@ -99,7 +98,7 @@ const Algebra = (() => {
       S.name='⟨'+(S.gens.length?S.gens:[0]).map(G.label).join(',')+'⟩';
       const ref=A.find(S.members.map(x=>map[x]));
       S.ref=ref;
-      if(!G.add){
+      if(!G.customLabels){
         S.gens=S===whole?G.gens:ref.gens.map(x=>back[x]);
         S.name=d.plain(d.name(ref,settings));
       }
@@ -111,9 +110,32 @@ const Algebra = (() => {
     return Object.assign(G,{subs,find,gen,whole,one,normals:subs.filter(S=>S.normal)});
   }
   const cache=new Map();
-  function group(key){
-    if(!cache.has(key))cache.set(key,enumerate(structure({...definition(key),key,name:names[key]})));
-    return cache.get(key);
+  function group(key){return withNotation(key,key.startsWith('Z'))}
+  function withNotation(key,add){
+    const id=key+':'+add;
+    if(cache.has(id))return cache.get(id);
+    const G=structure({...definition(key),key,name:names[key]});
+    G.canSwitch=G.native.A.center.id==='G';
+    G.add=G.canSwitch&&add;
+    G.customLabels=G.add||key.startsWith('Z');
+    if(G.customLabels){
+      // Retain the original element and subgroup IDs in both notations.
+      const labels=[],orders=G.gens.map(g=>G.order[g]);
+      function visit(i,x,word){
+        if(i===orders.length){labels[x]=word||(G.add?'0':'1');return}
+        for(let j=0;j<orders[i];j++){
+          const power=j<2?'':String(j).replace(/./g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+          const part=G.add?String(j).padStart(String(orders[i]-1).length,'0'):j?'ab'[i]+power:'';
+          visit(i+1,x,word+part);
+          x=G.mul(x,G.gens[i]);
+        }
+      }
+      visit(0,0,'');
+      G.label=x=>labels[x];
+      G.name=G.add?additiveName(G.name):G.name.replaceAll('ℤ','C');
+    }
+    cache.set(id,enumerate(G));
+    return G;
   }
   function cosets(G,N,U=G.whole){
     const sets=[],of=[];
@@ -159,7 +181,7 @@ const Algebra = (() => {
     const Q=structure({size:sets.length,gens,add:G.add,mul:(x,y)=>of[G.mul(rep[x],rep[y])],
       label:x=>x?G.label(rep[x])+(G.add?'+':'')+symbol:symbol,sets,of,rep});
     Q.type=N===G.one?U.ref.type:classify(Q);
-    Q.name=G.add&&N===G.one&&U===G.whole?G.name:type(Q);
+    Q.name=G.customLabels&&N===G.one&&U===G.whole?G.name:type(Q);
     Q.parent=G;Q.kernel=N;
     if(U===G.whole)Q.layoutId=G.key+'/'+N.id;
     Q.interval=G.subs.filter(S=>subset(N,S)&&subset(S,U));
@@ -281,6 +303,6 @@ const Algebra = (() => {
     const pairs=left.interval.map(S=>[S,G.gen([...S.gens,...B.gens])]);
     return {meet,join,left,right,pairs};
   }
-  return {additiveName,setSide,get side(){return side},names,sizes,plan,projection,keyForType:t=>byType.get(t),large,group,subset,range,unique,normalizes,normalizer,cosets,quotient,hom,assignments,validMaps,diamond,fraction,type};
+  return {withNotation,setSide,get side(){return side},names,sizes,plan,projection,keyForType:t=>byType.get(t),large,group,subset,range,unique,normalizes,normalizer,cosets,quotient,hom,assignments,validMaps,diamond,fraction,type};
 })();
 if(typeof module!=='undefined')module.exports=Algebra;

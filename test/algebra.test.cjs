@@ -208,3 +208,20 @@ test('the red Chapter 4 boxes are the blue boxes in the second chain',()=>{
     assert.equal(R.mul(b,a),R.mul(step===1?a:R.inverse[a],b));
   }
 });
+
+test('notation changes preserve the coordinate basis and both quotient steps',()=>{
+  const {withNotation}=require('../algebra');
+  for(const key of ['Z6x4','Z2x6','C8xC4','V4','C3x3','C16xC4','C2x4']){
+    const add=withNotation(key,true),mul=withNotation(key,false);
+    assert.equal(new Set(add.el.map(add.label)).size,add.size);
+    assert.deepEqual(add.subs.map(s=>s.members),mul.subs.map(s=>s.members));
+    assert.ok(add.el.every(x=>/^\d+$/.test(add.label(x))));
+  }
+  for(const add of [true,false]){
+    const G=withNotation('Z6x4',add);
+    assert.equal(G.label(7),add?'11':'ab');
+    const F=fraction(G,G.subs[12],G.subs[10]);
+    assert.equal(F.Q.name,add?'ℤ₁₂':'C₁₂');
+    assert.equal(F.R.name,add?'ℤ₆':'C₆');
+  }
+});

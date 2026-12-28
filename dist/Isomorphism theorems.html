@@ -5840,7 +5840,6 @@ const Algebra = (() => {
       map=A.elements.map(x=>A.mul(power(a,x%n),power(b,Math.floor(x/n))));
       settings.gens=[a,b];
       settings.layout='factor';
-      label=x=>n===2?'('+x%2+','+Math.floor(x/2)+')':String(x%6)+Math.floor(x/6);
     }
     // Keep preset indices in path order. In a left graph each successive
     // generator is prepended, so the native site is the reversed word.
@@ -5893,7 +5892,7 @@ const Algebra = (() => {
       S.name='⟨'+(S.gens.length?S.gens:[0]).map(G.label).join(',')+'⟩';
       const ref=A.find(S.members.map(x=>map[x]));
       S.ref=ref;
-      if(!G.add){
+      if(!G.customLabels){
         S.gens=S===whole?G.gens:ref.gens.map(x=>back[x]);
         S.name=d.plain(d.name(ref,settings));
       }
@@ -5905,9 +5904,32 @@ const Algebra = (() => {
     return Object.assign(G,{subs,find,gen,whole,one,normals:subs.filter(S=>S.normal)});
   }
   const cache=new Map();
-  function group(key){
-    if(!cache.has(key))cache.set(key,enumerate(structure({...definition(key),key,name:names[key]})));
-    return cache.get(key);
+  function group(key){return withNotation(key,key.startsWith('Z'))}
+  function withNotation(key,add){
+    const id=key+':'+add;
+    if(cache.has(id))return cache.get(id);
+    const G=structure({...definition(key),key,name:names[key]});
+    G.canSwitch=G.native.A.center.id==='G';
+    G.add=G.canSwitch&&add;
+    G.customLabels=G.add||key.startsWith('Z');
+    if(G.customLabels){
+      // Retain the original element and subgroup IDs in both notations.
+      const labels=[],orders=G.gens.map(g=>G.order[g]);
+      function visit(i,x,word){
+        if(i===orders.length){labels[x]=word||(G.add?'0':'1');return}
+        for(let j=0;j<orders[i];j++){
+          const power=j<2?'':String(j).replace(/./g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+          const part=G.add?String(j).padStart(String(orders[i]-1).length,'0'):j?'ab'[i]+power:'';
+          visit(i+1,x,word+part);
+          x=G.mul(x,G.gens[i]);
+        }
+      }
+      visit(0,0,'');
+      G.label=x=>labels[x];
+      G.name=G.add?additiveName(G.name):G.name.replaceAll('ℤ','C');
+    }
+    cache.set(id,enumerate(G));
+    return G;
   }
   function cosets(G,N,U=G.whole){
     const sets=[],of=[];
@@ -5953,7 +5975,7 @@ const Algebra = (() => {
     const Q=structure({size:sets.length,gens,add:G.add,mul:(x,y)=>of[G.mul(rep[x],rep[y])],
       label:x=>x?G.label(rep[x])+(G.add?'+':'')+symbol:symbol,sets,of,rep});
     Q.type=N===G.one?U.ref.type:classify(Q);
-    Q.name=G.add&&N===G.one&&U===G.whole?G.name:type(Q);
+    Q.name=G.customLabels&&N===G.one&&U===G.whole?G.name:type(Q);
     Q.parent=G;Q.kernel=N;
     if(U===G.whole)Q.layoutId=G.key+'/'+N.id;
     Q.interval=G.subs.filter(S=>subset(N,S)&&subset(S,U));
@@ -6075,7 +6097,7 @@ const Algebra = (() => {
     const pairs=left.interval.map(S=>[S,G.gen([...S.gens,...B.gens])]);
     return {meet,join,left,right,pairs};
   }
-  return {additiveName,setSide,get side(){return side},names,sizes,plan,projection,keyForType:t=>byType.get(t),large,group,subset,range,unique,normalizes,normalizer,cosets,quotient,hom,assignments,validMaps,diamond,fraction,type};
+  return {withNotation,setSide,get side(){return side},names,sizes,plan,projection,keyForType:t=>byType.get(t),large,group,subset,range,unique,normalizes,normalizer,cosets,quotient,hom,assignments,validMaps,diamond,fraction,type};
 })();
 if(typeof module!=='undefined')module.exports=Algebra;
 
@@ -6213,7 +6235,7 @@ const Draw=(()=>{
     }
     // A quotient label can be much wider than the original generator.
     // Share each row between neighbors, stopping at unrelated covers.
-    const relabeled=Q||opt.relabel||G.add;
+    const relabeled=Q||opt.relabel||G.customLabels;
     const radii=new Map();
     function labelRoom(id,{x,y,rx,ry},wanted){
       let room=Math.min(wanted,x-box[0]-5,box[0]+box[2]-x-5);
@@ -6254,7 +6276,7 @@ const Draw=(()=>{
     for(const [id,S] of visible){
       const {x,y,label}=nodes.get(id),state=role(S)||'on',mark=opt.mark?.(S);
       let {rx,ry,font}=nodes.get(id);
-      const name=opt.label?opt.label(S):S.name;
+      const name=types&&G.customLabels&&!Q&&!opt.relabel?Algebra.quotient(G,G.one,'',S).name:opt.label?opt.label(S):S.name;
       // Keep the three Dic₆ lattices on identical sites. The three conjugates
       // are 140 units apart, while the singletons have a full row to themselves.
       if(opt.aligned){
@@ -6277,7 +6299,7 @@ const Draw=(()=>{
       // Use the original (sometimes stacked) text, including its exact font
       // sizes. Fit only new labels that have no equivalent in Small Groups.
       let content;
-      if(G.native&&!opt.relabel&&!G.add&&!Q){
+      if(G.native&&!opt.relabel&&!G.customLabels&&!Q){
         content=`<g transform="translate(${x} ${y})" fill="${txt}">${label}</g>`;
       }else{
         const fit=Math.min(font,(2*rx-3)/width(name,1));
@@ -6491,7 +6513,7 @@ const Draw=(()=>{
     let nodes='';
     for(const i of A.el){
       const [x,y]=pts[i],str=A.label(i),sel=active(i),dim=!inImage(i),r=opt.radius||radii[i]||23;
-      const label=A.key&&!A.add&&labels[i]?`<g transform="translate(${x} ${y})" fill="#101921">${labels[i]}</g>`:
+      const label=A.key&&!A.customLabels&&labels[i]?`<g transform="translate(${x} ${y})" fill="#101921">${labels[i]}</g>`:
         text(x,y,str,Math.min(r,1.7*r/width(str,1)),'#101921');
       const color=opt.coset?.(i);
       nodes+=hit(kind+':'+i,str+(dim?' · outside the image':''),
@@ -7561,15 +7583,15 @@ const Comparisons=(()=>{
       host.innerHTML='<section><h2>Compare examples</h2><p>Choose a question to explore the diagrams side by side. Each diagram links to its full theorem example.</p><div class="pair-index">'+
         collection.map(([key,title,kind,ids])=>{
           const entries=ids.map(preset);
-          const pictures=entries.map(s=>Draw.preview(group(s.key),kind==='images'?{...s,quotientPreview:true}:s)).join('');
-          const labels=entries.map((s,j)=>m(['same','lattice'].includes(kind)?group(s.key).name:examples[ids[j]][3])).join('');
+          const pictures=entries.map(s=>Draw.preview(Algebra.withNotation(s.key,s.additive),kind==='images'?{...s,quotientPreview:true}:s)).join('');
+          const labels=entries.map((s,j)=>m(['same','lattice'].includes(kind)?Algebra.withNotation(s.key,s.additive).name:examples[ids[j]][3])).join('');
           return '<a href="#compare/'+key+'"><span class="pair-icons">'+pictures+'</span><span><strong>'+title+'</strong>'+labels+'</span></a>';
         }).join('')+'</div></section>';
       return;
     }
     const [key,title,kind,ids,question]=entry;
     const panels=ids.map(i=>{
-      const s=preset(i),G=group(s.key),Z=G.find(G.native.A.center.members.map(x=>G.native.back[x]));
+      const s=preset(i),G=Algebra.withNotation(s.key,s.additive),Z=G.find(G.native.A.center.members.map(x=>G.native.back[x]));
       const N=G.subs[s.n],H=G.subs[s.h];
       const target=s.to&&group(s.to);
       const F=target?hom(G,target,s.images):kind==='boxes'?fraction(G,N,H):null;
@@ -7710,7 +7732,7 @@ const Comparisons=(()=>{
   const correspondenceExample=(key,n,h,target,description)=>
     ['correspondence',key,'shoes',names[key]+' ↠ '+names[target],'',description,{n,h,fit:key==='2I'}];
   const fractionExample=(key,n,h,via,target,description,view='chop')=>
-    ['fraction',key,view,[key,via,target].map(k=>key.startsWith('Z')?Algebra.additiveName(names[k]):names[k]).join(' ↠ '),'',description,{n,h}];
+    ['fraction',key,view,[key,via,target].map(k=>names[k].replaceAll('ℤ','C')).join(' ↠ '),'',description,{n,h}];
   const examples=[
     ['maps','Q8','graphs','Q₈ ↠ V₄','V₄','Collapse pairs of opposite quaternions.',{to:'V4',images:[1,2]}],
     ['maps','Q8','lattices','Q₈ → A₄','V₄','Embed the quotient by the kernel into the image.',{to:'A4',images:[1,2]}],
@@ -7771,7 +7793,7 @@ const Comparisons=(()=>{
   examples[49]=mapExample('D4','A4',[1,2],'V4','Compare with '+m('Q₈ → A₄')+'. Both kernels have order two. Which involutions in the image lift to reflections?');
   examples[50]=fractionExample('C12xC2',12,8,'C6xC2','C6','Collapse '+m('⟨r⁶⟩')+', then the image of '+m('⟨r³⟩')+'. Both rows of the prism run in the same direction.','compare');
   examples[51]=fractionExample('D12',20,12,'D6','D3','Use the same powers of '+m('r')+' as in the direct product. Why does the bottom row of the prism reverse direction?','compare');
-  examples[52]=fractionExample('Z6x4',12,10,'C12','C6','Start with '+m('⟨30⟩')+' and then collapse the image of '+m('⟨30,02⟩')+'. How do the same 24 elements fill six blue boxes?','compare');
+  examples[52]=fractionExample('Z6x4',12,10,'C12','C6','Start with '+m('⟨a³⟩')+' and then collapse the image of '+m('⟨a³,b²⟩')+'. How do the same 24 elements fill six blue boxes?','compare');
   examples[53]=correspondenceExample('C4xC4',12,5,'C4xC2','Compare the three order-two kernels. Does changing the kernel change the isomorphism type of the quotient?');
   examples[54]=correspondenceExample('C8xC2',7,4,'C4xC2','Follow the two complements of '+m('⟨r⟩')+'. Are they both normal?');
   examples[55]=correspondenceExample('SA8',7,4,'C4xC2','The action sends '+m('r')+' to '+m('r⁵')+'. What happens to the two conjugate complements after projection?');
@@ -7813,7 +7835,7 @@ const Comparisons=(()=>{
   function preset(index){
     const [tab,key,view,,,,data]=examples[index];
     const sub=data.sub==='kernel'?hom(group(key),group(data.to),data.images).N.id:data.sub??1;
-    return {start:index,tab,key,view,types:false,pick:'a',y:1,tsub:0,classId:0,block:0,...data,sub,images:data.images?.slice()};
+    return {start:index,additive:index===6,tab,key,view,types:false,pick:'a',y:1,tsub:0,classId:0,block:0,...data,sub,images:data.images?.slice()};
   }
   function initMap(){
     const G=group(s.key),H=group(s.to);
@@ -7860,9 +7882,9 @@ const Comparisons=(()=>{
     }else{initChain();s.types=group(s.key).native.settings.types}
   }
   function context(){
-    const G=group(s.key);
+    const G=Algebra.withNotation(s.key,!!s.additive);
     if(s.tab==='maps'){
-      const H=group(s.to),F=hom(G,H,s.images);
+      const H=Algebra.withNotation(s.to,!!s.additive),F=hom(G,H,s.images);
       return {G,H,F,s};
     }
     if(s.tab==='diamonds'){
@@ -7879,8 +7901,9 @@ const Comparisons=(()=>{
   }
   const badge=(good,str)=>'<div class="badge '+(good?'':'warn')+'">'+icon(good?'check':'info',16)+str+'</div>';
   function groups(id,title,val){
-    const options=Object.entries(names).map(([k,name])=>[k,name,'order '+sizes[k]]);
+    const options=Object.entries(names).map(([k,name])=>[k,k.startsWith('Z')?name.replaceAll('ℤ','C'):name,'order '+sizes[k]]);
     if(!Object.hasOwn(names,val))options.push([val,group(val).name,'order '+group(val).size]);
+    options.find(([k])=>k===val)[1]=(id==='to'?ctx.H:ctx.G).name;
     return select(id,title,options,val);
   }
   const subgroup=(id,opts)=>'<div class="pair">'+m(id.toUpperCase()+' = ')+select(id,'Subgroup '+id.toUpperCase(),opts.map(S=>[S.id,S.name,'order '+S.size+(S.normal?', normal':'')]),s[id])+'</div>';
@@ -7917,6 +7940,9 @@ const Comparisons=(()=>{
     if(s.tab==='diamonds'||s.view==='chop')actions=button('types',s.types?'Show generators':'Show group types','outline');
     if(s.view==='chop')actions+=button('movie',icon('play',15)+'Animate chopping','primary');
     if(ctx.D&&!ctx.D.error)actions+=button('movie',icon('play',15)+'Animate diamond','primary');
+    if(ctx.G.canSwitch||ctx.F&&ctx.H.canSwitch){
+      actions=button('notation','Use <span class="math">'+(s.additive?'<i>C</i>':'ℤ')+'<sub><i>n</i></sub></span>','outline','Switch between additive and multiplicative notation')+actions;
+    }
     return selector+overlays+'<div class="actions">'+actions+tool('reset','reset','Reset example')+tool('expand','expand','Full screen')+'</div>';
   }
   function render(keepFocus=true){
@@ -8043,6 +8069,7 @@ const Comparisons=(()=>{
   function change(id,value){
     if(id==='group'||id==='to'){
       s[id==='group'?'key':'to']=value;
+      s.additive=false;
       initGroup();
     }else if(id.startsWith('image')){
       s.images[+id.at(-1)]=+value;s.direction='forward';
@@ -8111,7 +8138,7 @@ const Comparisons=(()=>{
   }
   function exampleContent(i){
     const [,key,,name,badgeText,description]=examples[i];
-    return Draw.preview(group(key),preset(i))+'<span>'+
+    return Draw.preview(Algebra.withNotation(key,i===6),preset(i))+'<span>'+
       (badgeText?'<span class="map-heading">'+m(name)+'<strong class="image-type">Image ≅ '+m(badgeText)+'</strong></span>':m(name))+'<small>'+description+'</small></span>'+
       icon('next',16);
   }
@@ -8363,6 +8390,7 @@ const Comparisons=(()=>{
       }
       case 'pick':s.pick=value;break;
       case 'fit':s.fit=!s.fit;break;
+      case 'notation':s.additive=!s.additive;break;
       case 'types':s.types=!s.types;break;
       case 'swap':[s.a,s.b]=[s.b,s.a];s.match=null;break;
       case 'reset':if(location.hash.startsWith('#group/'))route();else go(preset(s.start));return;

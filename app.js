@@ -45,7 +45,7 @@
   const correspondenceExample=(key,n,h,target,description)=>
     ['correspondence',key,'shoes',names[key]+' ↠ '+names[target],'',description,{n,h,fit:key==='2I'}];
   const fractionExample=(key,n,h,via,target,description,view='chop')=>
-    ['fraction',key,view,[key,via,target].map(k=>key.startsWith('Z')?Algebra.additiveName(names[k]):names[k]).join(' ↠ '),'',description,{n,h}];
+    ['fraction',key,view,[key,via,target].map(k=>names[k].replaceAll('ℤ','C')).join(' ↠ '),'',description,{n,h}];
   const examples=[
     ['maps','Q8','graphs','Q₈ ↠ V₄','V₄','Collapse pairs of opposite quaternions.',{to:'V4',images:[1,2]}],
     ['maps','Q8','lattices','Q₈ → A₄','V₄','Embed the quotient by the kernel into the image.',{to:'A4',images:[1,2]}],
@@ -106,7 +106,7 @@
   examples[49]=mapExample('D4','A4',[1,2],'V4','Compare with '+m('Q₈ → A₄')+'. Both kernels have order two. Which involutions in the image lift to reflections?');
   examples[50]=fractionExample('C12xC2',12,8,'C6xC2','C6','Collapse '+m('⟨r⁶⟩')+', then the image of '+m('⟨r³⟩')+'. Both rows of the prism run in the same direction.','compare');
   examples[51]=fractionExample('D12',20,12,'D6','D3','Use the same powers of '+m('r')+' as in the direct product. Why does the bottom row of the prism reverse direction?','compare');
-  examples[52]=fractionExample('Z6x4',12,10,'C12','C6','Start with '+m('⟨30⟩')+' and then collapse the image of '+m('⟨30,02⟩')+'. How do the same 24 elements fill six blue boxes?','compare');
+  examples[52]=fractionExample('Z6x4',12,10,'C12','C6','Start with '+m('⟨a³⟩')+' and then collapse the image of '+m('⟨a³,b²⟩')+'. How do the same 24 elements fill six blue boxes?','compare');
   examples[53]=correspondenceExample('C4xC4',12,5,'C4xC2','Compare the three order-two kernels. Does changing the kernel change the isomorphism type of the quotient?');
   examples[54]=correspondenceExample('C8xC2',7,4,'C4xC2','Follow the two complements of '+m('⟨r⟩')+'. Are they both normal?');
   examples[55]=correspondenceExample('SA8',7,4,'C4xC2','The action sends '+m('r')+' to '+m('r⁵')+'. What happens to the two conjugate complements after projection?');
@@ -148,7 +148,7 @@
   function preset(index){
     const [tab,key,view,,,,data]=examples[index];
     const sub=data.sub==='kernel'?hom(group(key),group(data.to),data.images).N.id:data.sub??1;
-    return {start:index,tab,key,view,types:false,pick:'a',y:1,tsub:0,classId:0,block:0,...data,sub,images:data.images?.slice()};
+    return {start:index,additive:index===6,tab,key,view,types:false,pick:'a',y:1,tsub:0,classId:0,block:0,...data,sub,images:data.images?.slice()};
   }
   function initMap(){
     const G=group(s.key),H=group(s.to);
@@ -195,9 +195,9 @@
     }else{initChain();s.types=group(s.key).native.settings.types}
   }
   function context(){
-    const G=group(s.key);
+    const G=Algebra.withNotation(s.key,!!s.additive);
     if(s.tab==='maps'){
-      const H=group(s.to),F=hom(G,H,s.images);
+      const H=Algebra.withNotation(s.to,!!s.additive),F=hom(G,H,s.images);
       return {G,H,F,s};
     }
     if(s.tab==='diamonds'){
@@ -214,8 +214,9 @@
   }
   const badge=(good,str)=>'<div class="badge '+(good?'':'warn')+'">'+icon(good?'check':'info',16)+str+'</div>';
   function groups(id,title,val){
-    const options=Object.entries(names).map(([k,name])=>[k,name,'order '+sizes[k]]);
+    const options=Object.entries(names).map(([k,name])=>[k,k.startsWith('Z')?name.replaceAll('ℤ','C'):name,'order '+sizes[k]]);
     if(!Object.hasOwn(names,val))options.push([val,group(val).name,'order '+group(val).size]);
+    options.find(([k])=>k===val)[1]=(id==='to'?ctx.H:ctx.G).name;
     return select(id,title,options,val);
   }
   const subgroup=(id,opts)=>'<div class="pair">'+m(id.toUpperCase()+' = ')+select(id,'Subgroup '+id.toUpperCase(),opts.map(S=>[S.id,S.name,'order '+S.size+(S.normal?', normal':'')]),s[id])+'</div>';
@@ -252,6 +253,9 @@
     if(s.tab==='diamonds'||s.view==='chop')actions=button('types',s.types?'Show generators':'Show group types','outline');
     if(s.view==='chop')actions+=button('movie',icon('play',15)+'Animate chopping','primary');
     if(ctx.D&&!ctx.D.error)actions+=button('movie',icon('play',15)+'Animate diamond','primary');
+    if(ctx.G.canSwitch||ctx.F&&ctx.H.canSwitch){
+      actions=button('notation','Use <span class="math">'+(s.additive?'<i>C</i>':'ℤ')+'<sub><i>n</i></sub></span>','outline','Switch between additive and multiplicative notation')+actions;
+    }
     return selector+overlays+'<div class="actions">'+actions+tool('reset','reset','Reset example')+tool('expand','expand','Full screen')+'</div>';
   }
   function render(keepFocus=true){
@@ -378,6 +382,7 @@
   function change(id,value){
     if(id==='group'||id==='to'){
       s[id==='group'?'key':'to']=value;
+      s.additive=false;
       initGroup();
     }else if(id.startsWith('image')){
       s.images[+id.at(-1)]=+value;s.direction='forward';
@@ -446,7 +451,7 @@
   }
   function exampleContent(i){
     const [,key,,name,badgeText,description]=examples[i];
-    return Draw.preview(group(key),preset(i))+'<span>'+
+    return Draw.preview(Algebra.withNotation(key,i===6),preset(i))+'<span>'+
       (badgeText?'<span class="map-heading">'+m(name)+'<strong class="image-type">Image ≅ '+m(badgeText)+'</strong></span>':m(name))+'<small>'+description+'</small></span>'+
       icon('next',16);
   }
@@ -698,6 +703,7 @@
       }
       case 'pick':s.pick=value;break;
       case 'fit':s.fit=!s.fit;break;
+      case 'notation':s.additive=!s.additive;break;
       case 'types':s.types=!s.types;break;
       case 'swap':[s.a,s.b]=[s.b,s.a];s.match=null;break;
       case 'reset':if(location.hash.startsWith('#group/'))route();else go(preset(s.start));return;

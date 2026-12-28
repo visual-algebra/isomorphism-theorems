@@ -79,15 +79,15 @@ const Comparisons=(()=>{
       host.innerHTML='<section><h2>Compare examples</h2><p>Choose a question to explore the diagrams side by side. Each diagram links to its full theorem example.</p><div class="pair-index">'+
         collection.map(([key,title,kind,ids])=>{
           const entries=ids.map(preset);
-          const pictures=entries.map(s=>Draw.preview(group(s.key),kind==='images'?{...s,quotientPreview:true}:s)).join('');
-          const labels=entries.map((s,j)=>m(['same','lattice'].includes(kind)?group(s.key).name:examples[ids[j]][3])).join('');
+          const pictures=entries.map(s=>Draw.preview(Algebra.withNotation(s.key,s.additive),kind==='images'?{...s,quotientPreview:true}:s)).join('');
+          const labels=entries.map((s,j)=>m(['same','lattice'].includes(kind)?Algebra.withNotation(s.key,s.additive).name:examples[ids[j]][3])).join('');
           return '<a href="#compare/'+key+'"><span class="pair-icons">'+pictures+'</span><span><strong>'+title+'</strong>'+labels+'</span></a>';
         }).join('')+'</div></section>';
       return;
     }
     const [key,title,kind,ids,question]=entry;
     const panels=ids.map(i=>{
-      const s=preset(i),G=group(s.key),Z=G.find(G.native.A.center.members.map(x=>G.native.back[x]));
+      const s=preset(i),G=Algebra.withNotation(s.key,s.additive),Z=G.find(G.native.A.center.members.map(x=>G.native.back[x]));
       const N=G.subs[s.n],H=G.subs[s.h];
       const target=s.to&&group(s.to);
       const F=target?hom(G,target,s.images):kind==='boxes'?fraction(G,N,H):null;

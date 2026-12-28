@@ -130,7 +130,7 @@ const Draw=(()=>{
     }
     // A quotient label can be much wider than the original generator.
     // Share each row between neighbors, stopping at unrelated covers.
-    const relabeled=Q||opt.relabel||G.add;
+    const relabeled=Q||opt.relabel||G.customLabels;
     const radii=new Map();
     function labelRoom(id,{x,y,rx,ry},wanted){
       let room=Math.min(wanted,x-box[0]-5,box[0]+box[2]-x-5);
@@ -171,7 +171,7 @@ const Draw=(()=>{
     for(const [id,S] of visible){
       const {x,y,label}=nodes.get(id),state=role(S)||'on',mark=opt.mark?.(S);
       let {rx,ry,font}=nodes.get(id);
-      const name=opt.label?opt.label(S):S.name;
+      const name=types&&G.customLabels&&!Q&&!opt.relabel?Algebra.quotient(G,G.one,'',S).name:opt.label?opt.label(S):S.name;
       // Keep the three Dic₆ lattices on identical sites. The three conjugates
       // are 140 units apart, while the singletons have a full row to themselves.
       if(opt.aligned){
@@ -194,7 +194,7 @@ const Draw=(()=>{
       // Use the original (sometimes stacked) text, including its exact font
       // sizes. Fit only new labels that have no equivalent in Small Groups.
       let content;
-      if(G.native&&!opt.relabel&&!G.add&&!Q){
+      if(G.native&&!opt.relabel&&!G.customLabels&&!Q){
         content=`<g transform="translate(${x} ${y})" fill="${txt}">${label}</g>`;
       }else{
         const fit=Math.min(font,(2*rx-3)/width(name,1));
@@ -408,7 +408,7 @@ const Draw=(()=>{
     let nodes='';
     for(const i of A.el){
       const [x,y]=pts[i],str=A.label(i),sel=active(i),dim=!inImage(i),r=opt.radius||radii[i]||23;
-      const label=A.key&&!A.add&&labels[i]?`<g transform="translate(${x} ${y})" fill="#101921">${labels[i]}</g>`:
+      const label=A.key&&!A.customLabels&&labels[i]?`<g transform="translate(${x} ${y})" fill="#101921">${labels[i]}</g>`:
         text(x,y,str,Math.min(r,1.7*r/width(str,1)),'#101921');
       const color=opt.coset?.(i);
       nodes+=hit(kind+':'+i,str+(dim?' · outside the image':''),
