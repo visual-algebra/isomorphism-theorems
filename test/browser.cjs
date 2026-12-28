@@ -588,10 +588,12 @@ const {resolve}=require('node:path');
           await page.locator('[data-panel="0"] [data-rep="6"]').click();
           assert.equal(await count('[data-panel="1"] .hot[data-hit="last:3"]'),1);
         }else if(hash==='#compare/prisms'){
-          await page.locator('[data-flag="heads"]').click();
-          assert.equal(await count('.box-graph path[transform]:visible'),0);
+          assert.equal(await count('[data-flag="heads"]'),0);
+          const arrows=await count('.box-graph path[transform]:visible');
+          assert.ok(arrows>0);
           await page.locator('[data-flag="dividers"]').click();
           assert.equal(await count('.box-graph rect'),12);
+          assert.equal(await count('.box-graph path[transform]:visible'),arrows);
         }else if(hash==='#compare/lines'){
           assert.equal(await count('.pair-panels .lift-matrix'),4);
           await hit('g:13','[data-panel="1"]');

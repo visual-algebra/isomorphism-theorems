@@ -6,7 +6,7 @@ const Comparisons=(()=>{
     ['coordinates','Two ways to group 24 elements','boxes',[6,52],
       'In the Chapter 4 example, select a red box. The same four elements fill a blue box in the second example.'],
     ['prisms','Two triangular prisms','boxes',[50,51],
-      'Both chains use '+m('⟨r⁶⟩ ≤ ⟨r³⟩')+'. Hide the arrowheads and predict which way the bottom row runs. What changes when a reflection replaces the commuting involution?'],
+      'Both chains use '+m('⟨r⁶⟩ ≤ ⟨r³⟩')+'. Compare the directions of the two triangular cycles in each prism. Why does a reflection reverse the direction while a commuting involution preserves it?'],
     ['lines','Permuting four lines','lines',[44,45],
       'Act on the four lines through the origin in '+m('ℤ₃²')+' and fix 5. Select a permutation to find its two matrix lifts. What happens when you select an odd permutation?'],
     ['klein','The same Klein four-group in '+m('A₄'),'fibers',[1,49],
@@ -102,14 +102,14 @@ const Comparisons=(()=>{
       return {i,G,Z,N,H,target,F,image};
     });
     const lattice=['same','lattice','lift','paths'].includes(kind);
-    const flags={centers:false,normal:false,types:kind==='lift',labels:true,heads:true,dividers:true};
+    const flags={centers:false,normal:false,types:kind==='lift',labels:true,dividers:true};
     const picks=panels.map(()=>null);
     let representative=0,permutation='(243)',fiber=1;
     const orderColors=['white','#a9d4fc','#acdfd4','#cfbced'];
     const legend=kind==='lines'?'<div class="order-legend"><span>Element order</span>'+[1,2,3,4].map((n,i)=>'<span><i style="background:'+orderColors[i]+'"></i>'+n+'</span>').join('')+'<span><i style="background:#ffdf92"></i>Selected</span></div>':'';
     const numbering=kind==='lines'?'<div class="line-key">Number the lines by their spanning row vectors '+m('1 ↔ (0,1)')+', '+m('2 ↔ (1,1)')+', '+m('3 ↔ (1,−1)')+', '+m('4 ↔ (1,0)')+'.</div>':'';
     const choices=lattice?[['labels','Labels'],['types','Group types'],['normal','Normal subgroups'],['centers','Centers']]:
-      kind==='boxes'?[['heads','Arrowheads'],['dividers','Red boxes']]:[];
+      kind==='boxes'?[['dividers','Red boxes']]:[];
     if(key==='order32')choices.push(['halfTurn','Alternate layout (180°)']);
     const tools=choices.map(([key,name])=>'<label><input type="checkbox" data-flag="'+key+'" '+(flags[key]?'checked':'')+'> '+name+'</label>').join('');
     host.innerHTML='<section class="pair-view"><a href="#compare">← All comparisons</a><h2>'+title+'</h2><p>'+question+
@@ -158,7 +158,6 @@ const Comparisons=(()=>{
         '<div class="pair-detail" aria-live="polite">'+detail+'</div><a href="#example/'+i+'">Explore '+m(G.name)+' →</a></article>';
     }
     function update(){
-      grid.classList.toggle('hide-heads',!flags.heads);
       grid.classList.toggle('hide-labels',!flags.labels);
       grid.innerHTML=panels.map(panel).join('');
     }
