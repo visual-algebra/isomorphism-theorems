@@ -7657,7 +7657,7 @@ const Comparisons=(()=>{
         const z=F.R.of[representative];
         drawing=Draw.boxedGraph(G,F,flags.dividers,z,'',key==='coordinates'&&!j?representative:null);
         caption=m('N = '+N.name)+' &nbsp; '+m('H = '+H.name);
-        detail=m(G.label(representative)+' ∈ '+F.R.label(z))+' · '+F.R.size+' blue boxes of '+H.size;
+        detail=m(G.label(representative)+' ∈ '+F.R.label(z))+' · '+F.R.size+' blue boxes of size '+H.size;
       }else if(kind==='lines'){
         const y=target.el.find(y=>target.label(y)===permutation);
         const c=F.embed.indexOf(y);
