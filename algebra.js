@@ -34,7 +34,7 @@ const Algebra = (() => {
     const d=Diagrams.forGroup(A);
     const settings={zoom:A.size>=32&&A.subgroups.length>=36||['C2x4','D3xV4'].includes(base),layout:'auto',mode:'elements',notation:A.defaultNotation,atTip:true,headSize:'Medium',
       latticeLayout:groupGeometry.latticeLayouts(base)[0],index:true,order:true,
-      types:['S5','A5xC2','2I','A5','GL23','C7rtC6'].includes(base),
+      types:['A4xC3','S5','A5xC2','2I','A5','GL23','C7rtC6'].includes(base),
       gens:base==='DQ16'?A.alternate:A.graphGens||A.gens};
     let map=A.elements,label=i=>d.plain(d.word(map[i],settings.notation));
     // Preserve the chapter's element indices in the hand-picked examples.

@@ -4,7 +4,7 @@ Open [index.html](index.html) in a browser. The [single-file edition](dist/Isomo
 
 The homepage offers two starter examples per theorem. Expand **More** to see the remaining examples in menu order. Select a theorem heading to open its first example, or choose a theorem and group in the directory below. **Home** returns to the directory. **Examples** opens the examples grouped by theorem. **Compare examples** opens the [side-by-side gallery](index.html#compare). **How to use** explains the current theorem. The circular arrow restores the starting example for the current tab. A magnifying glass enlarges an individual diagram and keeps its nodes interactive.
 
-The directory offers all 130 groups from [Small Groups](https://visual-algebra.github.io/small-groups/) and the two additive presentations ℤ₂ × ℤ₆ and ℤ₆ × ℤ₄. Every group is available for all four theorems. Wide lattices open in a scrollable view. Use **Fit lattice** to see the whole diagram. Hover over a subgroup or focus it with the keyboard to trace its immediate connections.
+The directory offers all 136 groups from [Small Groups](https://visual-algebra.github.io/small-groups/) and the two additive presentations ℤ₂ × ℤ₆ and ℤ₆ × ℤ₄. Every group is available for all four theorems. Wide lattices open in a scrollable view. Use **Fit lattice** to see the whole diagram. Hover over a subgroup or focus it with the keyboard to trace its immediate connections.
 
 ## Compare examples
 
