@@ -413,7 +413,11 @@ const Draw=(()=>{
   function graph(A,opt={}){
     const {kind='g',active=()=>false,inImage=()=>true}=opt;
     const {pts,l,t,w,h,edges,labels,radii}=opt.chapter?chapterGraph(A,kind,opt.chapter):reference(A);
-    const paths=edges.map(({i,j,route})=>inImage(i)&&inImage(j)?route:'<g opacity=".24">'+route+'</g>').join('');
+    const paths=edges.map(({i,j,route})=>{
+      const word=A.label(A.mul(A.inverse[i],j));
+      if(/^[a-zA-Z]+$/.test(word))route=route.replaceAll('<path ', '<path data-tex-gen="'+word+'" ');
+      return inImage(i)&&inImage(j)?route:'<g opacity=".24">'+route+'</g>';
+    }).join('');
     let nodes='';
     for(const i of A.el){
       const [x,y]=pts[i],str=A.label(i),sel=active(i),dim=!inImage(i),r=opt.radius||radii[i]||23;
