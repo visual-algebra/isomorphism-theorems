@@ -69,3 +69,7 @@ Compare the two V₄ intervals in C₆ × C₂ and in Q₈ ⋊ C₉. In the orde
 - `node test/export.cjs` checks cancellation and scrubbing, then downloads and decodes a video and an animated GIF in Chrome.
 - `node --test test/algebra.test.cjs` checks the chapter’s generator assignments and the entire catalog’s normal chains, ordered subgroup pairs and quotient identifications.
 - `node test/browser.cjs` checks both editions in Chrome with Playwright. `node test/layout.cjs` checks for new label crossings and verifies that interval positions are preserved. With the sibling checkout available, `node test/parity.cjs` compares each default graph and lattice with the live Small Groups app.
+
+## View TikZ
+
+Choose **View TikZ** on a diagram to copy its editable picture or download a standalone TeX document. **Generic TikZ** uses `tikz` and `amssymb`. Choose **visualalgebra.sty** for the book’s notation and colors. Download the package beside the standalone file and put it in the same folder as your document. Both formats work offline.

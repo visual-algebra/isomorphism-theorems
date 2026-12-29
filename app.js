@@ -501,7 +501,7 @@
     // A fullscreen paper is on the top layer, so its dialogs live inside it.
     (document.fullscreenElement||document.body).append(dialog);
     dialog.className=zoom?'zoom':'';
-    dialog.innerHTML='<div class="heading"><h2 id="dialog-title">'+title+'</h2>'+(zoom?'':homeButton('dialog-home'))+tool('close','x','Close')+'</div><div class="'+(zoom?'zoomview':'dialog-content')+'">'+body+'</div>';
+    dialog.innerHTML='<div class="heading"><h2 id="dialog-title">'+title+'</h2>'+(zoom?tikzButton:homeButton('dialog-home'))+tool('close','x','Close')+'</div><div class="'+(zoom?'zoomview':'dialog-content')+'">'+body+'</div>';
     if(!dialog.open)dialog.showModal();
     dialog.scrollTop=0;
     highlightSection();

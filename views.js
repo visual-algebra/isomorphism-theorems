@@ -3,7 +3,7 @@ const Views=(()=>{
   const {subset,unique,quotient,validMaps}=Algebra;
   const mag='<button class="icon-only mag" data-do="zoom" title="Enlarge diagram" aria-label="Enlarge diagram"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M10 7v6M7 10h6"/></svg></button>';
   const set=xs=>'{'+xs.join(', ')+'}';
-  const pane=(title,body,after='')=>'<section class="pane"><h3>'+m(title)+'</h3>'+mag+body+after+'</section>';
+  const pane=(title,body,after='')=>'<section class="pane"><h3>'+m(title)+'</h3>'+tikzButton+mag+body+after+'</section>';
   const note=body=>'<div class="note">'+body+'</div>';
   const read=body=>'<div class="read">'+body+'</div>';
   const grid=(cls,body)=>'<div class="grid '+cls+'">'+body+'</div>';
@@ -82,7 +82,7 @@ const Views=(()=>{
     }
     function fig(cls,title,drawing,fact){
       const size=cls==='via'?fitLabel(title,2.06,isTable?16:20):fitLabel(title,2.27);
-      return `<section class="figure ${cls}"><h3 style="--name-size:${size}cqw">${m(title)}</h3>${annotation(fact)}${isTable||isLat||G.size>=12||H.size>=12?mag:''}${drawing}</section>`;
+      return `<section class="figure ${cls}"><h3 style="--name-size:${size}cqw">${m(title)}</h3>${annotation(fact)}${tikzButton}${isTable||isLat||G.size>=12||H.size>=12?mag:''}${drawing}</section>`;
     }
     const kleinPair=!isLat&&H.key==='V4'&&Q.name==='V₄';
     const smallVia=!isLat&&Q.type==='V_4';
@@ -289,7 +289,7 @@ const Views=(()=>{
         '<div class="partition">'+list+'</div><p>Select a pair to trace '+m('H ↔ HB')+'.</p>';
       result=read(m('A ∩ B = '+name(meet))+'<span>·</span>'+m('AB = '+name(join))+'<span>·</span>'+m('[A : A∩B] = [AB : B] = '+right.size));
     }
-    return {body:'<div class="diamond '+(G.size>=72||G.subs.length>=40?'big':'')+'"><section class="pane"><h3 hidden>'+G.name+'</h3>'+mag+diagram+'</section><aside class="details">'+details+'</aside></div>',result,
+    return {body:'<div class="diamond '+(G.size>=72||G.subs.length>=40?'big':'')+'"><section class="pane"><h3 hidden>'+G.name+'</h3>'+tikzButton+mag+diagram+'</section><aside class="details">'+details+'</aside></div>',result,
       hint:'Select A and B in the lattice. Each click switches to the next choice. Green and blue mark the two intervals.'};
   }
   return {maps,correspondence,fraction,diamonds,imageChoices};

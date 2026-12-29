@@ -318,7 +318,7 @@ nav button b{font-weight:inherit}
  .triangle.tables .via .mag{right:-4%;top:3%}
  .triangle .via h3{top:-15%;pointer-events:none}
  .triangle .figure{pointer-events:none}
- .triangle .figure :is(.node,.mag){pointer-events:auto}
+ .triangle .figure :is(.node,.mag,.view-tikz){pointer-events:auto}
  .triangle .figure .lattice,.triangle .figure .cayley-table{padding:.8cqw}
  .triangle .via .mag{top:0;bottom:auto}
  #paper:fullscreen .triangle{width:min(100%,calc((100vh - 160px)*1.92))}
@@ -669,3 +669,29 @@ dialog:has(#explore-list){width:min(94vw,1000px)}
 }
 
 .tools .guide-tools{display:flex;align-items:center;gap:inherit}
+
+.view-tikz,#tikz-view .outlink,#tikz-view a[download]{font:600 12px/1.4 system-ui;color:#09655d;background:white;border:1px solid #c5dad6;padding:5px 8px;border-radius:7px;white-space:nowrap;cursor:pointer;text-decoration:none}
+.view-tikz:hover,#tikz-view a[download]:hover{background:#edf8f5}
+#tikz-view{width:min(800px,95vw);max-height:92dvh;padding:0;border:1px solid #cededd;border-radius:14px;background:white;color:#19353c;font:15px/1.45 system-ui}
+#tikz-view::backdrop{background:#142e3961}
+#tikz-view .row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+#tikz-view .dialog-head{padding:12px 18px;border-bottom:1px solid #dbe6e5}
+#tikz-view h2{font:600 20px system-ui;margin:0}
+#tikz-view .choose{margin-left:auto;font-size:22px}
+#tikz-view .inside{padding:16px}
+#tikz-view select{padding:5px;border:1px solid #c5dad6;border-radius:6px}
+#tikz-view .primary{background:#09655d;color:white;border-radius:7px;padding:8px 11px}
+#tikz-view [hidden]{display:none!important}
+#tikz-view textarea{display:block;box-sizing:border-box;width:100%;height:min(48dvh,480px);margin:15px 0;padding:12px;border:1px solid #cad8d8;border-radius:8px;background:#f7faf9;color:#172b34;font:13px/1.5 monospace;resize:vertical}
+#tikz-view [role=status]{color:#09655d}
+#tikz-view .requirements{margin:10px 0;overflow-wrap:anywhere}
+
+.pane>.view-tikz,.figure>.view-tikz{position:absolute;top:0;left:0;padding:3px 5px;font-size:11px;z-index:2}
+.pane:has(>.view-tikz) h3{padding-inline:66px 30px;box-sizing:border-box}
+.triangle .via>.view-tikz{top:auto;bottom:0}
+@media(max-width:740px){.triangle .figure>.view-tikz{position:static;align-self:center}}
+@media(min-width:741px){
+ .triangle .source>.view-tikz{left:-38%;top:12%}
+ .triangle .target>.view-tikz{left:auto;right:-38%;top:12%}
+ .triangle .via>.view-tikz{left:auto;right:101%;bottom:6%}
+}

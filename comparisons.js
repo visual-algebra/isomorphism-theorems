@@ -243,7 +243,7 @@ const Comparisons=(()=>{
         if(flags.centers)detail=m('Z(G) = '+(Z===G.whole?'G':Z.name))+' · order '+Z.size;
         if(chosen)detail+=(detail?'<br>':'')+m(chosen.name)+' · order '+chosen.size+' · '+chosen.up.length+' immediate overgroups';
       }
-      return '<article data-panel="'+j+'"><h3>'+m(heading)+'</h3><div class="pair-caption">'+caption+'</div>'+drawing+
+      return '<article data-panel="'+j+'"><h3>'+m(heading)+'</h3><div class="pair-caption">'+caption+'</div>'+drawing+tikzButton+
         '<div class="pair-detail" aria-live="polite">'+detail+'</div><a href="#example/'+i+'">Explore '+m(G.name)+' →</a></article>';
     }
     let stage=0;
