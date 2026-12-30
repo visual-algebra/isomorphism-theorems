@@ -65,7 +65,7 @@ nav button[aria-pressed=true]:after{content:"";position:absolute;left:0;bottom:-
 .switch{gap:4px;flex-wrap:wrap}
 .switch button{color:var(--soft);font-size:14px;padding:9px 13px}
 .switch button[aria-pressed=true],.options button[aria-pressed=true]{background:var(--mint);color:var(--teal);font-weight:620}
-.actions{gap:6px;flex-wrap:wrap}
+.actions{gap:6px;flex-wrap:wrap;margin-left:auto;justify-content:flex-end}
 .actions .primary{margin:0 6px}
 .actions .quiet{font-size:13px}
 #stage{position:relative}
@@ -446,8 +446,6 @@ h1 .app-home:hover,h1 .app-home:focus-visible{text-decoration:underline;text-dec
 .class-grid .noncentral,.class-key .noncentral{background:#ffd4b7;border-color:#273542}
 .class-grid .math{min-width:52px;padding:10px 7px;font-size:19px}
 .class-grid :is(.hot,button:hover,button:focus-visible){box-shadow:inset 0 0 0 3px var(--teal);outline-offset:-4px}
-#bar:has(.switch) .overlays{order:3}
-#bar:has(.switch) .overlays + .actions{order:2;margin-left:auto}
 
 .va-footer .va-author, .va-footer .va-social { display: flex; align-items: center; justify-content: center }
     .va-footer .va-author { flex-wrap: wrap; gap: 4px 10px }
@@ -695,3 +693,4 @@ dialog:has(#explore-list){width:min(94vw,1000px)}
  .triangle .target>.view-tikz{left:auto;right:-38%;top:12%}
  .triangle .via>.view-tikz{left:auto;right:101%;bottom:6%}
 }
+#bar .view-tools{display:inline-flex;flex:none;gap:6px}

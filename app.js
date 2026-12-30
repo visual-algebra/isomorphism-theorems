@@ -329,7 +329,7 @@
     if(ctx.G.canSwitch||ctx.F&&ctx.H.canSwitch){
       actions=button('notation','Use <span class="math">'+(s.additive?'<i>C</i>':'ℤ')+'<sub><i>n</i></sub></span>','outline','Switch between additive and multiplicative notation')+actions;
     }
-    return selector+overlays+'<div class="actions">'+actions+tool('reset','reset','Reset example')+tool('expand','expand','Full screen')+'</div>';
+    return selector+overlays+'<div class="actions">'+actions+'<span class="view-tools">'+tool('reset','reset','Reset example')+tool('expand','expand','Full screen')+'</span></div>';
   }
   function render(keepFocus=true){
     stop();
